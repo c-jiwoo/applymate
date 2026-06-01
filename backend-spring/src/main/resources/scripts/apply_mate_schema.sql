@@ -1,0 +1,436 @@
+-- 취업 준비 통합 관리 서비스 DB 생성 스크립트
+-- MySQL 8.x 기준
+-- ERD 확인 흐름:
+-- 1) MySQL Workbench에서 이 SQL 실행
+-- 2) Database > Reverse Engineer
+-- 3) 생성된 EER Diagram 확인
+
+DROP DATABASE IF EXISTS apply_mate;
+
+CREATE DATABASE apply_mate
+  DEFAULT CHARACTER SET utf8mb4
+  DEFAULT COLLATE utf8mb4_unicode_ci;
+
+USE apply_mate;
+
+
+-- =========================================================
+-- 1. 기준 테이블
+-- =========================================================
+
+CREATE TABLE users (
+    user_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    login_id VARCHAR(50) NOT NULL UNIQUE,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    name VARCHAR(50) NOT NULL,
+    phone VARCHAR(20) NULL,
+    preferred_job VARCHAR(100) NULL,
+    role VARCHAR(20) NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE skills (
+    skill_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE schedule_types (
+    schedule_type_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    code VARCHAR(30) NOT NULL UNIQUE,
+    name VARCHAR(30) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE jobs (
+    job_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    company_name VARCHAR(100) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    position VARCHAR(100) NULL,
+    employment_type VARCHAR(50) NULL,
+    career_level VARCHAR(50) NULL,
+    location VARCHAR(100) NULL,
+    deadline DATETIME NULL,
+    original_url VARCHAR(500) NULL,
+    source_site VARCHAR(100) NULL,
+    raw_content LONGTEXT NULL,
+    qualification_text TEXT NULL,
+    preference_text TEXT NULL,
+    process_text TEXT NULL,
+    status VARCHAR(20) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    INDEX idx_jobs_status (status),
+    INDEX idx_jobs_deadline (deadline)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =========================================================
+-- 2. 이력 정보 테이블
+-- =========================================================
+
+CREATE TABLE educations (
+    education_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    school_name VARCHAR(100) NOT NULL,
+    major VARCHAR(100) NULL,
+    degree VARCHAR(50) NULL,
+    admission_date DATE NULL,
+    graduation_date DATE NULL,
+    status VARCHAR(30) NULL,
+    gpa DECIMAL(3,2) NULL,
+    max_gpa DECIMAL(3,2) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    INDEX idx_educations_user_id (user_id),
+    CONSTRAINT fk_educations_user
+        FOREIGN KEY (user_id) REFERENCES users(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE trainings (
+    training_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    institution VARCHAR(100) NULL,
+    name VARCHAR(150) NOT NULL,
+    start_date DATE NULL,
+    end_date DATE NULL,
+    description TEXT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    INDEX idx_trainings_user_id (user_id),
+    CONSTRAINT fk_trainings_user
+        FOREIGN KEY (user_id) REFERENCES users(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE awards (
+    award_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    name VARCHAR(150) NOT NULL,
+    organization VARCHAR(100) NULL,
+    award_date DATE NULL,
+    description TEXT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    INDEX idx_awards_user_id (user_id),
+    CONSTRAINT fk_awards_user
+        FOREIGN KEY (user_id) REFERENCES users(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE certifications (
+    certification_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    issuer VARCHAR(100) NULL,
+    acquired_date DATE NULL,
+    expiration_date DATE NULL,
+    certification_no VARCHAR(100) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    INDEX idx_certifications_user_id (user_id),
+    CONSTRAINT fk_certifications_user
+        FOREIGN KEY (user_id) REFERENCES users(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE language_scores (
+    language_score_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    language VARCHAR(50) NOT NULL,
+    test_name VARCHAR(50) NOT NULL,
+    score VARCHAR(50) NOT NULL,
+    acquired_date DATE NULL,
+    expiration_date DATE NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    INDEX idx_language_scores_user_id (user_id),
+    CONSTRAINT fk_language_scores_user
+        FOREIGN KEY (user_id) REFERENCES users(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE careers (
+    career_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    company_name VARCHAR(100) NOT NULL,
+    department VARCHAR(100) NULL,
+    position VARCHAR(100) NULL,
+    start_date DATE NULL,
+    end_date DATE NULL,
+    is_current BOOLEAN NOT NULL DEFAULT FALSE,
+    description TEXT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    INDEX idx_careers_user_id (user_id),
+    CONSTRAINT fk_careers_user
+        FOREIGN KEY (user_id) REFERENCES users(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE activities (
+    activity_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    activity_type VARCHAR(30) NOT NULL,
+    title VARCHAR(150) NOT NULL,
+    organization VARCHAR(100) NULL,
+    role VARCHAR(100) NULL,
+    start_date DATE NULL,
+    end_date DATE NULL,
+    description TEXT NULL,
+    achievement TEXT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    INDEX idx_activities_user_id (user_id),
+    CONSTRAINT fk_activities_user
+        FOREIGN KEY (user_id) REFERENCES users(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE user_skills (
+    user_id BIGINT NOT NULL,
+    skill_id BIGINT NOT NULL,
+    level VARCHAR(30) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    PRIMARY KEY (user_id, skill_id),
+    CONSTRAINT fk_user_skills_user
+        FOREIGN KEY (user_id) REFERENCES users(user_id),
+    CONSTRAINT fk_user_skills_skill
+        FOREIGN KEY (skill_id) REFERENCES skills(skill_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =========================================================
+-- 3. 경험 / 태그
+-- =========================================================
+
+CREATE TABLE experiences (
+    experience_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    title VARCHAR(100) NOT NULL,
+    organization VARCHAR(100) NULL,
+    experience_type VARCHAR(30) NOT NULL,
+    role VARCHAR(100) NULL,
+    start_date DATE NULL,
+    end_date DATE NULL,
+    is_ongoing BOOLEAN NOT NULL DEFAULT FALSE,
+    description TEXT NULL,
+    achievement TEXT NULL,
+    tech_stack VARCHAR(255) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    INDEX idx_experiences_user_id (user_id),
+    CONSTRAINT fk_experiences_user
+        FOREIGN KEY (user_id) REFERENCES users(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE tags (
+    tag_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NULL,
+    tag_name VARCHAR(50) NOT NULL,
+    is_default BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    INDEX idx_tags_user_id (user_id),
+    CONSTRAINT fk_tags_user
+        FOREIGN KEY (user_id) REFERENCES users(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE experience_tags (
+    experience_id BIGINT NOT NULL,
+    tag_id BIGINT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    PRIMARY KEY (experience_id, tag_id),
+    CONSTRAINT fk_experience_tags_experience
+        FOREIGN KEY (experience_id) REFERENCES experiences(experience_id),
+    CONSTRAINT fk_experience_tags_tag
+        FOREIGN KEY (tag_id) REFERENCES tags(tag_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =========================================================
+-- 4. 자기소개서
+-- =========================================================
+
+CREATE TABLE cover_letters (
+    cover_letter_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    job_id BIGINT NULL,
+    company_name VARCHAR(100) NULL,
+    position VARCHAR(100) NULL,
+    deadline DATETIME NULL,
+    status VARCHAR(20) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    INDEX idx_cover_letters_user_id (user_id),
+    INDEX idx_cover_letters_job_id (job_id),
+    CONSTRAINT fk_cover_letters_user
+        FOREIGN KEY (user_id) REFERENCES users(user_id),
+    CONSTRAINT fk_cover_letters_job
+        FOREIGN KEY (job_id) REFERENCES jobs(job_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE cover_letter_questions (
+    question_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    cover_letter_id BIGINT NOT NULL,
+    question_text TEXT NOT NULL,
+    answer_text TEXT NULL,
+    question_order INT NOT NULL,
+    max_length INT NULL,
+    length_unit VARCHAR(20) NOT NULL DEFAULT 'CHAR',
+    is_space_included BOOLEAN NOT NULL DEFAULT TRUE,
+    question_type VARCHAR(50) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    INDEX idx_cover_letter_questions_cover_letter_id (cover_letter_id),
+    CONSTRAINT fk_cover_letter_questions_cover_letter
+        FOREIGN KEY (cover_letter_id) REFERENCES cover_letters(cover_letter_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =========================================================
+-- 5. 파일
+-- =========================================================
+
+CREATE TABLE files (
+    file_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    original_name VARCHAR(255) NOT NULL,
+    stored_name VARCHAR(255) NOT NULL,
+    storage_path VARCHAR(500) NOT NULL,
+    file_type VARCHAR(50) NULL,
+    mime_type VARCHAR(100) NULL,
+    size BIGINT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    INDEX idx_files_user_id (user_id),
+    INDEX idx_files_file_type (file_type),
+    CONSTRAINT fk_files_user
+        FOREIGN KEY (user_id) REFERENCES users(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE experience_files (
+    experience_id BIGINT NOT NULL,
+    file_id BIGINT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    PRIMARY KEY (experience_id, file_id),
+    CONSTRAINT fk_experience_files_experience
+        FOREIGN KEY (experience_id) REFERENCES experiences(experience_id),
+    CONSTRAINT fk_experience_files_file
+        FOREIGN KEY (file_id) REFERENCES files(file_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE cover_letter_files (
+    cover_letter_id BIGINT NOT NULL,
+    file_id BIGINT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    PRIMARY KEY (cover_letter_id, file_id),
+    CONSTRAINT fk_cover_letter_files_cover_letter
+        FOREIGN KEY (cover_letter_id) REFERENCES cover_letters(cover_letter_id),
+    CONSTRAINT fk_cover_letter_files_file
+        FOREIGN KEY (file_id) REFERENCES files(file_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =========================================================
+-- 6. 지원 / 일정
+-- =========================================================
+
+CREATE TABLE applications (
+    application_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    job_id BIGINT NULL,
+    cover_letter_id BIGINT NULL,
+    company_name VARCHAR(100) NOT NULL,
+    position VARCHAR(100) NULL,
+    application_status VARCHAR(30) NOT NULL,
+    applied_at DATETIME NULL,
+    deadline DATETIME NULL,
+    memo TEXT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    INDEX idx_applications_user_id (user_id),
+    INDEX idx_applications_job_id (job_id),
+    INDEX idx_applications_cover_letter_id (cover_letter_id),
+    INDEX idx_applications_status (application_status),
+    INDEX idx_applications_deadline (deadline),
+    CONSTRAINT fk_applications_user
+        FOREIGN KEY (user_id) REFERENCES users(user_id),
+    CONSTRAINT fk_applications_job
+        FOREIGN KEY (job_id) REFERENCES jobs(job_id),
+    CONSTRAINT fk_applications_cover_letter
+        FOREIGN KEY (cover_letter_id) REFERENCES cover_letters(cover_letter_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE application_files (
+    application_id BIGINT NOT NULL,
+    file_id BIGINT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    PRIMARY KEY (application_id, file_id),
+    CONSTRAINT fk_application_files_application
+        FOREIGN KEY (application_id) REFERENCES applications(application_id),
+    CONSTRAINT fk_application_files_file
+        FOREIGN KEY (file_id) REFERENCES files(file_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE schedules (
+    schedule_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    application_id BIGINT NULL,
+    schedule_type_id BIGINT NOT NULL,
+    title VARCHAR(150) NOT NULL,
+    start_at DATETIME NOT NULL,
+    end_at DATETIME NULL,
+    location VARCHAR(100) NULL,
+    memo TEXT NULL,
+    reminder_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    INDEX idx_schedules_user_id (user_id),
+    INDEX idx_schedules_application_id (application_id),
+    INDEX idx_schedules_schedule_type_id (schedule_type_id),
+    INDEX idx_schedules_start_at (start_at),
+    CONSTRAINT fk_schedules_user
+        FOREIGN KEY (user_id) REFERENCES users(user_id),
+    CONSTRAINT fk_schedules_application
+        FOREIGN KEY (application_id) REFERENCES applications(application_id),
+    CONSTRAINT fk_schedules_schedule_type
+        FOREIGN KEY (schedule_type_id) REFERENCES schedule_types(schedule_type_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =========================================================
+-- 7. 기본 일정 유형 데이터
+-- =========================================================
+
+INSERT INTO schedule_types (code, name) VALUES
+('DEADLINE', '지원 마감'),
+('INTERVIEW', '면접'),
+('TEST', '시험'),
+('APTITUDE_TEST', '인적성'),
+('WRITTEN_TEST', '필기'),
+('CODING_TEST', '코딩테스트'),
+('RESULT', '결과 발표'),
+('PERSONAL', '개인 일정'),
+('ETC', '기타');
+
+-- =========================================================
+-- 8. 확인용
+-- =========================================================
+
+SHOW TABLES;

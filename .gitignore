@@ -1,0 +1,22 @@
+# Backend - Spring
+backend-spring/target/
+backend-spring/src/main/resources/application-local.properties
+
+# STS / Eclipse
+backend-spring/.settings/
+backend-spring/.classpath
+backend-spring/.project
+backend-spring/.factorypath
+
+# Frontend - Vue
+frontend-vue/node_modules/
+frontend-vue/dist/
+frontend-vue/.env
+frontend-vue/.env.local
+
+# Common
+.DS_Store
+*.log
+.idea/
+.vscode/
+.metadata/
