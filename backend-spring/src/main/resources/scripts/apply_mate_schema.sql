@@ -5,6 +5,7 @@
 -- 2) Database > Reverse Engineer
 -- 3) 생성된 EER Diagram 확인
 
+-- TODO : 추후 개발 데이터가 쌓였을 경우 DROP 대신 ALTER 방식으로 변경 필요.
 DROP DATABASE IF EXISTS apply_mate;
 
 CREATE DATABASE apply_mate
@@ -316,6 +317,97 @@ CREATE TABLE files (
     INDEX idx_files_file_type (file_type),
     CONSTRAINT fk_files_user
         FOREIGN KEY (user_id) REFERENCES users(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE education_files (
+    education_id BIGINT NOT NULL,
+    file_id BIGINT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    PRIMARY KEY (education_id, file_id),
+    CONSTRAINT fk_education_files_education
+        FOREIGN KEY (education_id) REFERENCES educations(education_id),
+    CONSTRAINT fk_education_files_file
+        FOREIGN KEY (file_id) REFERENCES files(file_id)
+);
+
+CREATE TABLE training_files (
+    training_id BIGINT NOT NULL,
+    file_id BIGINT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    PRIMARY KEY (training_id, file_id),
+    CONSTRAINT fk_training_files_training
+        FOREIGN KEY (training_id) REFERENCES trainings(training_id),
+    CONSTRAINT fk_training_files_file
+        FOREIGN KEY (file_id) REFERENCES files(file_id)
+);
+
+CREATE TABLE certification_files (
+    certification_id BIGINT NOT NULL,
+    file_id BIGINT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    PRIMARY KEY (certification_id, file_id),
+    CONSTRAINT fk_certification_files_certification
+        FOREIGN KEY (certification_id) REFERENCES certifications(certification_id),
+    CONSTRAINT fk_certification_files_file
+        FOREIGN KEY (file_id) REFERENCES files(file_id)
+);
+
+CREATE TABLE language_score_files (
+    language_score_id BIGINT NOT NULL,
+    file_id BIGINT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    PRIMARY KEY (language_score_id, file_id),
+    CONSTRAINT fk_language_score_files_language_score
+        FOREIGN KEY (language_score_id) REFERENCES language_scores(language_score_id),
+    CONSTRAINT fk_language_score_files_file
+        FOREIGN KEY (file_id) REFERENCES files(file_id)
+);
+
+CREATE TABLE award_files (
+    award_id BIGINT NOT NULL,
+    file_id BIGINT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    PRIMARY KEY (award_id, file_id),
+    CONSTRAINT fk_award_files_award
+        FOREIGN KEY (award_id) REFERENCES awards(award_id),
+    CONSTRAINT fk_award_files_file
+        FOREIGN KEY (file_id) REFERENCES files(file_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE career_files (
+    career_id BIGINT NOT NULL,
+    file_id BIGINT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    PRIMARY KEY (career_id, file_id),
+    CONSTRAINT fk_career_files_career
+        FOREIGN KEY (career_id) REFERENCES careers(career_id),
+    CONSTRAINT fk_career_files_file
+        FOREIGN KEY (file_id) REFERENCES files(file_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE activity_files (
+    activity_id BIGINT NOT NULL,
+    file_id BIGINT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    PRIMARY KEY (activity_id, file_id),
+    CONSTRAINT fk_activity_files_activity
+        FOREIGN KEY (activity_id) REFERENCES activities(activity_id),
+    CONSTRAINT fk_activity_files_file
+        FOREIGN KEY (file_id) REFERENCES files(file_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE experience_files (
