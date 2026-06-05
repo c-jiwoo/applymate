@@ -22,9 +22,32 @@
 	</select>
 	
 	<select id="selectUserById">
-		SELECT *
+		SELECT
+	        user_id,
+	        login_id,
+	        email,
+	        name,
+	        phone,
+	        preferred_job,
+	        role,
+	        status,
+	        created_at,
+	        updated_at,
+	        deleted_at
 		FROM users
 		WHERE user_id=#{userId}
+	</select>
+	
+	<select id="existsByLoginId">
+		SELECT COUNT(*) > 0
+		FROM users
+		WHERE login_id=#{loginId}
+	</select>
+	
+	<select id="existsByEmail">
+		SELECT COUNT(*) > 0
+		FROM users
+		WHERE email=#{email}
 	</select>
 	
 	<insert id="insertUser" parameterType="UserDto">
@@ -39,4 +62,44 @@
 		    #{preferredJob},
 		    #{role})
 	</insert>
+	
+	<update id="updateUser">
+		UPDATE users
+		<set>
+			<if test="user.email != null and user.email !=''">
+				email=#{user.email},
+			</if>
+			<if test="user.name != null and user.name !=''">
+				name=#{user.name},
+			</if>
+			<if test="user.phone != null and user.phone !=''">
+				phone=#{user.phone},
+			</if>
+			<if test="user.preferredJob != null and user.preferredJob !=''">
+				preferred_job=#{user.preferredJob},
+			</if>
+			updated_at = NOW()
+		</set>
+		WHERE user_id=#{userId}
+			AND deleted_at IS NULL
+	</update>
+	
+	<update id="updatePassword">
+		UPDATE users
+		SET 
+			password=#{password},
+			updated_at = NOW()
+		WHERE user_id=#{userId}
+			AND deleted_at IS NULL
+	</update>
+	
+	<update id="deleteUser">
+		UPDATE users
+		SET
+		    status = 'WITHDRAWN',
+		    deleted_at = NOW(),
+		    updated_at = NOW()
+		WHERE user_id = #{userId}
+		  AND deleted_at IS NULL
+	</update>
 </mapper>

@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.ssafy.applymate.domain.user.dto.UserDto;
+import com.ssafy.applymate.domain.user.dto.UserUpdateDto;
 import com.ssafy.applymate.domain.user.mapper.UserMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -26,15 +27,13 @@ public class UserServiceImpl implements UserService {
 	}
 
 	@Override
-	public UserDto findUserByLoginId(String loginId) {
-		// TODO Auto-generated method stub
-		return null;
+	public boolean existsByLoginId(String loginId) {
+		return userMapper.existsByLoginId(loginId);
 	}
 
 	@Override
-	public UserDto findUserByEmail(String email) {
-		// TODO Auto-generated method stub
-		return null;
+	public boolean existsByEmail(String email) {
+		return userMapper.existsByEmail(email);
 	}
 
 	@Override
@@ -43,21 +42,18 @@ public class UserServiceImpl implements UserService {
 	}
 
 	@Override
-	public int updateUser(UserDto userDto) {
-		// TODO Auto-generated method stub
-		return 0;
+	public int updateUser(Long userId, UserUpdateDto userDto) {
+		return userMapper.updateUser(userId, userDto);
 	}
 
 	@Override
-	public int updatePassword(UserDto userDto) {
-		// TODO Auto-generated method stub
-		return 0;
+	public int updatePassword(Long userId, String password) {
+		return userMapper.updatePassword(userId, password);
 	}
 
 	@Override
 	public int deleteUser(Long userId) {
-		// TODO Auto-generated method stub
-		return 0;
+		return userMapper.deleteUser(userId);
 	}
 
 }
