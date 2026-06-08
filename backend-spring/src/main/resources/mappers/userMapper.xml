@@ -57,7 +57,7 @@
 		WHERE email=#{email}
 	</select>
 	
-	<insert id="insertUser" parameterType="UserDto">
+	<insert id="insertUser" parameterType="User">
 		INSERT INTO users
 			(login_id, email, password, name, phone, preferred_job, role)
 		VALUES

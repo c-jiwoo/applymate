@@ -5,18 +5,18 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-import com.ssafy.applymate.domain.user.dto.UserDto;
-import com.ssafy.applymate.domain.user.dto.UserUpdateDto;
+import com.ssafy.applymate.domain.user.dto.request.UserUpdateReqeust;
+import com.ssafy.applymate.domain.user.entity.User;
 
 @Mapper
 public interface UserMapper {
 	
-	List<UserDto> selectUsers(String status);
-	UserDto selectUserById(Long userId);
+	List<User> selectUsers(String status);
+	User selectUserById(Long userId);
 	boolean existsByLoginId(String loginId);
 	boolean existsByEmail(String email);
-	int insertUser(UserDto userDto);
-	int updateUser(@Param("userId") Long userId, @Param("user") UserUpdateDto userDto);
+	int insertUser(User userDto);
+	int updateUser(@Param("userId") Long userId, @Param("user") UserUpdateReqeust userDto);
 	int updatePassword(Long userId, String password);
 	int deleteUser(Long userId);
 	
