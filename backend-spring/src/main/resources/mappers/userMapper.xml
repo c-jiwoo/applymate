@@ -36,6 +36,8 @@
 	        deleted_at
 		FROM users
 		WHERE user_id=#{userId}
+			AND deleted_at IS NULL
+  			AND status = 'ACTIVE'
 	</select>
 	
 	<select id="existsByLoginId">

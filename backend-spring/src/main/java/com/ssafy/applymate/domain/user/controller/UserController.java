@@ -84,6 +84,9 @@ public class UserController {
 			@Parameter(description = "사용자 ID", example = "1")
 			@PathVariable Long userId) {
 		UserDto user = userService.findUserById(userId);
+		
+		if (user == null) return ResponseEntity.notFound().build();
+		
 		return ResponseEntity.ok(user);
 	}
 	
