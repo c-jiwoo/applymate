@@ -1,4 +1,4 @@
-package com.ssafy.applymate.global.dto;
+package com.ssafy.applymate.global.entity;
 
 import java.time.LocalDateTime;
 
@@ -7,7 +7,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class BaseTimeDto {
+public class BaseTime {
 
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
