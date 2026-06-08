@@ -19,6 +19,11 @@
 	        updated_at,
 	        deleted_at
 		FROM users
+		<where>
+			<if test="status != null and status != ''">
+				status=#{status}
+			</if>
+		</where>
 	</select>
 	
 	<select id="selectUserById">

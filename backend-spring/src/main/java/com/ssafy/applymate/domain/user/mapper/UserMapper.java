@@ -11,7 +11,7 @@ import com.ssafy.applymate.domain.user.dto.UserUpdateDto;
 @Mapper
 public interface UserMapper {
 	
-	List<UserDto> selectUsers();	// TODO : 관리자 권한 부여
+	List<UserDto> selectUsers(String status);
 	UserDto selectUserById(Long userId);
 	boolean existsByLoginId(String loginId);
 	boolean existsByEmail(String email);

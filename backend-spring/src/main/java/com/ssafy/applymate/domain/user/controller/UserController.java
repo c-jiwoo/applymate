@@ -1,7 +1,5 @@
 package com.ssafy.applymate.domain.user.controller;
 
-import java.util.List;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -63,12 +61,6 @@ public class UserController {
 	        @RequestParam String email) {
 		boolean exists = userService.existsByEmail(email);
 		return ResponseEntity.ok(exists);
-	}
-	
-	@GetMapping
-	public ResponseEntity<List<UserDto>> getList() {
-		List<UserDto> list = userService.findAll();
-		return ResponseEntity.ok(list);
 	}
 	
 	@Operation(

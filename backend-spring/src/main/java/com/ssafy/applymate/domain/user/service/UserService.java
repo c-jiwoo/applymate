@@ -7,7 +7,7 @@ import com.ssafy.applymate.domain.user.dto.UserUpdateDto;
 
 public interface UserService {
 
-	List<UserDto> findAll();
+	List<UserDto> findUsersForAdmin(String status);
 	UserDto findUserById(Long userId);
 	boolean existsByLoginId(String loginId);
 	boolean existsByEmail(String email);

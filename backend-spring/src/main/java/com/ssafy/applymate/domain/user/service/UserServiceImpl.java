@@ -17,8 +17,8 @@ public class UserServiceImpl implements UserService {
 	private final UserMapper userMapper;
 
 	@Override
-	public List<UserDto> findAll() {
-		return userMapper.selectUsers();
+	public List<UserDto> findUsersForAdmin(String status) {
+		return userMapper.selectUsers(status);
 	}
 
 	@Override
