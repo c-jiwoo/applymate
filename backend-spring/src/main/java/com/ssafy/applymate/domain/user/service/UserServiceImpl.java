@@ -4,8 +4,8 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.ssafy.applymate.domain.user.dto.UserDto;
-import com.ssafy.applymate.domain.user.dto.UserUpdateDto;
+import com.ssafy.applymate.domain.user.dto.request.UserUpdateReqeust;
+import com.ssafy.applymate.domain.user.entity.User;
 import com.ssafy.applymate.domain.user.mapper.UserMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -17,12 +17,12 @@ public class UserServiceImpl implements UserService {
 	private final UserMapper userMapper;
 
 	@Override
-	public List<UserDto> findUsersForAdmin(String status) {
+	public List<User> findUsersForAdmin(String status) {
 		return userMapper.selectUsers(status);
 	}
 
 	@Override
-	public UserDto findUserById(Long userId) {
+	public User findUserById(Long userId) {
 		return userMapper.selectUserById(userId);
 	}
 
@@ -37,12 +37,12 @@ public class UserServiceImpl implements UserService {
 	}
 
 	@Override
-	public int addUser(UserDto userDto) {
+	public int addUser(User userDto) {
 		return userMapper.insertUser(userDto);
 	}
 
 	@Override
-	public int updateUser(Long userId, UserUpdateDto userDto) {
+	public int updateUser(Long userId, UserUpdateReqeust userDto) {
 		return userMapper.updateUser(userId, userDto);
 	}
 

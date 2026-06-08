@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.ssafy.applymate.domain.user.dto.UserDto;
+import com.ssafy.applymate.domain.user.entity.User;
 import com.ssafy.applymate.domain.user.service.UserService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -26,11 +26,11 @@ public class AdminController {
 
 	@Operation(summary = "사용자 목록 조회")
 	@GetMapping("/users")
-	public ResponseEntity<List<UserDto>> getList(
+	public ResponseEntity<List<User>> getList(
 			@Parameter(description = "사용자 계정 상태")
 			@RequestParam(required = false) String status
 			) {
-		List<UserDto> list = userService.findUsersForAdmin(status);
+		List<User> list = userService.findUsersForAdmin(status);
 		return ResponseEntity.ok(list);
 	}
 }

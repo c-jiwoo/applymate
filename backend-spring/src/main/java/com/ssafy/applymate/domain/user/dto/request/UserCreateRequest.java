@@ -1,10 +1,10 @@
-package com.ssafy.applymate.domain.user.dto;
+package com.ssafy.applymate.domain.user.dto.request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 @Data
-public class UserCreateDto {
+public class UserCreateRequest {
 	
 	@Schema(description = "로그인 아이디", example = "ssafy")
 	private String loginId;

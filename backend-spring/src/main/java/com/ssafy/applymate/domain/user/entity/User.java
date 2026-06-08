@@ -1,11 +1,13 @@
-package com.ssafy.applymate.domain.user.dto;
+package com.ssafy.applymate.domain.user.entity;
 
-import java.time.LocalDateTime;
+import com.ssafy.applymate.global.entity.BaseTime;
 
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
-@Data
-public class UserDto {
+@Getter
+@Setter
+public class User extends BaseTime {
 	private Long userId;
 	private String loginId;
 	private String email;
@@ -15,7 +17,4 @@ public class UserDto {
 	private String preferredJob;
 	private String role;	// TODO : enum 으로 관리 필요
 	private String status;	// TODO : enum 으로 관리 필요
-	private	LocalDateTime createdAt;
-	private LocalDateTime updatedAt;
-	private LocalDateTime deletedAt;
 }

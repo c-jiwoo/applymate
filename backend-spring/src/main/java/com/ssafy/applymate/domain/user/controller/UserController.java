@@ -12,10 +12,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.ssafy.applymate.domain.user.dto.UserCreateDto;
-import com.ssafy.applymate.domain.user.dto.UserDto;
-import com.ssafy.applymate.domain.user.dto.UserPasswordUpdateDto;
-import com.ssafy.applymate.domain.user.dto.UserUpdateDto;
+import com.ssafy.applymate.domain.user.dto.request.UserCreateRequest;
+import com.ssafy.applymate.domain.user.dto.request.UserPasswordUpdateRequest;
+import com.ssafy.applymate.domain.user.dto.request.UserUpdateReqeust;
+import com.ssafy.applymate.domain.user.entity.User;
 import com.ssafy.applymate.domain.user.service.UserService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -72,10 +72,10 @@ public class UserController {
 	    @ApiResponse(responseCode = "404", description = "사용자를 찾을 수 없음")
 	})
 	@GetMapping("/{userId}")
-	public ResponseEntity<UserDto> findUserById(
+	public ResponseEntity<User> findUserById(
 			@Parameter(description = "사용자 ID", example = "1")
 			@PathVariable Long userId) {
-		UserDto user = userService.findUserById(userId);
+		User user = userService.findUserById(userId);
 		
 		if (user == null) return ResponseEntity.notFound().build();
 		
@@ -88,8 +88,8 @@ public class UserController {
 	    @ApiResponse(responseCode = "400", description = "사용자 생성 실패")
 	})
 	@PostMapping
-	public ResponseEntity<UserDto> add(@RequestBody UserCreateDto userCreateDto) {
-		UserDto userDto = new UserDto();
+	public ResponseEntity<User> add(@RequestBody UserCreateRequest userCreateDto) {
+		User userDto = new User();
 	    userDto.setLoginId(userCreateDto.getLoginId());
 	    userDto.setEmail(userCreateDto.getEmail());
 	    userDto.setPassword(userCreateDto.getPassword());
@@ -115,7 +115,7 @@ public class UserController {
 	@PatchMapping("/{userId}")
 	public ResponseEntity<Void> updateUser(
 			@PathVariable Long userId,
-			@RequestBody UserUpdateDto userDto) {
+			@RequestBody UserUpdateReqeust userDto) {
 		
 		// failCode : 400
 		if ((userDto.getEmail() == null || userDto.getEmail().isBlank()) &&
@@ -143,7 +143,7 @@ public class UserController {
 	@PatchMapping("/{userId}/password")
 	public ResponseEntity<Void> updatePassword(
 			@PathVariable Long userId,
-			@RequestBody UserPasswordUpdateDto passwordDto) {
+			@RequestBody UserPasswordUpdateRequest passwordDto) {
 		
 		// failCode : 400
 		if (passwordDto == null || passwordDto.getPassword() == null || passwordDto.getPassword().isBlank()) {
