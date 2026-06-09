@@ -153,6 +153,15 @@
 	    FROM user_skills
 	    WHERE user_id = #{userId}
 	</select>
+	
+	<!-- 기술 조회 -->
+	<select id="findAllSkills" resultType="ResumeSkill">
+	    SELECT
+	        skill_id,
+	        name
+	    FROM skills
+	    ORDER BY name
+	</select>
 
 
     <!-- ========================= -->

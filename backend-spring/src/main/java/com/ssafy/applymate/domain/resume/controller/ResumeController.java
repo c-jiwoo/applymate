@@ -1,5 +1,7 @@
 package com.ssafy.applymate.domain.resume.controller;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,6 +22,7 @@ import com.ssafy.applymate.domain.resume.dto.request.ResumeLanguageScoreRequest;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeTrainingRequest;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeUserSkillRequest;
 import com.ssafy.applymate.domain.resume.dto.response.ResumeResponse;
+import com.ssafy.applymate.domain.resume.entity.ResumeSkill;
 import com.ssafy.applymate.domain.resume.service.ResumeService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -40,6 +43,12 @@ public class ResumeController {
         Long userId = 1L;
         ResumeResponse resume = resumeService.getResume(userId);
         return ResponseEntity.ok(resume);
+    }
+    
+    @GetMapping("/skills/options")
+    public ResponseEntity<List<ResumeSkill>> getSkillOptions() {
+        List<ResumeSkill> skills = resumeService.getSkillOptions();
+        return ResponseEntity.ok(skills);
     }
 
     // =========================

@@ -1,5 +1,7 @@
 package com.ssafy.applymate.domain.resume.service;
 
+import java.util.List;
+
 import com.ssafy.applymate.domain.resume.dto.request.ResumeActivityRequest;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeAwardRequest;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeCareerRequest;
@@ -9,10 +11,13 @@ import com.ssafy.applymate.domain.resume.dto.request.ResumeLanguageScoreRequest;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeTrainingRequest;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeUserSkillRequest;
 import com.ssafy.applymate.domain.resume.dto.response.ResumeResponse;
+import com.ssafy.applymate.domain.resume.entity.ResumeSkill;
 
 public interface ResumeService {
 
     ResumeResponse getResume(Long userId);
+    
+    List<ResumeSkill> getSkillOptions();
 
     int addEducation(Long userId, ResumeEducationRequest education);
     int updateEducation(Long userId, Long educationId, ResumeEducationRequest education);

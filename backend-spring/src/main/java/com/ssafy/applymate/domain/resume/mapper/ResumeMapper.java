@@ -19,6 +19,7 @@ import com.ssafy.applymate.domain.resume.entity.ResumeCareer;
 import com.ssafy.applymate.domain.resume.entity.ResumeCertification;
 import com.ssafy.applymate.domain.resume.entity.ResumeEducation;
 import com.ssafy.applymate.domain.resume.entity.ResumeLanguageScore;
+import com.ssafy.applymate.domain.resume.entity.ResumeSkill;
 import com.ssafy.applymate.domain.resume.entity.ResumeTraining;
 import com.ssafy.applymate.domain.resume.entity.ResumeUserSkill;
 
@@ -34,6 +35,9 @@ public interface ResumeMapper {
     List<ResumeCertification> findCertificationsByUserId(Long userId);
     List<ResumeLanguageScore> findLanguageScoresByUserId(Long userId);
     List<ResumeUserSkill> findSkillsByUserId(Long userId);
+    
+    // 기술 선택 목록 조회
+    List<ResumeSkill> findAllSkills();
 
     
     // 추가

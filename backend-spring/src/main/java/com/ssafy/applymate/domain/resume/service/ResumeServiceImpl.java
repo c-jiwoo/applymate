@@ -1,5 +1,7 @@
 package com.ssafy.applymate.domain.resume.service;
 
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +22,7 @@ import com.ssafy.applymate.domain.resume.dto.response.ResumeLanguageScoreRespons
 import com.ssafy.applymate.domain.resume.dto.response.ResumeResponse;
 import com.ssafy.applymate.domain.resume.dto.response.ResumeTrainingResponse;
 import com.ssafy.applymate.domain.resume.dto.response.ResumeUserSkillResponse;
+import com.ssafy.applymate.domain.resume.entity.ResumeSkill;
 import com.ssafy.applymate.domain.resume.mapper.ResumeMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -212,6 +215,12 @@ public class ResumeServiceImpl implements ResumeService {
     @Override
     public int deleteUserSkill(Long userId, Long skillId) {
         return resumeMapper.deleteUserSkill(userId, skillId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ResumeSkill> getSkillOptions() {
+        return resumeMapper.findAllSkills();
     }
 
 }
