@@ -25,6 +25,7 @@ import com.ssafy.applymate.domain.resume.dto.response.ResumeResponse;
 import com.ssafy.applymate.domain.resume.entity.ResumeSkill;
 import com.ssafy.applymate.domain.resume.service.ResumeService;
 
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
@@ -38,6 +39,7 @@ public class ResumeController {
 
     // TODO : 사용자 인증 붙인 뒤 userId는 로그인한 유저 정보에서 가져오도록 변경
 
+    @Operation(summary = "내 이력 전체 조회")
     @GetMapping
     public ResponseEntity<ResumeResponse> getResume() {
         Long userId = 1L;
@@ -45,6 +47,7 @@ public class ResumeController {
         return ResponseEntity.ok(resume);
     }
     
+    @Operation(summary = "기술 선택 목록 조회")
     @GetMapping("/skills/options")
     public ResponseEntity<List<ResumeSkill>> getSkillOptions() {
         List<ResumeSkill> skills = resumeService.getSkillOptions();
@@ -55,6 +58,7 @@ public class ResumeController {
     // 학력
     // =========================
 
+    @Operation(summary = "학력 등록")
     @PostMapping("/educations")
     public ResponseEntity<Void> addEducation(@RequestBody ResumeEducationRequest education) {
         Long userId = 1L;
@@ -65,6 +69,7 @@ public class ResumeController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
+    @Operation(summary = "학력 수정")
     @PatchMapping("/educations/{educationId}")
     public ResponseEntity<Void> updateEducation(
             @PathVariable Long educationId,
@@ -78,6 +83,7 @@ public class ResumeController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "학력 삭제")
     @DeleteMapping("/educations/{educationId}")
     public ResponseEntity<Void> deleteEducation(@PathVariable Long educationId) {
         Long userId = 1L;
@@ -92,6 +98,7 @@ public class ResumeController {
     // 교육 이수
     // =========================
 
+    @Operation(summary = "교육 이수 등록")
     @PostMapping("/trainings")
     public ResponseEntity<Void> addTraining(@RequestBody ResumeTrainingRequest training) {
         Long userId = 1L;
@@ -102,6 +109,7 @@ public class ResumeController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
+    @Operation(summary = "교육 이수 수정")
     @PatchMapping("/trainings/{trainingId}")
     public ResponseEntity<Void> updateTraining(
             @PathVariable Long trainingId,
@@ -115,6 +123,7 @@ public class ResumeController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "교육 이수 삭제")
     @DeleteMapping("/trainings/{trainingId}")
     public ResponseEntity<Void> deleteTraining(@PathVariable Long trainingId) {
         Long userId = 1L;
@@ -129,6 +138,7 @@ public class ResumeController {
     // 경력
     // =========================
 
+    @Operation(summary = "경력 등록")
     @PostMapping("/careers")
     public ResponseEntity<Void> addCareer(@RequestBody ResumeCareerRequest career) {
         Long userId = 1L;
@@ -139,6 +149,7 @@ public class ResumeController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
+    @Operation(summary = "경력 수정")
     @PatchMapping("/careers/{careerId}")
     public ResponseEntity<Void> updateCareer(
             @PathVariable Long careerId,
@@ -152,6 +163,7 @@ public class ResumeController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "경력 삭제")
     @DeleteMapping("/careers/{careerId}")
     public ResponseEntity<Void> deleteCareer(@PathVariable Long careerId) {
         Long userId = 1L;
@@ -166,6 +178,7 @@ public class ResumeController {
     // 활동
     // =========================
 
+    @Operation(summary = "활동 등록")
     @PostMapping("/activities")
     public ResponseEntity<Void> addActivity(@RequestBody ResumeActivityRequest activity) {
         Long userId = 1L;
@@ -176,6 +189,7 @@ public class ResumeController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
+    @Operation(summary = "활동 수정")
     @PatchMapping("/activities/{activityId}")
     public ResponseEntity<Void> updateActivity(
             @PathVariable Long activityId,
@@ -189,6 +203,7 @@ public class ResumeController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "활동 삭제")
     @DeleteMapping("/activities/{activityId}")
     public ResponseEntity<Void> deleteActivity(@PathVariable Long activityId) {
         Long userId = 1L;
@@ -203,6 +218,7 @@ public class ResumeController {
     // 수상
     // =========================
 
+    @Operation(summary = "수상 등록")
     @PostMapping("/awards")
     public ResponseEntity<Void> addAward(@RequestBody ResumeAwardRequest award) {
         Long userId = 1L;
@@ -213,6 +229,7 @@ public class ResumeController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
+    @Operation(summary = "수상 수정")
     @PatchMapping("/awards/{awardId}")
     public ResponseEntity<Void> updateAward(
             @PathVariable Long awardId,
@@ -226,6 +243,7 @@ public class ResumeController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "수상 삭제")
     @DeleteMapping("/awards/{awardId}")
     public ResponseEntity<Void> deleteAward(@PathVariable Long awardId) {
         Long userId = 1L;
@@ -240,6 +258,7 @@ public class ResumeController {
     // 자격증
     // =========================
 
+    @Operation(summary = "자격증 등록")
     @PostMapping("/certifications")
     public ResponseEntity<Void> addCertification(@RequestBody ResumeCertificationRequest certification) {
         Long userId = 1L;
@@ -250,6 +269,7 @@ public class ResumeController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
+    @Operation(summary = "자격증 수정")
     @PatchMapping("/certifications/{certificationId}")
     public ResponseEntity<Void> updateCertification(
             @PathVariable Long certificationId,
@@ -263,6 +283,7 @@ public class ResumeController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "자격증 삭제")
     @DeleteMapping("/certifications/{certificationId}")
     public ResponseEntity<Void> deleteCertification(@PathVariable Long certificationId) {
         Long userId = 1L;
@@ -277,6 +298,7 @@ public class ResumeController {
     // 어학 점수
     // =========================
 
+    @Operation(summary = "어학 점수 등록")
     @PostMapping("/language-scores")
     public ResponseEntity<Void> addLanguageScore(@RequestBody ResumeLanguageScoreRequest languageScore) {
         Long userId = 1L;
@@ -287,6 +309,7 @@ public class ResumeController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
+    @Operation(summary = "어학 점수 수정")
     @PatchMapping("/language-scores/{languageScoreId}")
     public ResponseEntity<Void> updateLanguageScore(
             @PathVariable Long languageScoreId,
@@ -300,6 +323,7 @@ public class ResumeController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "어학 점수 삭제")
     @DeleteMapping("/language-scores/{languageScoreId}")
     public ResponseEntity<Void> deleteLanguageScore(@PathVariable Long languageScoreId) {
         Long userId = 1L;
@@ -314,6 +338,7 @@ public class ResumeController {
     // 기술
     // =========================
 
+    @Operation(summary = "기술 등록")
     @PostMapping("/skills")
     public ResponseEntity<Void> addUserSkill(@RequestBody ResumeUserSkillRequest userSkill) {
         Long userId = 1L;
@@ -324,6 +349,7 @@ public class ResumeController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
+    @Operation(summary = "기술 숙련도 수정")
     @PatchMapping("/skills/{skillId}")
     public ResponseEntity<Void> updateUserSkill(
             @PathVariable Long skillId,
@@ -337,6 +363,7 @@ public class ResumeController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "기술 삭제")
     @DeleteMapping("/skills/{skillId}")
     public ResponseEntity<Void> deleteUserSkill(@PathVariable Long skillId) {
         Long userId = 1L;

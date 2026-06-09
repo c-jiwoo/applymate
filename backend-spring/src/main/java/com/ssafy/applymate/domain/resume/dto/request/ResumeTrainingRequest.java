@@ -2,17 +2,28 @@ package com.ssafy.applymate.domain.resume.dto.request;
 
 import java.time.LocalDate;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 
 @Getter
 @Setter
+@Schema(description = "교육 이수 등록/수정 요청")
 public class ResumeTrainingRequest {
 
-	private String institution;
-	private String name;
-	private LocalDate startDate;
-	private LocalDate endDate;
-	private String description;
-	
+    @Schema(description = "교육기관", example = "SSAFY")
+    private String institution;
+
+    @Schema(description = "교육명 또는 과정명", example = "삼성 청년 SW·AI 아카데미")
+    private String name;
+
+    @Schema(description = "시작일", example = "2026-01-01")
+    private LocalDate startDate;
+
+    @Schema(description = "종료일", example = "2026-12-31")
+    private LocalDate endDate;
+
+    @Schema(description = "교육 설명", example = "Java, Spring Boot, Vue 기반 웹 개발 과정을 이수했습니다.")
+    private String description;
+
 }
