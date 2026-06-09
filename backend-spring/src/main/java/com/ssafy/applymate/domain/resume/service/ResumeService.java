@@ -1,0 +1,48 @@
+package com.ssafy.applymate.domain.resume.service;
+
+import com.ssafy.applymate.domain.resume.dto.request.ResumeActivityRequest;
+import com.ssafy.applymate.domain.resume.dto.request.ResumeAwardRequest;
+import com.ssafy.applymate.domain.resume.dto.request.ResumeCareerRequest;
+import com.ssafy.applymate.domain.resume.dto.request.ResumeCertificationRequest;
+import com.ssafy.applymate.domain.resume.dto.request.ResumeEducationRequest;
+import com.ssafy.applymate.domain.resume.dto.request.ResumeLanguageScoreRequest;
+import com.ssafy.applymate.domain.resume.dto.request.ResumeTrainingRequest;
+import com.ssafy.applymate.domain.resume.dto.request.ResumeUserSkillRequest;
+import com.ssafy.applymate.domain.resume.dto.response.ResumeResponse;
+
+public interface ResumeService {
+
+    ResumeResponse getResume(Long userId);
+
+    int addEducation(Long userId, ResumeEducationRequest education);
+    int updateEducation(Long userId, Long educationId, ResumeEducationRequest education);
+    int deleteEducation(Long userId, Long educationId);
+
+    int addTraining(Long userId, ResumeTrainingRequest training);
+    int updateTraining(Long userId, Long trainingId, ResumeTrainingRequest training);
+    int deleteTraining(Long userId, Long trainingId);
+
+    int addCareer(Long userId, ResumeCareerRequest career);
+    int updateCareer(Long userId, Long careerId, ResumeCareerRequest career);
+    int deleteCareer(Long userId, Long careerId);
+
+    int addActivity(Long userId, ResumeActivityRequest activity);
+    int updateActivity(Long userId, Long activityId, ResumeActivityRequest activity);
+    int deleteActivity(Long userId, Long activityId);
+
+    int addAward(Long userId, ResumeAwardRequest award);
+    int updateAward(Long userId, Long awardId, ResumeAwardRequest award);
+    int deleteAward(Long userId, Long awardId);
+
+    int addCertification(Long userId, ResumeCertificationRequest certification);
+    int updateCertification(Long userId, Long certificationId, ResumeCertificationRequest certification);
+    int deleteCertification(Long userId, Long certificationId);
+
+    int addLanguageScore(Long userId, ResumeLanguageScoreRequest languageScore);
+    int updateLanguageScore(Long userId, Long languageScoreId, ResumeLanguageScoreRequest languageScore);
+    int deleteLanguageScore(Long userId, Long languageScoreId);
+
+    int addUserSkill(Long userId, ResumeUserSkillRequest userSkill);
+    int updateUserSkill(Long userId, Long skillId, ResumeUserSkillRequest userSkill);
+    int deleteUserSkill(Long userId, Long skillId);
+}
