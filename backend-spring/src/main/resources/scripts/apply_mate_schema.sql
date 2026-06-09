@@ -507,7 +507,7 @@ CREATE TABLE schedules (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =========================================================
--- 7. 기본 일정 유형 데이터
+-- 7. 기본 데이터 추가
 -- =========================================================
 
 INSERT INTO schedule_types (code, name) VALUES
@@ -520,6 +520,18 @@ INSERT INTO schedule_types (code, name) VALUES
 ('RESULT', '결과 발표'),
 ('PERSONAL', '개인 일정'),
 ('ETC', '기타');
+
+INSERT IGNORE INTO skills (name) VALUES
+('Java'),
+('Spring Boot'),
+('MySQL'),
+('Vue'),
+('React'),
+('Python'),
+('FastAPI'),
+('Docker'),
+('AWS'),
+('Git');
 
 -- =========================================================
 -- 8. 확인용

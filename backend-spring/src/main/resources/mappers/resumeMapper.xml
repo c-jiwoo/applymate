@@ -1,0 +1,510 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ssafy.applymate.domain.resume.mapper.ResumeMapper">
+
+    <!-- ========================= -->
+    <!-- 조회 -->
+    <!-- ========================= -->
+
+    <select id="findEducationsByUserId" parameterType="long" resultType="ResumeEducation">
+        SELECT
+            education_id,
+            user_id,
+            school_name,
+            major,
+            degree,
+            admission_date,
+            graduation_date,
+            status,
+            gpa,
+            max_gpa,
+            created_at,
+            updated_at,
+            deleted_at
+        FROM educations
+        WHERE user_id = #{userId}
+          AND deleted_at IS NULL
+        ORDER BY admission_date DESC
+    </select>
+
+    <select id="findTrainingsByUserId" parameterType="long" resultType="ResumeTraining">
+        SELECT
+            training_id,
+            user_id,
+            institution,
+            name,
+            start_date,
+            end_date,
+            description,
+            created_at,
+            updated_at,
+            deleted_at
+        FROM trainings
+        WHERE user_id = #{userId}
+          AND deleted_at IS NULL
+        ORDER BY start_date DESC
+    </select>
+
+    <select id="findCareersByUserId" parameterType="long" resultType="ResumeCareer">
+        SELECT
+            career_id,
+            user_id,
+            company_name,
+            department,
+            position,
+            start_date,
+            end_date,
+            is_current AS current,
+            description,
+            created_at,
+            updated_at,
+            deleted_at
+        FROM careers
+        WHERE user_id = #{userId}
+          AND deleted_at IS NULL
+        ORDER BY start_date DESC
+    </select>
+
+    <select id="findActivitiesByUserId" parameterType="long" resultType="ResumeActivity">
+        SELECT
+            activity_id,
+            user_id,
+            activity_type,
+            title,
+            organization,
+            role,
+            start_date,
+            end_date,
+            description,
+            achievement,
+            created_at,
+            updated_at,
+            deleted_at
+        FROM activities
+        WHERE user_id = #{userId}
+          AND deleted_at IS NULL
+        ORDER BY start_date DESC
+    </select>
+
+    <select id="findAwardsByUserId" parameterType="long" resultType="ResumeAward">
+        SELECT
+            award_id,
+            user_id,
+            name,
+            organization,
+            award_date,
+            description,
+            created_at,
+            updated_at,
+            deleted_at
+        FROM awards
+        WHERE user_id = #{userId}
+          AND deleted_at IS NULL
+        ORDER BY award_date DESC
+    </select>
+
+    <select id="findCertificationsByUserId" parameterType="long" resultType="ResumeCertification">
+        SELECT
+            certification_id,
+            user_id,
+            name,
+            issuer,
+            acquired_date,
+            expiration_date,
+            certification_no,
+            created_at,
+            updated_at,
+            deleted_at
+        FROM certifications
+        WHERE user_id = #{userId}
+          AND deleted_at IS NULL
+        ORDER BY acquired_date DESC
+    </select>
+
+    <select id="findLanguageScoresByUserId" parameterType="long" resultType="ResumeLanguageScore">
+        SELECT
+            language_score_id,
+            user_id,
+            language,
+            test_name,
+            score,
+            acquired_date,
+            expiration_date,
+            created_at,
+            updated_at,
+            deleted_at
+        FROM language_scores
+        WHERE user_id = #{userId}
+          AND deleted_at IS NULL
+        ORDER BY acquired_date DESC
+    </select>
+    
+    <select id="findSkillsByUserId" parameterType="long" resultType="ResumeUserSkill">
+	    SELECT
+	        user_id,
+	        skill_id,
+	        level,
+	        created_at,
+	        updated_at,
+	        deleted_at
+	    FROM user_skills
+	    WHERE user_id = #{userId}
+	</select>
+	
+	<!-- 기술 조회 -->
+	<select id="findAllSkills" resultType="ResumeSkill">
+	    SELECT
+	        skill_id,
+	        name
+	    FROM skills
+	    ORDER BY name
+	</select>
+
+
+    <!-- ========================= -->
+    <!-- 등록 -->
+    <!-- ========================= -->
+
+    <insert id="addEducation">
+        INSERT INTO educations (
+            user_id,
+            school_name,
+            major,
+            degree,
+            admission_date,
+            graduation_date,
+            status,
+            gpa,
+            max_gpa
+        )
+        VALUES (
+            #{userId},
+            #{education.schoolName},
+            #{education.major},
+            #{education.degree},
+            #{education.admissionDate},
+            #{education.graduationDate},
+            #{education.status},
+            #{education.gpa},
+            #{education.maxGpa}
+        )
+    </insert>
+
+    <insert id="addTraining">
+        INSERT INTO trainings (
+            user_id,
+            institution,
+            name,
+            start_date,
+            end_date,
+            description
+        )
+        VALUES (
+            #{userId},
+            #{training.institution},
+            #{training.name},
+            #{training.startDate},
+            #{training.endDate},
+            #{training.description}
+        )
+    </insert>
+
+    <insert id="addCareer">
+        INSERT INTO careers (
+            user_id,
+            company_name,
+            department,
+            position,
+            start_date,
+            end_date,
+            is_current,
+            description
+        )
+        VALUES (
+            #{userId},
+            #{career.companyName},
+            #{career.department},
+            #{career.position},
+            #{career.startDate},
+            #{career.endDate},
+            #{career.current},
+            #{career.description}
+        )
+    </insert>
+
+    <insert id="addActivity">
+        INSERT INTO activities (
+            user_id,
+            activity_type,
+            title,
+            organization,
+            role,
+            start_date,
+            end_date,
+            description,
+            achievement
+        )
+        VALUES (
+            #{userId},
+            #{activity.activityType},
+            #{activity.title},
+            #{activity.organization},
+            #{activity.role},
+            #{activity.startDate},
+            #{activity.endDate},
+            #{activity.description},
+            #{activity.achievement}
+        )
+    </insert>
+
+    <insert id="addAward">
+        INSERT INTO awards (
+            user_id,
+            name,
+            organization,
+            award_date,
+            description
+        )
+        VALUES (
+            #{userId},
+            #{award.name},
+            #{award.organization},
+            #{award.awardDate},
+            #{award.description}
+        )
+    </insert>
+
+    <insert id="addCertification">
+        INSERT INTO certifications (
+            user_id,
+            name,
+            issuer,
+            acquired_date,
+            expiration_date,
+            certification_no
+        )
+        VALUES (
+            #{userId},
+            #{certification.name},
+            #{certification.issuer},
+            #{certification.acquiredDate},
+            #{certification.expirationDate},
+            #{certification.certificationNo}
+        )
+    </insert>
+
+    <insert id="addLanguageScore">
+        INSERT INTO language_scores (
+            user_id,
+            language,
+            test_name,
+            score,
+            acquired_date,
+            expiration_date
+        )
+        VALUES (
+            #{userId},
+            #{languageScore.language},
+            #{languageScore.testName},
+            #{languageScore.score},
+            #{languageScore.acquiredDate},
+            #{languageScore.expirationDate}
+        )
+    </insert>
+
+    <insert id="addUserSkill">
+        INSERT INTO user_skills (
+            user_id,
+            skill_id,
+            level
+        )
+        VALUES (
+            #{userId},
+            #{skill.skillId},
+            #{skill.level}
+        )
+    </insert>
+
+
+    <!-- ========================= -->
+    <!-- 수정 -->
+    <!-- ========================= -->
+
+    <update id="updateEducation">
+        UPDATE educations
+        SET
+            school_name = #{education.schoolName},
+            major = #{education.major},
+            degree = #{education.degree},
+            admission_date = #{education.admissionDate},
+            graduation_date = #{education.graduationDate},
+            status = #{education.status},
+            gpa = #{education.gpa},
+            max_gpa = #{education.maxGpa}
+        WHERE education_id = #{educationId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="updateTraining">
+        UPDATE trainings
+        SET
+            institution = #{training.institution},
+            name = #{training.name},
+            start_date = #{training.startDate},
+            end_date = #{training.endDate},
+            description = #{training.description}
+        WHERE training_id = #{trainingId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="updateCareer">
+        UPDATE careers
+        SET
+            company_name = #{career.companyName},
+            department = #{career.department},
+            position = #{career.position},
+            start_date = #{career.startDate},
+            end_date = #{career.endDate},
+            is_current = #{career.current},
+            description = #{career.description}
+        WHERE career_id = #{careerId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="updateActivity">
+        UPDATE activities
+        SET
+            activity_type = #{activity.activityType},
+            title = #{activity.title},
+            organization = #{activity.organization},
+            role = #{activity.role},
+            start_date = #{activity.startDate},
+            end_date = #{activity.endDate},
+            description = #{activity.description},
+            achievement = #{activity.achievement}
+        WHERE activity_id = #{activityId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="updateAward">
+        UPDATE awards
+        SET
+            name = #{award.name},
+            organization = #{award.organization},
+            award_date = #{award.awardDate},
+            description = #{award.description}
+        WHERE award_id = #{awardId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="updateCertification">
+        UPDATE certifications
+        SET
+            name = #{certification.name},
+            issuer = #{certification.issuer},
+            acquired_date = #{certification.acquiredDate},
+            expiration_date = #{certification.expirationDate},
+            certification_no = #{certification.certificationNo}
+        WHERE certification_id = #{certificationId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="updateLanguageScore">
+        UPDATE language_scores
+        SET
+            language = #{languageScore.language},
+            test_name = #{languageScore.testName},
+            score = #{languageScore.score},
+            acquired_date = #{languageScore.acquiredDate},
+            expiration_date = #{languageScore.expirationDate}
+        WHERE language_score_id = #{languageScoreId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="updateUserSkill">
+        UPDATE user_skills
+        SET
+            level = #{skill.level}
+        WHERE user_id = #{userId}
+          AND skill_id = #{skillId}
+    </update>
+
+
+    <!-- ========================= -->
+    <!-- 삭제: soft delete -->
+    <!-- ========================= -->
+
+    <update id="deleteEducation">
+        UPDATE educations
+        SET deleted_at = NOW()
+        WHERE education_id = #{educationId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="deleteTraining">
+        UPDATE trainings
+        SET deleted_at = NOW()
+        WHERE training_id = #{trainingId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="deleteCareer">
+        UPDATE careers
+        SET deleted_at = NOW()
+        WHERE career_id = #{careerId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="deleteActivity">
+        UPDATE activities
+        SET deleted_at = NOW()
+        WHERE activity_id = #{activityId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="deleteAward">
+        UPDATE awards
+        SET deleted_at = NOW()
+        WHERE award_id = #{awardId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="deleteCertification">
+        UPDATE certifications
+        SET deleted_at = NOW()
+        WHERE certification_id = #{certificationId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="deleteLanguageScore">
+        UPDATE language_scores
+        SET deleted_at = NOW()
+        WHERE language_score_id = #{languageScoreId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+	<!-- hard delete : pk가 userId + skillId 로 재생성 시 중복 가능성 방지 -->
+    <delete id="deleteUserSkill">
+	    DELETE FROM user_skills
+	    WHERE user_id = #{userId}
+	      AND skill_id = #{skillId}
+	</delete>
+
+</mapper>
