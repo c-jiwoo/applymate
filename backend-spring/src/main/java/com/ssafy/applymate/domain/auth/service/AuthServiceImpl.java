@@ -1,5 +1,6 @@
 package com.ssafy.applymate.domain.auth.service;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.ssafy.applymate.domain.user.dto.request.UserCreateRequest;
@@ -15,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 public class AuthServiceImpl implements AuthService {
 
     private final UserService userService;
+    private final PasswordEncoder passwordEncoder;
 
     public User signup(UserCreateRequest request) {
         if (userService.existsByLoginId(request.getLoginId())) {
@@ -28,7 +30,7 @@ public class AuthServiceImpl implements AuthService {
         User user = new User();
         user.setLoginId(request.getLoginId());
         user.setEmail(request.getEmail());
-        user.setPassword(request.getPassword());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setName(request.getName());
         user.setPhone(request.getPhone());
         user.setPreferredJob(request.getPreferredJob());
