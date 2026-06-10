@@ -10,7 +10,7 @@ import com.ssafy.applymate.domain.user.entity.User;
 import com.ssafy.applymate.domain.user.service.UserService;
 import com.ssafy.applymate.global.exception.ApplyMateException;
 import com.ssafy.applymate.global.exception.ErrorCode;
-import com.ssafy.applymate.global.util.JwtUtil;
+import com.ssafy.applymate.global.security.JwtUtil;
 
 import lombok.RequiredArgsConstructor;
 

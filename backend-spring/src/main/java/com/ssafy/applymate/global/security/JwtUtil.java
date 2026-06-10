@@ -1,4 +1,4 @@
-package com.ssafy.applymate.global.util;
+package com.ssafy.applymate.global.security;
 
 import java.util.Date;
 
