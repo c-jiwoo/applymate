@@ -15,4 +15,6 @@ public interface UserService {
 	int updateUser(Long userId, UserUpdateReqeust userDto);
 	int updatePassword(Long userId, String password);
 	int deleteUser(Long userId);
+	
+	User findByLoginId(String loginId);
 }

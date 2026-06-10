@@ -109,4 +109,20 @@
 		WHERE user_id = #{userId}
 		  AND deleted_at IS NULL
 	</update>
+	
+	<select id="findByLoginId" resultType="com.ssafy.applymate.domain.user.entity.User">
+	    SELECT
+	        user_id,
+	        login_id,
+	        email,
+	        password,
+	        name,
+	        phone,
+	        preferred_job,
+	        role,
+	        status
+	    FROM users
+	    WHERE login_id = #{loginId}
+	      AND status = 'ACTIVE'
+	</select>
 </mapper>

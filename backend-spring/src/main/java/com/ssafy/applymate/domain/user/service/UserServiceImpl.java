@@ -56,4 +56,9 @@ public class UserServiceImpl implements UserService {
 		return userMapper.deleteUser(userId);
 	}
 
+	@Override
+	public User findByLoginId(String loginId) {
+		return userMapper.findByLoginId(loginId);
+	}
+
 }
