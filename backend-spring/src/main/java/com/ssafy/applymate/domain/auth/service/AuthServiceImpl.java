@@ -3,11 +3,14 @@ package com.ssafy.applymate.domain.auth.service;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.ssafy.applymate.domain.auth.dto.request.AuthLoginRequest;
+import com.ssafy.applymate.domain.auth.dto.response.AuthLoginResponse;
 import com.ssafy.applymate.domain.user.dto.request.UserCreateRequest;
 import com.ssafy.applymate.domain.user.entity.User;
 import com.ssafy.applymate.domain.user.service.UserService;
 import com.ssafy.applymate.global.exception.ApplyMateException;
 import com.ssafy.applymate.global.exception.ErrorCode;
+import com.ssafy.applymate.global.util.JwtUtil;
 
 import lombok.RequiredArgsConstructor;
 
@@ -17,6 +20,7 @@ public class AuthServiceImpl implements AuthService {
 
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
 
     public User signup(UserCreateRequest request) {
         if (userService.existsByLoginId(request.getLoginId())) {
@@ -44,4 +48,30 @@ public class AuthServiceImpl implements AuthService {
 
         return user;
     }
+
+	@Override
+	public AuthLoginResponse login(AuthLoginRequest request) {
+	    User user = userService.findByLoginId(request.getLoginId());
+
+	    if (user == null) {
+	        throw new ApplyMateException(ErrorCode.INVALID_LOGIN);
+	    }
+
+	    if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+	        throw new ApplyMateException(ErrorCode.INVALID_LOGIN);
+	    }
+
+	    String accessToken = jwtUtil.generateAccessToken(user.getLoginId(), user.getRole());
+	    String refreshToken = jwtUtil.generateRefreshToken(user.getLoginId());
+
+	    return AuthLoginResponse.builder()
+	            .accessToken(accessToken)
+	            .refreshToken(refreshToken)
+	            .tokenType("Bearer")
+	            .loginId(user.getLoginId())
+	            .name(user.getName())
+	            .role(user.getRole())
+	            .build();
+	}
+	
 }

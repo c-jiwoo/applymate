@@ -7,6 +7,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.ssafy.applymate.domain.auth.dto.request.AuthLoginRequest;
+import com.ssafy.applymate.domain.auth.dto.response.AuthLoginResponse;
 import com.ssafy.applymate.domain.auth.service.AuthService;
 import com.ssafy.applymate.domain.user.dto.request.UserCreateRequest;
 import com.ssafy.applymate.domain.user.dto.response.UserResponse;
@@ -39,5 +41,12 @@ public class AuthController {
         		.status(HttpStatus.CREATED)
         		.body(UserResponse.from(user));
     }
+	
+	@Operation(summary = "로그인")
+	@PostMapping("/login")
+	public ResponseEntity<AuthLoginResponse> login(@RequestBody AuthLoginRequest request) {
+		AuthLoginResponse response = authService.login(request);
+	    return ResponseEntity.ok(response);
+	}
 	
 }
