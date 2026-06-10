@@ -1,0 +1,165 @@
+package com.ssafy.applymate.domain.coverletter.controller;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterCreateRequest;
+import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterQuestionCreateRequest;
+import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterQuestionUpdateRequest;
+import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterUpdateRequest;
+import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterDetailResponse;
+import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterQuestionResponse;
+import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterResponse;
+import com.ssafy.applymate.domain.coverletter.service.CoverLetterService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+
+@Tag(name = "CoverLetter", description = "자기소개서 관리 API")
+@RestController
+@RequestMapping("/cover-letters")
+@RequiredArgsConstructor
+public class CoverLetterController {
+
+    private final CoverLetterService coverLetterService;
+
+    @Operation(summary = "자기소개서 생성", description = "새로운 자기소개서를 생성합니다.")
+    @PostMapping
+    public ResponseEntity<Void> createCoverLetter(@RequestBody CoverLetterCreateRequest request) {
+
+        // TODO: auth 기능 추가 후 userId는 로그인 사용자 정보에서 가져오기
+        if (request.getUserId() == null) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        if (request.getStatus() == null) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        int result = coverLetterService.createCoverLetter(request);
+
+        if (result == 0) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @Operation(summary = "자기소개서 목록 조회", description = "사용자 ID 기준으로 자기소개서 목록을 조회합니다.")
+    @GetMapping
+    public ResponseEntity<List<CoverLetterResponse>> getCoverLetterList(@RequestParam Long userId) {
+
+        // TODO: auth 기능 추가 후 userId는 로그인 사용자 정보에서 가져오기
+        List<CoverLetterResponse> coverLetters = coverLetterService.getCoverLetterList(userId);
+
+        return ResponseEntity.ok(coverLetters);
+    }
+
+    @Operation(summary = "자기소개서 상세 조회", description = "자기소개서 ID로 자기소개서 상세 정보를 조회합니다.")
+    @GetMapping("/{coverLetterId}")
+    public ResponseEntity<CoverLetterDetailResponse> getCoverLetter(@PathVariable Long coverLetterId) {
+
+        CoverLetterDetailResponse coverLetter = coverLetterService.getCoverLetter(coverLetterId);
+
+        if (coverLetter == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(coverLetter);
+    }
+
+    @Operation(summary = "자기소개서 수정", description = "자기소개서 ID로 자기소개서 정보를 수정합니다.")
+    @PatchMapping("/{coverLetterId}")
+    public ResponseEntity<Void> updateCoverLetter(
+            @PathVariable Long coverLetterId,
+            @RequestBody CoverLetterUpdateRequest request) {
+
+        // TODO: auth 기능 추가 후 해당 자기소개서가 로그인 사용자의 것인지 검증하기
+        int result = coverLetterService.updateCoverLetter(coverLetterId, request);
+
+        if (result == 0) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "자기소개서 삭제", description = "자기소개서 ID로 자기소개서를 논리 삭제합니다.")
+    @DeleteMapping("/{coverLetterId}")
+    public ResponseEntity<Void> deleteCoverLetter(@PathVariable Long coverLetterId) {
+
+        // TODO: auth 기능 추가 후 해당 자기소개서가 로그인 사용자의 것인지 검증하기
+        int result = coverLetterService.deleteCoverLetter(coverLetterId);
+
+        if (result == 0) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "문항 추가", description = "자기소개서에 문항과 답변을 추가합니다.")
+    @PostMapping("/{coverLetterId}/questions")
+    public ResponseEntity<Void> addQuestion(
+            @PathVariable Long coverLetterId,
+            @RequestBody CoverLetterQuestionCreateRequest request) {
+
+        // TODO: auth 기능 추가 후 해당 자기소개서가 로그인 사용자의 것인지 검증하기
+        if (request.getQuestionText() == null || request.getQuestionText().isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        int result = coverLetterService.addQuestion(coverLetterId, request);
+
+        if (result == 0) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @Operation(summary = "문항 목록 조회", description = "자기소개서 ID 기준으로 문항 목록을 조회합니다.")
+    @GetMapping("/{coverLetterId}/questions")
+    public ResponseEntity<List<CoverLetterQuestionResponse>> getQuestionList(@PathVariable Long coverLetterId) {
+
+        // TODO: auth 기능 추가 후 해당 자기소개서가 로그인 사용자의 것인지 검증하기
+        List<CoverLetterQuestionResponse> questions = coverLetterService.getQuestionList(coverLetterId);
+
+        return ResponseEntity.ok(questions);
+    }
+
+    @Operation(summary = "문항 수정", description = "문항 ID로 문항 내용과 답변 정보를 수정합니다.")
+    @PatchMapping("/{coverLetterId}/questions/{questionId}")
+    public ResponseEntity<Void> updateQuestion(
+            @PathVariable Long coverLetterId,
+            @PathVariable Long questionId,
+            @RequestBody CoverLetterQuestionUpdateRequest request) {
+
+        int result = coverLetterService.updateQuestion(questionId, request);
+
+        if (result == 0) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "문항 삭제", description = "문항 ID로 자기소개서 문항을 논리 삭제합니다.")
+    @DeleteMapping("/{coverLetterId}/questions/{questionId}")
+    public ResponseEntity<Void> deleteQuestion(
+            @PathVariable Long coverLetterId,
+            @PathVariable Long questionId) {
+
+        int result = coverLetterService.deleteQuestion(questionId);
+
+        if (result == 0) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.noContent().build();
+    }
+}
