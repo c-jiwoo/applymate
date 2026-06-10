@@ -1,18 +1,15 @@
 package com.ssafy.applymate.domain.user.controller;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.ssafy.applymate.domain.user.dto.request.UserCreateRequest;
 import com.ssafy.applymate.domain.user.dto.request.UserPasswordUpdateRequest;
 import com.ssafy.applymate.domain.user.dto.request.UserUpdateReqeust;
 import com.ssafy.applymate.domain.user.entity.User;
@@ -80,30 +77,6 @@ public class UserController {
 		if (user == null) return ResponseEntity.notFound().build();
 		
 		return ResponseEntity.ok(user);
-	}
-	
-	@Operation(summary = "사용자 생성")
-	@ApiResponses({
-	    @ApiResponse(responseCode = "201", description = "사용자 생성 성공"),
-	    @ApiResponse(responseCode = "400", description = "사용자 생성 실패")
-	})
-	@PostMapping
-	public ResponseEntity<User> add(@RequestBody UserCreateRequest userCreateDto) {
-		User userDto = new User();
-	    userDto.setLoginId(userCreateDto.getLoginId());
-	    userDto.setEmail(userCreateDto.getEmail());
-	    userDto.setPassword(userCreateDto.getPassword());
-	    userDto.setName(userCreateDto.getName());
-	    userDto.setPhone(userCreateDto.getPhone());
-	    userDto.setPreferredJob(userCreateDto.getPreferredJob());
-	    userDto.setRole(userCreateDto.getRole());
-	    
-		int cnt = userService.addUser(userDto);
-		
-		if (cnt == 0) return ResponseEntity.badRequest().build();
-		
-		userDto.setPassword(null);
-		return ResponseEntity.status(HttpStatus.CREATED).body(userDto);
 	}
 	
 	@Operation(summary = "사용자 정보 변경")
