@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 @Data
-public class UserUpdateReqeust {
+public class UserUpdateRequest {
 	
 	@Schema(description = "이메일", example = "new@ssafy.com")
     private String email;

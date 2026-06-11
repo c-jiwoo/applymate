@@ -2,9 +2,10 @@ package com.ssafy.applymate.domain.user.service;
 
 import java.util.List;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import com.ssafy.applymate.domain.user.dto.request.UserUpdateReqeust;
+import com.ssafy.applymate.domain.user.dto.request.UserUpdateRequest;
 import com.ssafy.applymate.domain.user.entity.User;
 import com.ssafy.applymate.domain.user.mapper.UserMapper;
 
@@ -15,10 +16,22 @@ import lombok.RequiredArgsConstructor;
 public class UserServiceImpl implements UserService {
 	
 	private final UserMapper userMapper;
+	private final PasswordEncoder passwordEncoder;
 
 	@Override
 	public List<User> findUsersForAdmin(String status) {
 		return userMapper.selectUsers(status);
+	}
+	
+	@Override
+	public User getUser(Long userId) {
+		User user = userMapper.selectUserById(userId);
+		
+		if (user == null) {
+			throw new IllegalArgumentException("존재하지 않는 사용자입니다.");
+		}
+		
+		return user;
 	}
 
 	@Override
@@ -42,13 +55,14 @@ public class UserServiceImpl implements UserService {
 	}
 
 	@Override
-	public int updateUser(Long userId, UserUpdateReqeust userDto) {
+	public int updateUser(Long userId, UserUpdateRequest userDto) {
 		return userMapper.updateUser(userId, userDto);
 	}
 
 	@Override
 	public int updatePassword(Long userId, String password) {
-		return userMapper.updatePassword(userId, password);
+		String encodedPassword = passwordEncoder.encode(password);
+		return userMapper.updatePassword(userId, encodedPassword);
 	}
 
 	@Override

@@ -68,8 +68,6 @@ public class AuthServiceImpl implements AuthService {
 	            .accessToken(accessToken)
 	            .refreshToken(refreshToken)
 	            .tokenType("Bearer")
-	            .loginId(user.getLoginId())
-	            .name(user.getName())
 	            .role(user.getRole())
 	            .build();
 	}

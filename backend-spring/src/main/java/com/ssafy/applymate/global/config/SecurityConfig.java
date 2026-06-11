@@ -32,10 +32,13 @@ public class SecurityConfig {
 	                .authorizeHttpRequests(auth -> auth
 	                        .requestMatchers(
 	                                "/auth/**",
+	                                "/users/check-login-id",
+	                                "/users/check-email",
 	                                "/swagger-ui/**",
 	                                "/swagger-ui.html",
 	                                "/v3/api-docs/**"
 	                        ).permitAll()
+	                        .requestMatchers("/admin/**").hasRole("ADMIN")
 	                        .anyRequest().authenticated()
 	                )
 	                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
