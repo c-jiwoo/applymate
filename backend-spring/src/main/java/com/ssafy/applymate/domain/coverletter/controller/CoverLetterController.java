@@ -22,6 +22,7 @@ import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterDetailResp
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterQuestionAnalyzeResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterQuestionResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterResponse;
+import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterSimilarQuestionResponse;
 import com.ssafy.applymate.domain.coverletter.service.CoverLetterService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -180,6 +181,22 @@ public class CoverLetterController {
     	
         CoverLetterQuestionAnalyzeResponse response =
                 coverLetterService.analyzeQuestion(questionId);
+
+        if (response == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(response);
+    }
+    
+    @Operation(summary = "유사 문항 조회", description = "AI를 활용해 기준 문항과 유사한 문항을 조회합니다.")
+    @GetMapping("/{coverLetterId}/questions/{questionId}/similar")
+    public ResponseEntity<List<CoverLetterSimilarQuestionResponse>> getSimilarQuestions(
+            @PathVariable Long coverLetterId,
+            @PathVariable Long questionId) {
+
+        List<CoverLetterSimilarQuestionResponse> response =
+                coverLetterService.getSimilarQuestions(questionId);
 
         if (response == null) {
             return ResponseEntity.notFound().build();

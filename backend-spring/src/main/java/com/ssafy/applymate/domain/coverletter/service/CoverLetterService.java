@@ -10,6 +10,7 @@ import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterDetailResp
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterQuestionAnalyzeResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterQuestionResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterResponse;
+import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterSimilarQuestionResponse;
 
 public interface CoverLetterService {
 
@@ -25,5 +26,7 @@ public interface CoverLetterService {
 	int deleteQuestion(Long questionId);
 	
 	CoverLetterQuestionAnalyzeResponse analyzeQuestion(Long questionId);
+	
+	List<CoverLetterSimilarQuestionResponse> getSimilarQuestions(Long questionId);
 	
 }

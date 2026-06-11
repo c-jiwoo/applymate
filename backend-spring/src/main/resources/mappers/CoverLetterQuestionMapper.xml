@@ -115,6 +115,16 @@
 	    WHERE question_id = #{questionId}
 	      	AND deleted_at IS NULL
 	</update>
+	
+	<select id="selectSimilarQuestionCandidates" parameterType="CoverLetterQuestion" resultType="CoverLetterQuestion">
+	    SELECT <include refid="questionColumns"/>
+	    FROM cover_letter_questions
+	    WHERE question_type = #{questionType}
+	      	AND question_id != #{questionId}
+	      	AND deleted_at IS NULL
+	    ORDER BY updated_at DESC
+	    LIMIT 10
+	</select>
 
 </mapper>
 
