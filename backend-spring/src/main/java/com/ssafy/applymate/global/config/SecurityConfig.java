@@ -12,6 +12,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 import com.ssafy.applymate.global.security.JwtAuthenticationFilter;
 
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 
 @Configuration
@@ -29,6 +30,18 @@ public class SecurityConfig {
 	                .sessionManagement(session ->
 		                    session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
 		            )
+	                .exceptionHandling(exception -> exception
+	                        .authenticationEntryPoint((request, response, authException) -> {
+	                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+	                            response.setContentType("application/json;charset=UTF-8");
+	                            response.getWriter().write("{\"code\":\"AUTH_005\",\"message\":\"유효하지 않은 토큰입니다.\"}");
+	                        })
+	                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+	                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+	                            response.setContentType("application/json;charset=UTF-8");
+	                            response.getWriter().write("{\"code\":\"AUTH_006\",\"message\":\"접근 권한이 없습니다.\"}");
+	                        })
+	                )
 	                .authorizeHttpRequests(auth -> auth
 	                        .requestMatchers(
 	                                "/auth/signup",

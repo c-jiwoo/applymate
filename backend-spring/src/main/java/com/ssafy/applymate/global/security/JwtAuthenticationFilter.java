@@ -29,17 +29,32 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         
         if (bearer != null && bearer.startsWith("Bearer ")) token = bearer.substring(7);
     	
+        System.out.println("Authorization header = " + bearer);
+        System.out.println("token valid = " + (token != null && jwtUtil.isValid(token)));
+
         
         if (token != null && jwtUtil.isValid(token)) {
             Long userId = jwtUtil.getUserId(token);
             String role = jwtUtil.getRole(token);
+
+            System.out.println("userId = " + userId);
+            System.out.println("role = " + role);
             
             CustomUserDetails userDetails = CustomUserDetails.fromToken(userId, role);
 
             UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+            
+            System.out.println("authorities = " + userDetails.getAuthorities());
 
             SecurityContextHolder.getContext().setAuthentication(authentication);
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+
+            System.out.println("isAuthenticated = " 
+                    + SecurityContextHolder.getContext().getAuthentication().isAuthenticated());
+            System.out.println("context authorities = " 
+                    + SecurityContextHolder.getContext().getAuthentication().getAuthorities());
+            System.out.println("request uri = " + request.getRequestURI());
         }
 
         filterChain.doFilter(request, response);
