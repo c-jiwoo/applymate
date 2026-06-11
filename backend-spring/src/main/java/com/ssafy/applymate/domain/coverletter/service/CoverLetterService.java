@@ -7,6 +7,7 @@ import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterQuestionCre
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterQuestionUpdateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterUpdateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterDetailResponse;
+import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterQuestionAnalyzeResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterQuestionResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterResponse;
 
@@ -22,5 +23,7 @@ public interface CoverLetterService {
 	List<CoverLetterQuestionResponse> getQuestionList(Long coverLetterId);
 	int updateQuestion(Long questionId, CoverLetterQuestionUpdateRequest request);
 	int deleteQuestion(Long questionId);
+	
+	CoverLetterQuestionAnalyzeResponse analyzeQuestion(Long questionId);
 	
 }

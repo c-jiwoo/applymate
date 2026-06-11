@@ -1,21 +1,25 @@
 package com.ssafy.applymate.domain.coverletter.service;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterCreateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterQuestionCreateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterQuestionUpdateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterUpdateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterDetailResponse;
+import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterQuestionAnalyzeResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterQuestionResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterResponse;
 import com.ssafy.applymate.domain.coverletter.entity.CoverLetter;
 import com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestion;
 import com.ssafy.applymate.domain.coverletter.mapper.CoverLetterMapper;
 import com.ssafy.applymate.domain.coverletter.mapper.CoverLetterQuestionMapper;
+import com.ssafy.applymate.global.gms.GmsClient;
 
 import lombok.RequiredArgsConstructor;
 
@@ -25,6 +29,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 
 	private final CoverLetterMapper coverLetterMapper;
 	private final CoverLetterQuestionMapper questionMapper;
+	private final GmsClient gmsClient;
 	
 	@Override
 	@Transactional
@@ -116,6 +121,87 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	@Transactional
 	public int deleteQuestion(Long questionId) {
 		return questionMapper.deleteQuestion(questionId);
+	}
+	
+	@Override
+	@Transactional
+	public CoverLetterQuestionAnalyzeResponse analyzeQuestion(Long questionId) {
+	    CoverLetterQuestion question = questionMapper.selectQuestion(questionId);
+
+	    if (question == null) {
+	        return null;
+	    }
+
+	    String developerMessage = "당신은 자기소개서 문항을 분석하는 전문가입니다. 반드시 JSON만 반환하세요.";
+
+	    String userMessage = """
+	            다음 자기소개서 문항의 유형을 분석하세요.
+
+	            반환은 반드시 JSON만 하세요.
+	            설명 문장, 마크다운, 코드블록은 쓰지 마세요.
+
+	            가능한 questionType:
+	            MOTIVATION, CAREER_PLAN, EXPERIENCE, STRENGTH, WEAKNESS,
+	            COLLABORATION, PROBLEM_SOLVING, CHALLENGE, GROWTH,
+	            PERSONALITY, JOB_FIT, COMPANY_FIT, OTHER
+
+	            각 유형의 의미:
+	            MOTIVATION: 지원동기
+	            CAREER_PLAN: 입사 후 포부, 향후 계획
+	            EXPERIENCE: 프로젝트, 활동, 경험 설명
+	            STRENGTH: 강점, 역량
+	            WEAKNESS: 약점, 단점
+	            COLLABORATION: 협업, 팀워크, 갈등 해결
+	            PROBLEM_SOLVING: 문제 해결 과정
+	            CHALLENGE: 도전, 실패 극복
+	            GROWTH: 성장 과정, 가치관 형성
+	            PERSONALITY: 성격, 장단점
+	            JOB_FIT: 직무 적합성
+	            COMPANY_FIT: 회사 이해도, 인재상 적합성
+	            OTHER: 위 유형에 명확히 속하지 않는 문항
+
+	            복합 문항일 경우 가장 중심이 되는 대표 유형 하나만 questionType으로 선택하세요.
+	            나머지 보조 의도는 keywords에 포함하세요.
+
+	            반환 형식:
+	            {
+	              "questionType": "MOTIVATION",
+	              "keywords": ["지원동기", "직무", "강점"],
+	              "reason": "지원 직무 선택 이유와 강점을 함께 묻지만, 중심 의도는 지원동기에 가깝습니다."
+	            }
+
+	            문항:
+	            %s
+	            """.formatted(question.getQuestionText());
+
+	    String aiResult = gmsClient.chat(developerMessage, userMessage);
+
+	    if (aiResult == null || aiResult.isBlank()) {
+	        return null;
+	    }
+
+	    try {
+	        ObjectMapper objectMapper = new ObjectMapper();
+
+	        Map<String, Object> resultMap = objectMapper.readValue(aiResult, Map.class);
+
+	        String questionType = (String) resultMap.get("questionType");
+	        List<String> keywords = (List<String>) resultMap.get("keywords");
+	        String reason = (String) resultMap.get("reason");
+
+	        question.setQuestionType(questionType);
+	        questionMapper.updateQuestionType(question);
+
+	        return CoverLetterQuestionAnalyzeResponse.builder()
+	                .questionId(questionId)
+	                .questionType(questionType)
+	                .keywords(keywords)
+	                .reason(reason)
+	                .build();
+
+	    } catch (Exception e) {
+	        return null;
+	    }
 	}
 
 }
