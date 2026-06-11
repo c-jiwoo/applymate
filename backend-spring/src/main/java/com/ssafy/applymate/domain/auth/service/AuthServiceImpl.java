@@ -61,8 +61,8 @@ public class AuthServiceImpl implements AuthService {
 	        throw new ApplyMateException(ErrorCode.INVALID_LOGIN);
 	    }
 
-	    String accessToken = jwtUtil.generateAccessToken(user.getLoginId(), user.getRole());
-	    String refreshToken = jwtUtil.generateRefreshToken(user.getLoginId());
+	    String accessToken = jwtUtil.generateAccessToken(user.getUserId(), user.getRole());
+	    String refreshToken = jwtUtil.generateRefreshToken(user.getUserId());
 
 	    return AuthLoginResponse.builder()
 	            .accessToken(accessToken)
