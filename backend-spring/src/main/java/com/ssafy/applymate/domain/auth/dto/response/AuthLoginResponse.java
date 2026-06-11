@@ -10,8 +10,6 @@ public class AuthLoginResponse {
     private String accessToken;
     private String refreshToken;
     private String tokenType;
-    private String loginId;
-    private String name;
     private String role;
     
 }
