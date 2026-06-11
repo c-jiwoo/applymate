@@ -29,9 +29,9 @@ public class JwtUtil {
     }
 
     // access token 생성 - sub(아이디), role 포함 / 유효기간 짧음
-    public String generateAccessToken(String loginId, String role) {
+    public String generateAccessToken(Long userId, String role) {
         return Jwts.builder()
-            .subject(loginId)
+            .subject(String.valueOf(userId))
             .claim("role", role)
             .issuedAt(new Date())
             .expiration(new Date(System.currentTimeMillis() + accessTokenExpiration))
@@ -40,18 +40,18 @@ public class JwtUtil {
     }
 
     // refresh token 생성 - sub(아이디)만 포함 / 유효기간 김
-    public String generateRefreshToken(String loginId) {
+    public String generateRefreshToken(Long userId) {
         return Jwts.builder()
-            .subject(loginId)
+            .subject(String.valueOf(userId))
             .issuedAt(new Date())
             .expiration(new Date(System.currentTimeMillis() + refreshTokenExpiration))
             .signWith(secretKey)
             .compact();
     }
 
-    // 토큰에서 loginId 추출
-    public String getLoginId(String token) {
-        return getClaims(token).getSubject();
+    // 토큰에서 userId 추출
+    public Long getUserId(String token) {
+        return Long.valueOf(getClaims(token).getSubject());
     }
     
     // 토큰에서 role 추출
