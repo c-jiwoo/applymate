@@ -125,4 +125,5 @@
 	    WHERE login_id = #{loginId}
 	      AND status = 'ACTIVE'
 	</select>
+		
 </mapper>

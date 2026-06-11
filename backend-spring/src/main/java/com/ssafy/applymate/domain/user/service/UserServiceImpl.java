@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import com.ssafy.applymate.domain.user.dto.request.UserUpdateRequest;
 import com.ssafy.applymate.domain.user.entity.User;
 import com.ssafy.applymate.domain.user.mapper.UserMapper;
+import com.ssafy.applymate.global.exception.ApplyMateException;
+import com.ssafy.applymate.global.exception.ErrorCode;
 
 import lombok.RequiredArgsConstructor;
 
@@ -28,7 +30,7 @@ public class UserServiceImpl implements UserService {
 		User user = userMapper.selectUserById(userId);
 		
 		if (user == null) {
-			throw new IllegalArgumentException("존재하지 않는 사용자입니다.");
+			throw new ApplyMateException(ErrorCode.USER_NOT_FOUND);
 		}
 		
 		return user;
@@ -74,5 +76,5 @@ public class UserServiceImpl implements UserService {
 	public User findByLoginId(String loginId) {
 		return userMapper.findByLoginId(loginId);
 	}
-
+	
 }

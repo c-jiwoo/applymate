@@ -31,7 +31,9 @@ public class SecurityConfig {
 		            )
 	                .authorizeHttpRequests(auth -> auth
 	                        .requestMatchers(
-	                                "/auth/**",
+	                                "/auth/signup",
+	                                "/auth/login",
+	                                "/auth/reissue",
 	                                "/users/check-login-id",
 	                                "/users/check-email",
 	                                "/swagger-ui/**",
