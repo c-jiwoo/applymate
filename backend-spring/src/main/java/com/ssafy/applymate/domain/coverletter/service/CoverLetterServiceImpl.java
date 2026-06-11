@@ -1,7 +1,9 @@
 package com.ssafy.applymate.domain.coverletter.service;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +17,7 @@ import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterDetailResp
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterQuestionAnalyzeResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterQuestionResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterResponse;
+import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterSimilarQuestionResponse;
 import com.ssafy.applymate.domain.coverletter.entity.CoverLetter;
 import com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestion;
 import com.ssafy.applymate.domain.coverletter.mapper.CoverLetterMapper;
@@ -202,6 +205,119 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	    } catch (Exception e) {
 	        return null;
 	    }
+	}
+	
+	@Override
+	@Transactional(readOnly = true)
+	public List<CoverLetterSimilarQuestionResponse> getSimilarQuestions(Long questionId) {
+
+	    CoverLetterQuestion baseQuestion = questionMapper.selectQuestion(questionId);
+
+	    if (baseQuestion == null) {
+	        return null;
+	    }
+
+	    if (baseQuestion.getQuestionType() == null || baseQuestion.getQuestionType().isBlank()) {
+	        return List.of();
+	    }
+
+	    List<CoverLetterQuestion> candidates =
+	            questionMapper.selectSimilarQuestionCandidates(baseQuestion);
+
+	    if (candidates.isEmpty()) {
+	        return List.of();
+	    }
+
+	    String developerMessage =
+	            "당신은 자기소개서 문항 간 유사도를 판단하는 전문가입니다. 반드시 JSON 배열만 반환하세요.";
+
+	    String userMessage =
+	            createSimilarQuestionPrompt(baseQuestion, candidates);
+
+	    // TODO: 유사 문항 조회는 추후 LLM 판단 방식에서 embedding + cosine similarity 방식으로 개선 고려
+	    String aiResult = gmsClient.chat(developerMessage, userMessage);
+
+	    if (aiResult == null || aiResult.isBlank()) {
+	        return List.of();
+	    }
+
+	    try {
+	        ObjectMapper objectMapper = new ObjectMapper();
+
+	        CoverLetterSimilarQuestionResponse[] responses =
+	                objectMapper.readValue(aiResult, CoverLetterSimilarQuestionResponse[].class);
+
+	        return Arrays.asList(responses);
+
+	    } catch (Exception e) {
+	        return List.of();
+	    }
+	}
+	
+	private String createSimilarQuestionPrompt(
+	        CoverLetterQuestion baseQuestion,
+	        List<CoverLetterQuestion> candidates) {
+
+	    String candidateText = candidates.stream()
+	            .map(question -> """
+	                    {
+	                      "questionId": %d,
+	                      "coverLetterId": %d,
+	                      "questionText": "%s",
+	                      "answerText": "%s",
+	                      "questionType": "%s"
+	                    }
+	                    """.formatted(
+	                    question.getQuestionId(),
+	                    question.getCoverLetterId(),
+	                    question.getQuestionText(),
+	                    question.getAnswerText(),
+	                    question.getQuestionType()
+	            ))
+	            .collect(Collectors.joining(",\n"));
+
+	    return """
+	            다음 기준 문항과 후보 문항들의 유사도를 판단하세요.
+
+	            반환은 반드시 JSON 배열만 하세요.
+	            설명 문장, 마크다운, 코드블록은 쓰지 마세요.
+
+	            유사도 점수는 0부터 100 사이의 정수로 작성하세요.
+	            기준 문항과 의미적으로 유사한 문항만 반환하세요.
+	            유사도 점수가 60 미만인 문항은 제외하세요.
+
+	            반환 형식:
+	            [
+	              {
+	                "questionId": 1,
+	                "coverLetterId": 2,
+	                "questionText": "지원동기와 입사 후 포부를 작성해주세요.",
+	                "answerText": "작성된 답변 내용",
+	                "questionType": "MOTIVATION",
+	                "similarityScore": 85,
+	                "reason": "지원동기와 입사 후 계획을 함께 묻는 복합 문항입니다."
+	              }
+	            ]
+
+	            기준 문항:
+	            {
+	              "questionId": %d,
+	              "coverLetterId": %d,
+	              "questionType": "%s",
+	              "questionText": "%s"
+	            }
+
+	            후보 문항:
+	            [
+	            %s
+	            ]
+	            """.formatted(
+	            baseQuestion.getQuestionId(),
+	            baseQuestion.getCoverLetterId(),
+	            baseQuestion.getQuestionType(),
+	            baseQuestion.getQuestionText(),
+	            candidateText
+	    );
 	}
 
 }

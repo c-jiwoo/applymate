@@ -16,6 +16,10 @@ public interface CoverLetterQuestionMapper {
 	int deleteQuestion(Long questionId);
 	int deleteQuestionsByCoverLetterId(Long coverLetterId);
 	
+	// AI가 분석한 문항 유형 저장
 	int updateQuestionType(CoverLetterQuestion question);
+	
+	// 문항 유형이 같은 유사 문항 후보 조회
+	List<CoverLetterQuestion> selectSimilarQuestionCandidates(CoverLetterQuestion question);
 	
 }
