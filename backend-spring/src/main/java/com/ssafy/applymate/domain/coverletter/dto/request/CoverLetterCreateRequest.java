@@ -12,9 +12,6 @@ import lombok.Data;
 @Schema(description = "자기소개서 생성 요청")
 public class CoverLetterCreateRequest {
 
-    @Schema(description = "사용자 ID", example = "1")
-    private Long userId; // TODO: Auth 기능 연결 후 제거하고 로그인 사용자 정보에서 가져오기
-
     @Schema(description = "채용공고 ID", example = "null")
     private Long jobId;
 
@@ -30,7 +27,7 @@ public class CoverLetterCreateRequest {
     @Schema(description = "자기소개서 상태", example = "DRAFT")
     private CoverLetterStatus status;
 
-    public CoverLetter toEntity() {
+    public CoverLetter toEntity(Long userId) {
     	
         CoverLetter coverLetter = new CoverLetter();
 

@@ -3,6 +3,7 @@ package com.ssafy.applymate.domain.coverletter.mapper;
 import java.util.List;
 
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import com.ssafy.applymate.domain.coverletter.entity.CoverLetter;
 
@@ -14,5 +15,10 @@ public interface CoverLetterMapper {
 	CoverLetter selectCoverLetter(Long coverLetterId);
 	int updateCoverLetter(CoverLetter coverLetter);
 	int deleteCoverLetter(Long coverLetterId);
+	
+	CoverLetter selectCoverLetterByUserId(
+	        @Param("userId") Long userId,
+	        @Param("coverLetterId") Long coverLetterId
+	);
 	
 }

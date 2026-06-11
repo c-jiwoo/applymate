@@ -86,5 +86,13 @@
 		WHERE cover_letter_id = #{coverLetterId}
 			AND deleted_at IS NULL
 	</update>
+	
+	<select id="selectCoverLetterByUserId" resultType="CoverLetter">
+	    SELECT <include refid="coverLetterColumns"/>
+	    FROM cover_letters
+	    WHERE user_id = #{userId}
+	      	AND cover_letter_id = #{coverLetterId}
+	      	AND deleted_at IS NULL
+	</select>
 
 </mapper>
