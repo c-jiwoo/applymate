@@ -8,9 +8,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.ssafy.applymate.domain.auth.dto.request.AuthLoginRequest;
-import com.ssafy.applymate.domain.auth.dto.request.AuthReissueRequest;
-import com.ssafy.applymate.domain.auth.dto.response.AuthLoginResponse;
 import com.ssafy.applymate.domain.auth.dto.response.AuthReissueResponse;
+import com.ssafy.applymate.domain.auth.dto.response.AuthTokenResult;
 import com.ssafy.applymate.domain.auth.entity.RefreshToken;
 import com.ssafy.applymate.domain.auth.mapper.RefreshTokenMapper;
 import com.ssafy.applymate.domain.user.dto.request.UserCreateRequest;
@@ -59,7 +58,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
 	@Override
-	public AuthLoginResponse login(AuthLoginRequest request) {
+	public AuthTokenResult login(AuthLoginRequest request) {
 	    User user = userService.findByLoginId(request.getLoginId());
 
 	    if (user == null) {
@@ -90,7 +89,7 @@ public class AuthServiceImpl implements AuthService {
 	    // 토큰 저장
 	    refreshTokenMapper.insertRefreshToken(token);
 	    
-	    return AuthLoginResponse.builder()
+	    return AuthTokenResult.builder()
 	            .accessToken(accessToken)
 	            .refreshToken(refreshToken)
 	            .tokenType("Bearer")
@@ -104,8 +103,7 @@ public class AuthServiceImpl implements AuthService {
 	}
 
 	@Override
-	public AuthReissueResponse reissue(AuthReissueRequest request) {
-	    String refreshToken = request.getRefreshToken();
+	public AuthReissueResponse reissue(String refreshToken) {
 
 	    if (refreshToken == null || refreshToken.isBlank()) {
 	        throw new ApplyMateException(ErrorCode.INVALID_TOKEN);
