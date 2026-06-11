@@ -36,9 +36,9 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	
 	@Override
 	@Transactional
-	public int createCoverLetter(CoverLetterCreateRequest request) {
+	public int createCoverLetter(Long userId, CoverLetterCreateRequest request) {
 		
-		CoverLetter coverLetter = request.toEntity();
+		CoverLetter coverLetter = request.toEntity(userId);
 		
 		return coverLetterMapper.insertCoverLetter(coverLetter);		
 	}
@@ -56,9 +56,9 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public CoverLetterDetailResponse getCoverLetter(Long coverLetterId) {
+	public CoverLetterDetailResponse getCoverLetter(Long userId, Long coverLetterId) {
 		
-		CoverLetter coverLetter = coverLetterMapper.selectCoverLetter(coverLetterId);
+		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 		
 		if(coverLetter == null) {
 			return null;
@@ -75,16 +75,28 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 
 	@Override
 	@Transactional
-	public int updateCoverLetter(Long coverLetterId, CoverLetterUpdateRequest request) {
+	public int updateCoverLetter(Long userId, Long coverLetterId, CoverLetterUpdateRequest request) {
 		
-		CoverLetter coverLetter = request.toEntity(coverLetterId);
+		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
+
+	    if (coverLetter == null) {
+	        return 0;
+	    }
 		
-		return coverLetterMapper.updateCoverLetter(coverLetter);
+		CoverLetter updateCoverLetter = request.toEntity(coverLetterId);
+		
+		return coverLetterMapper.updateCoverLetter(updateCoverLetter);
 	}
 
 	@Override
 	@Transactional
-	public int deleteCoverLetter(Long coverLetterId) {
+	public int deleteCoverLetter(Long userId, Long coverLetterId) {
+		
+		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
+
+	    if (coverLetter == null) {
+	        return 0;
+	    }
 		
 		questionMapper.deleteQuestionsByCoverLetterId(coverLetterId);
 		
@@ -93,7 +105,13 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 
 	@Override
 	@Transactional
-	public int addQuestion(Long coverLetterId, CoverLetterQuestionCreateRequest request) {
+	public int addQuestion(Long userId, Long coverLetterId, CoverLetterQuestionCreateRequest request) {
+		
+		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
+
+	    if (coverLetter == null) {
+	        return 0;
+	    }
 		
 		CoverLetterQuestion question = request.toEntity(coverLetterId);
 		
@@ -102,7 +120,13 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<CoverLetterQuestionResponse> getQuestionList(Long coverLetterId) {
+	public List<CoverLetterQuestionResponse> getQuestionList(Long userId, Long coverLetterId) {
+		
+		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
+
+	    if (coverLetter == null) {
+	        return null;
+	    }
 		
 		List<CoverLetterQuestion> questions = questionMapper.selectQuestionList(coverLetterId);
 		
@@ -113,7 +137,19 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 
 	@Override
 	@Transactional
-	public int updateQuestion(Long questionId, CoverLetterQuestionUpdateRequest request) {
+	public int updateQuestion(Long userId, Long coverLetterId, Long questionId, CoverLetterQuestionUpdateRequest request) {
+		
+		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
+
+	    if (coverLetter == null) {
+	        return 0;
+	    }
+
+	    CoverLetterQuestion originQuestion = questionMapper.selectQuestionByCoverLetterId(coverLetterId, questionId);
+
+	    if (originQuestion == null) {
+	        return 0;
+	    }
 		
 		CoverLetterQuestion question = request.toEntity(questionId);
 		
@@ -122,14 +158,34 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 
 	@Override
 	@Transactional
-	public int deleteQuestion(Long questionId) {
+	public int deleteQuestion(Long userId, Long coverLetterId, Long questionId) {
+		
+		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
+
+	    if (coverLetter == null) {
+	        return 0;
+	    }
+
+	    CoverLetterQuestion question = questionMapper.selectQuestionByCoverLetterId(coverLetterId, questionId);
+
+	    if (question == null) {
+	        return 0;
+	    }
+		
 		return questionMapper.deleteQuestion(questionId);
 	}
 	
 	@Override
 	@Transactional
-	public CoverLetterQuestionAnalyzeResponse analyzeQuestion(Long questionId) {
-	    CoverLetterQuestion question = questionMapper.selectQuestion(questionId);
+	public CoverLetterQuestionAnalyzeResponse analyzeQuestion(Long userId, Long coverLetterId, Long questionId) {
+
+		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
+
+	    if (coverLetter == null) {
+	        return null;
+	    }
+
+	    CoverLetterQuestion question = questionMapper.selectQuestionByCoverLetterId(coverLetterId, questionId);
 
 	    if (question == null) {
 	        return null;
@@ -209,9 +265,15 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	
 	@Override
 	@Transactional(readOnly = true)
-	public List<CoverLetterSimilarQuestionResponse> getSimilarQuestions(Long questionId) {
+	public List<CoverLetterSimilarQuestionResponse> getSimilarQuestions(Long userId, Long coverLetterId, Long questionId) {
 
-	    CoverLetterQuestion baseQuestion = questionMapper.selectQuestion(questionId);
+		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
+
+	    if (coverLetter == null) {
+	        return null;
+	    }
+
+	    CoverLetterQuestion baseQuestion = questionMapper.selectQuestionByCoverLetterId(coverLetterId, questionId);
 
 	    if (baseQuestion == null) {
 	        return null;

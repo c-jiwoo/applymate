@@ -14,19 +14,19 @@ import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterSimilarQue
 
 public interface CoverLetterService {
 
-	int createCoverLetter(CoverLetterCreateRequest request);
+	int createCoverLetter(Long userId, CoverLetterCreateRequest request);
 	List<CoverLetterResponse> getCoverLetterList(Long userId);
-	CoverLetterDetailResponse getCoverLetter(Long coverLetterId);
-	int updateCoverLetter(Long coverLetterId, CoverLetterUpdateRequest request);
-	int deleteCoverLetter(Long coverLetterId);
+	CoverLetterDetailResponse getCoverLetter(Long userId, Long coverLetterId);
+	int updateCoverLetter(Long userId, Long coverLetterId, CoverLetterUpdateRequest request);
+	int deleteCoverLetter(Long userId, Long coverLetterId);
 	
-	int addQuestion(Long coverLetterId, CoverLetterQuestionCreateRequest request);
-	List<CoverLetterQuestionResponse> getQuestionList(Long coverLetterId);
-	int updateQuestion(Long questionId, CoverLetterQuestionUpdateRequest request);
-	int deleteQuestion(Long questionId);
+	int addQuestion(Long userId, Long coverLetterId, CoverLetterQuestionCreateRequest request);
+	List<CoverLetterQuestionResponse> getQuestionList(Long userId, Long coverLetterId);
+	int updateQuestion(Long userId, Long coverLetterId, Long questionId, CoverLetterQuestionUpdateRequest request);
+	int deleteQuestion(Long userId, Long coverLetterId, Long questionId);
 	
-	CoverLetterQuestionAnalyzeResponse analyzeQuestion(Long questionId);
+	CoverLetterQuestionAnalyzeResponse analyzeQuestion(Long userId, Long coverLetterId, Long questionId);
 	
-	List<CoverLetterSimilarQuestionResponse> getSimilarQuestions(Long questionId);
+	List<CoverLetterSimilarQuestionResponse> getSimilarQuestions(Long userId, Long coverLetterId, Long questionId);
 	
 }
