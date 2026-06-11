@@ -107,6 +107,14 @@
 		WHERE cover_letter_id = #{coverLetterId}
 			AND deleted_at IS NULL
 	</update>
+	
+	<update id="updateQuestionType" parameterType="com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestion">
+	    UPDATE cover_letter_questions
+	    SET question_type = #{questionType},
+	        updated_at = NOW()
+	    WHERE question_id = #{questionId}
+	      	AND deleted_at IS NULL
+	</update>
 
 </mapper>
 

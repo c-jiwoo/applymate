@@ -16,4 +16,6 @@ public interface CoverLetterQuestionMapper {
 	int deleteQuestion(Long questionId);
 	int deleteQuestionsByCoverLetterId(Long coverLetterId);
 	
+	int updateQuestionType(CoverLetterQuestion question);
+	
 }
