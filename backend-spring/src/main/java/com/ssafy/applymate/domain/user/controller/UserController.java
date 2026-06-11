@@ -63,7 +63,7 @@ public class UserController {
 	}
 	
 	@Operation(
-			summary = " 정보 조회",
+			summary = "내 정보 조회",
 	        description = "JWT 인증 정보를 기반으로 로그인한 사용자 정보를 조회합니다."
 		    )
 	@ApiResponses({
@@ -79,7 +79,7 @@ public class UserController {
 		return ResponseEntity.ok(UserResponse.from(user));
 	}
 	
-	@Operation(summary = " 정보 변경")
+	@Operation(summary = "내 정보 변경")
 	@ApiResponses({
 	    @ApiResponse(responseCode = "204", description = "사용자 정보 변경 성공"),
 	    @ApiResponse(responseCode = "400", description = "수정할 값이 없음"),

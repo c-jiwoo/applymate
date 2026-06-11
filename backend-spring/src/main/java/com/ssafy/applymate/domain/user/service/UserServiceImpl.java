@@ -2,6 +2,7 @@ package com.ssafy.applymate.domain.user.service;
 
 import java.util.List;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.ssafy.applymate.domain.user.dto.request.UserUpdateRequest;
@@ -15,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 public class UserServiceImpl implements UserService {
 	
 	private final UserMapper userMapper;
+	private final PasswordEncoder passwordEncoder;
 
 	@Override
 	public List<User> findUsersForAdmin(String status) {
@@ -59,7 +61,8 @@ public class UserServiceImpl implements UserService {
 
 	@Override
 	public int updatePassword(Long userId, String password) {
-		return userMapper.updatePassword(userId, password);
+		String encodedPassword = passwordEncoder.encode(password);
+		return userMapper.updatePassword(userId, encodedPassword);
 	}
 
 	@Override
