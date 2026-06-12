@@ -58,6 +58,11 @@ public class JwtUtil {
     public String getRole(String token) {
         return getClaims(token).get("role", String.class);
     }
+    
+    // 토큰에서 expiration 추출
+    public Date getExpiration(String token) {
+    	return getClaims(token).getExpiration();
+    }
 
     // 토큰 유효성 검증 (만료, 서명 등)
     public boolean isValid(String token) {

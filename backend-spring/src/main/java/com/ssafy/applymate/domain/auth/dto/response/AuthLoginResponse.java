@@ -8,7 +8,6 @@ import lombok.Getter;
 public class AuthLoginResponse {
 
     private String accessToken;
-    private String refreshToken;
     private String tokenType;
     private String role;
     

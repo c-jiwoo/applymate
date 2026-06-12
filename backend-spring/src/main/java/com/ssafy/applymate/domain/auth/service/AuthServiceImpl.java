@@ -1,10 +1,17 @@
 package com.ssafy.applymate.domain.auth.service;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Date;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.ssafy.applymate.domain.auth.dto.request.AuthLoginRequest;
-import com.ssafy.applymate.domain.auth.dto.response.AuthLoginResponse;
+import com.ssafy.applymate.domain.auth.dto.response.AuthReissueResponse;
+import com.ssafy.applymate.domain.auth.dto.response.AuthTokenResult;
+import com.ssafy.applymate.domain.auth.entity.RefreshToken;
+import com.ssafy.applymate.domain.auth.mapper.RefreshTokenMapper;
 import com.ssafy.applymate.domain.user.dto.request.UserCreateRequest;
 import com.ssafy.applymate.domain.user.entity.User;
 import com.ssafy.applymate.domain.user.service.UserService;
@@ -21,6 +28,7 @@ public class AuthServiceImpl implements AuthService {
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final RefreshTokenMapper refreshTokenMapper;
 
     public User signup(UserCreateRequest request) {
         if (userService.existsByLoginId(request.getLoginId())) {
@@ -50,10 +58,14 @@ public class AuthServiceImpl implements AuthService {
     }
 
 	@Override
-	public AuthLoginResponse login(AuthLoginRequest request) {
+	public AuthTokenResult login(AuthLoginRequest request) {
 	    User user = userService.findByLoginId(request.getLoginId());
 
 	    if (user == null) {
+	        throw new ApplyMateException(ErrorCode.INVALID_LOGIN);
+	    }
+	    
+	    if (!"ACTIVE".equals(user.getStatus())) {
 	        throw new ApplyMateException(ErrorCode.INVALID_LOGIN);
 	    }
 
@@ -61,14 +73,63 @@ public class AuthServiceImpl implements AuthService {
 	        throw new ApplyMateException(ErrorCode.INVALID_LOGIN);
 	    }
 
+	    // 토큰 발급
 	    String accessToken = jwtUtil.generateAccessToken(user.getUserId(), user.getRole());
 	    String refreshToken = jwtUtil.generateRefreshToken(user.getUserId());
 
-	    return AuthLoginResponse.builder()
+	    Date expiration = jwtUtil.getExpiration(refreshToken);
+	    LocalDateTime expiredAt = expiration.toInstant()
+	            .atZone(ZoneId.systemDefault())
+	            .toLocalDateTime();
+	    
+	    RefreshToken token = new RefreshToken();
+	    token.setUserId(user.getUserId());
+	    token.setRefreshToken(refreshToken);
+	    token.setExpiredAt(expiredAt);
+	    // 토큰 저장
+	    refreshTokenMapper.insertRefreshToken(token);
+	    
+	    return AuthTokenResult.builder()
 	            .accessToken(accessToken)
 	            .refreshToken(refreshToken)
 	            .tokenType("Bearer")
 	            .role(user.getRole())
+	            .build();
+	}
+
+	@Override
+	public void logout(Long userId) {
+		refreshTokenMapper.deleteByUserId(userId);
+	}
+
+	@Override
+	public AuthReissueResponse reissue(String refreshToken) {
+
+	    if (refreshToken == null || refreshToken.isBlank()) {
+	        throw new ApplyMateException(ErrorCode.INVALID_TOKEN);
+	    }
+
+	    if (!jwtUtil.isValid(refreshToken)) {
+	        throw new ApplyMateException(ErrorCode.INVALID_TOKEN);
+	    }
+
+	    RefreshToken savedToken = refreshTokenMapper.selectByRefreshToken(refreshToken);
+
+	    if (savedToken == null) {
+	        throw new ApplyMateException(ErrorCode.INVALID_TOKEN);
+	    }
+
+	    User user = userService.findUserById(savedToken.getUserId());
+
+	    if (user == null || !"ACTIVE".equals(user.getStatus())) {
+	        throw new ApplyMateException(ErrorCode.INVALID_TOKEN);
+	    }
+
+	    String newAccessToken = jwtUtil.generateAccessToken(user.getUserId(), user.getRole());
+
+	    return AuthReissueResponse.builder()
+	            .accessToken(newAccessToken)
+	            .tokenType("Bearer")
 	            .build();
 	}
 	

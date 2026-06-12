@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ssafy.applymate.domain.auth.mapper.RefreshTokenMapper">
+
+    <insert id="insertRefreshToken"
+            parameterType="RefreshToken">
+        INSERT INTO refresh_tokens (
+            user_id,
+            refresh_token,
+            expired_at
+        )
+        VALUES (
+            #{userId},
+            #{refreshToken},
+            #{expiredAt}
+        )
+    </insert>
+
+    <select id="selectByRefreshToken"
+            resultType="RefreshToken">
+        SELECT
+            refresh_token_id,
+            user_id,
+            refresh_token,
+            expired_at,
+            created_at,
+            deleted_at
+        FROM refresh_tokens
+        WHERE refresh_token = #{refreshToken}
+          AND deleted_at IS NULL
+          AND expired_at > NOW()
+    </select>
+
+    <update id="deleteByRefreshToken">
+        UPDATE refresh_tokens
+        SET deleted_at = NOW()
+        WHERE refresh_token = #{refreshToken}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="deleteByUserId">
+        UPDATE refresh_tokens
+        SET deleted_at = NOW()
+        WHERE user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+</mapper>

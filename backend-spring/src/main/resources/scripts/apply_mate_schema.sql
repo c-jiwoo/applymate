@@ -34,6 +34,21 @@ CREATE TABLE users (
     deleted_at DATETIME NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE refresh_tokens (
+    refresh_token_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    refresh_token VARCHAR(500) NOT NULL,
+    expired_at DATETIME NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+
+    INDEX idx_refresh_tokens_user_id (user_id),
+    INDEX idx_refresh_tokens_refresh_token (refresh_token),
+
+    CONSTRAINT fk_refresh_tokens_user
+        FOREIGN KEY (user_id) REFERENCES users(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE skills (
     skill_id BIGINT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(50) NOT NULL UNIQUE
@@ -509,6 +524,45 @@ CREATE TABLE schedules (
 -- =========================================================
 -- 7. 기본 데이터 추가
 -- =========================================================
+-- 테스트 계정 초기 데이터
+-- 비밀번호 원문: 1234
+
+INSERT INTO users (
+    login_id,
+    email,
+    password,
+    name,
+    phone,
+    preferred_job,
+    role,
+    status,
+    created_at,
+    updated_at
+) VALUES
+(
+    'user',
+    'ssafy@ssafy.com',
+    '$2a$10$shpo8pSHEV90JzpIchfnkOS/VvelowKSupjQIDS6TZuoIHE6irkDO',
+    '일반사용자',
+    '010-1111-1111',
+    '백엔드',
+    'USER',
+    'ACTIVE',
+    NOW(),
+    NOW()
+),
+(
+    'admin',
+    'admin@ssafy.com',
+    '$2a$10$shpo8pSHEV90JzpIchfnkOS/VvelowKSupjQIDS6TZuoIHE6irkDO',
+    '관리자',
+    '010-2222-2222',
+    '관리자',
+    'ADMIN',
+    'ACTIVE',
+    NOW(),
+    NOW()
+);
 
 INSERT INTO schedule_types (code, name) VALUES
 ('DEADLINE', '지원 마감'),

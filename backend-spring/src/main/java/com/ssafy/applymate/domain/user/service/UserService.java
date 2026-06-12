@@ -18,4 +18,5 @@ public interface UserService {
 	int deleteUser(Long userId);
 	
 	User findByLoginId(String loginId);
+	
 }

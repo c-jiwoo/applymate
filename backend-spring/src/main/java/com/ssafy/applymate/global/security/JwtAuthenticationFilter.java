@@ -28,7 +28,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = null;
         
         if (bearer != null && bearer.startsWith("Bearer ")) token = bearer.substring(7);
-    	
         
         if (token != null && jwtUtil.isValid(token)) {
             Long userId = jwtUtil.getUserId(token);
