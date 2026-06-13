@@ -6,6 +6,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestion;
+import com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestionType;
 
 @Mapper
 public interface CoverLetterQuestionMapper {
@@ -21,7 +22,11 @@ public interface CoverLetterQuestionMapper {
 	int updateQuestionType(CoverLetterQuestion question);
 	
 	// 문항 유형이 같은 유사 문항 후보 조회
-	List<CoverLetterQuestion> selectSimilarQuestionCandidates(CoverLetterQuestion question);
+	List<CoverLetterQuestion> selectSimilarQuestionCandidates(
+			@Param("questionId") Long questionId,
+	        @Param("questionType") CoverLetterQuestionType questionType,
+	        @Param("userId") Long userId
+	);
 	
 	CoverLetterQuestion selectQuestionByCoverLetterId(
 	        @Param("coverLetterId") Long coverLetterId,

@@ -3,6 +3,7 @@ package com.ssafy.applymate.domain.coverletter.dto.response;
 import java.time.LocalDateTime;
 
 import com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestion;
+import com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestionType;
 
 import lombok.Builder;
 import lombok.Getter;
@@ -22,7 +23,7 @@ public class CoverLetterQuestionResponse {
     private String lengthUnit;
     private Boolean isSpaceIncluded;
 
-    private String questionType;
+    private CoverLetterQuestionType questionType;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

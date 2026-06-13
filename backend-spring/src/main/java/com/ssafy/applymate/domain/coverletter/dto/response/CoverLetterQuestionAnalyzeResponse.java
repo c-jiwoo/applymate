@@ -2,6 +2,8 @@ package com.ssafy.applymate.domain.coverletter.dto.response;
 
 import java.util.List;
 
+import com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestionType;
+
 import lombok.Builder;
 import lombok.Getter;
 
@@ -13,7 +15,7 @@ public class CoverLetterQuestionAnalyzeResponse {
     private Long questionId;
 
     // AI가 판단한 대표 문항 유형
-    private String questionType;
+    private CoverLetterQuestionType questionType;
 
     // 문항 유형 판단에 사용된 핵심 키워드 목록
     private List<String> keywords;

@@ -20,7 +20,7 @@ public class CoverLetterQuestion {
 	private String lengthUnit;
 	private Boolean isSpaceIncluded;
 	
-	private String questionType;
+	private CoverLetterQuestionType questionType;
 	
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;

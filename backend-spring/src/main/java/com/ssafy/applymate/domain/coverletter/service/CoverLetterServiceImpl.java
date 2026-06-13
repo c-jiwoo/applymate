@@ -20,8 +20,11 @@ import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterSimilarQuestionResponse;
 import com.ssafy.applymate.domain.coverletter.entity.CoverLetter;
 import com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestion;
+import com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestionType;
 import com.ssafy.applymate.domain.coverletter.mapper.CoverLetterMapper;
 import com.ssafy.applymate.domain.coverletter.mapper.CoverLetterQuestionMapper;
+import com.ssafy.applymate.global.exception.ApplyMateException;
+import com.ssafy.applymate.global.exception.ErrorCode;
 import com.ssafy.applymate.global.gms.GmsClient;
 
 import lombok.RequiredArgsConstructor;
@@ -61,7 +64,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 		
 		if(coverLetter == null) {
-			return null;
+			throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
 		}
 		
 		List<CoverLetterQuestion> questions = questionMapper.selectQuestionList(coverLetterId);
@@ -80,7 +83,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
 	    if (coverLetter == null) {
-	        return 0;
+	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
 	    }
 		
 		CoverLetter updateCoverLetter = request.toEntity(coverLetterId);
@@ -95,7 +98,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
 	    if (coverLetter == null) {
-	        return 0;
+	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
 	    }
 		
 		questionMapper.deleteQuestionsByCoverLetterId(coverLetterId);
@@ -110,7 +113,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
 	    if (coverLetter == null) {
-	        return 0;
+	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
 	    }
 		
 		CoverLetterQuestion question = request.toEntity(coverLetterId);
@@ -125,7 +128,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
 	    if (coverLetter == null) {
-	        return null;
+	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
 	    }
 		
 		List<CoverLetterQuestion> questions = questionMapper.selectQuestionList(coverLetterId);
@@ -142,13 +145,13 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
 	    if (coverLetter == null) {
-	        return 0;
+	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
 	    }
 
 	    CoverLetterQuestion originQuestion = questionMapper.selectQuestionByCoverLetterId(coverLetterId, questionId);
 
 	    if (originQuestion == null) {
-	        return 0;
+	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_QUESTION_NOT_FOUND);
 	    }
 		
 		CoverLetterQuestion question = request.toEntity(questionId);
@@ -163,13 +166,13 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
 	    if (coverLetter == null) {
-	        return 0;
+	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
 	    }
 
 	    CoverLetterQuestion question = questionMapper.selectQuestionByCoverLetterId(coverLetterId, questionId);
 
 	    if (question == null) {
-	        return 0;
+	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_QUESTION_NOT_FOUND);
 	    }
 		
 		return questionMapper.deleteQuestion(questionId);
@@ -182,13 +185,13 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
 	    if (coverLetter == null) {
-	        return null;
+	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
 	    }
 
 	    CoverLetterQuestion question = questionMapper.selectQuestionByCoverLetterId(coverLetterId, questionId);
 
 	    if (question == null) {
-	        return null;
+	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_QUESTION_NOT_FOUND);
 	    }
 
 	    String developerMessage = "당신은 자기소개서 문항을 분석하는 전문가입니다. 반드시 JSON만 반환하세요.";
@@ -236,7 +239,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	    String aiResult = gmsClient.chat(developerMessage, userMessage);
 
 	    if (aiResult == null || aiResult.isBlank()) {
-	        return null;
+	    	throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
 	    }
 
 	    try {
@@ -244,7 +247,9 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 
 	        Map<String, Object> resultMap = objectMapper.readValue(aiResult, Map.class);
 
-	        String questionType = (String) resultMap.get("questionType");
+	        String questionTypeValue = (String) resultMap.get("questionType");
+	        CoverLetterQuestionType questionType = CoverLetterQuestionType.valueOf(questionTypeValue);
+	        
 	        List<String> keywords = (List<String>) resultMap.get("keywords");
 	        String reason = (String) resultMap.get("reason");
 
@@ -259,7 +264,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	                .build();
 
 	    } catch (Exception e) {
-	        return null;
+	    	throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
 	    }
 	}
 	
@@ -270,21 +275,25 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
 	    if (coverLetter == null) {
-	        return null;
+	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
 	    }
 
 	    CoverLetterQuestion baseQuestion = questionMapper.selectQuestionByCoverLetterId(coverLetterId, questionId);
 
 	    if (baseQuestion == null) {
-	        return null;
+	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_QUESTION_NOT_FOUND);
 	    }
 
-	    if (baseQuestion.getQuestionType() == null || baseQuestion.getQuestionType().isBlank()) {
+	    if (baseQuestion.getQuestionType() == null) {
 	        return List.of();
 	    }
 
 	    List<CoverLetterQuestion> candidates =
-	            questionMapper.selectSimilarQuestionCandidates(baseQuestion);
+	            questionMapper.selectSimilarQuestionCandidates(
+	            		baseQuestion.getQuestionId(),
+	            		baseQuestion.getQuestionType(),
+	            		userId
+	            );
 
 	    if (candidates.isEmpty()) {
 	        return List.of();
@@ -300,7 +309,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	    String aiResult = gmsClient.chat(developerMessage, userMessage);
 
 	    if (aiResult == null || aiResult.isBlank()) {
-	        return List.of();
+	    	throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
 	    }
 
 	    try {
@@ -312,7 +321,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	        return Arrays.asList(responses);
 
 	    } catch (Exception e) {
-	        return List.of();
+	    	throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
 	    }
 	}
 	

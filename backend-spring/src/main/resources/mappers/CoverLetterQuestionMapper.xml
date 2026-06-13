@@ -116,13 +116,29 @@
 	      	AND deleted_at IS NULL
 	</update>
 	
-	<select id="selectSimilarQuestionCandidates" parameterType="CoverLetterQuestion" resultType="CoverLetterQuestion">
-	    SELECT <include refid="questionColumns"/>
-	    FROM cover_letter_questions
-	    WHERE question_type = #{questionType}
-	      	AND question_id != #{questionId}
-	      	AND deleted_at IS NULL
-	    ORDER BY updated_at DESC
+	<select id="selectSimilarQuestionCandidates" resultType="CoverLetterQuestion">
+	    SELECT
+	        q.question_id,
+	        q.cover_letter_id,
+	        q.question_order,
+	        q.question_text,
+	        q.answer_text,
+	        q.max_length,
+	        q.length_unit,
+	        q.is_space_included,
+	        q.question_type,
+	        q.created_at,
+	        q.updated_at,
+	        q.deleted_at
+	    FROM cover_letter_questions q
+	    JOIN cover_letters cl
+	        ON q.cover_letter_id = cl.cover_letter_id
+	    WHERE q.question_type = #{questionType}
+	        AND cl.user_id = #{userId}
+	        AND q.question_id != #{questionId}
+	        AND q.deleted_at IS NULL
+	        AND cl.deleted_at IS NULL
+	    ORDER BY q.updated_at DESC
 	    LIMIT 10
 	</select>
 	
