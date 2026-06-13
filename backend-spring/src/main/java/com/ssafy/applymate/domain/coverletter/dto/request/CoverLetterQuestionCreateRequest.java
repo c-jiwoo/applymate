@@ -1,6 +1,7 @@
 package com.ssafy.applymate.domain.coverletter.dto.request;
 
 import com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestion;
+import com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestionType;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -28,7 +29,7 @@ public class CoverLetterQuestionCreateRequest {
     private Boolean isSpaceIncluded;
 
     @Schema(description = "문항 유형", example = "MOTIVATION")
-    private String questionType;
+    private CoverLetterQuestionType questionType;
 
     public CoverLetterQuestion toEntity(Long coverLetterId) {
         CoverLetterQuestion question = new CoverLetterQuestion();
