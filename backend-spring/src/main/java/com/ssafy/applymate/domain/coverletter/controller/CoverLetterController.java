@@ -40,7 +40,7 @@ public class CoverLetterController {
 
     @Operation(summary = "자기소개서 생성", description = "새로운 자기소개서를 생성합니다.")
     @PostMapping
-    public ResponseEntity<Void> createCoverLetter(
+    public ResponseEntity<Long> createCoverLetter(
     		@AuthenticationPrincipal CustomUserDetails userDetails,
     		@RequestBody CoverLetterCreateRequest request) {
 
@@ -48,13 +48,9 @@ public class CoverLetterController {
             return ResponseEntity.badRequest().build();
         }
         
-        int result = coverLetterService.createCoverLetter(userDetails.getUserId(), request);
+        Long coverLetterId = coverLetterService.createCoverLetter(userDetails.getUserId(), request);
 
-        if (result == 0) {
-            return ResponseEntity.badRequest().build();
-        }
-
-        return ResponseEntity.status(HttpStatus.CREATED).build();
+        return ResponseEntity.status(HttpStatus.CREATED).body(coverLetterId);  // 201 Created + coverLetterId 반환
     }
 
     @Operation(summary = "자기소개서 목록 조회", description = "사용자 ID 기준으로 자기소개서 목록을 조회합니다.")
@@ -75,10 +71,6 @@ public class CoverLetterController {
 
         CoverLetterDetailResponse coverLetter = coverLetterService.getCoverLetter(userDetails.getUserId(), coverLetterId);
 
-        if (coverLetter == null) {
-            return ResponseEntity.notFound().build();
-        }
-
         return ResponseEntity.ok(coverLetter);
     }
 
@@ -89,13 +81,9 @@ public class CoverLetterController {
             @PathVariable Long coverLetterId,
             @RequestBody CoverLetterUpdateRequest request) {
 
-        int result = coverLetterService.updateCoverLetter(userDetails.getUserId(), coverLetterId, request);
+        coverLetterService.updateCoverLetter(userDetails.getUserId(), coverLetterId, request);
 
-        if (result == 0) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.noContent().build();  // 204 No Content
     }
 
     @Operation(summary = "자기소개서 삭제", description = "자기소개서 ID로 자기소개서를 논리 삭제합니다.")
@@ -104,18 +92,14 @@ public class CoverLetterController {
     		@AuthenticationPrincipal CustomUserDetails userDetails,
     		@PathVariable Long coverLetterId) {
 
-        int result = coverLetterService.deleteCoverLetter(userDetails.getUserId(), coverLetterId);
+        coverLetterService.deleteCoverLetter(userDetails.getUserId(), coverLetterId);
 
-        if (result == 0) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.noContent().build();  // 204 No Content
     }
 
     @Operation(summary = "문항 추가", description = "자기소개서에 문항과 답변을 추가합니다.")
     @PostMapping("/{coverLetterId}/questions")
-    public ResponseEntity<Void> addQuestion(
+    public ResponseEntity<Long> addQuestion(
     		@AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long coverLetterId,
             @RequestBody CoverLetterQuestionCreateRequest request) {
@@ -124,13 +108,9 @@ public class CoverLetterController {
             return ResponseEntity.badRequest().build();
         }
 
-        int result = coverLetterService.addQuestion(userDetails.getUserId(), coverLetterId, request);
+        Long questionId = coverLetterService.addQuestion(userDetails.getUserId(), coverLetterId, request);
 
-        if (result == 0) {
-            return ResponseEntity.badRequest().build();
-        }
-
-        return ResponseEntity.status(HttpStatus.CREATED).build();
+        return ResponseEntity.status(HttpStatus.CREATED).body(questionId);  // 201 Created + questionId 반환
     }
 
     @Operation(summary = "문항 목록 조회", description = "자기소개서 ID 기준으로 문항 목록을 조회합니다.")
@@ -152,13 +132,9 @@ public class CoverLetterController {
             @PathVariable Long questionId,
             @RequestBody CoverLetterQuestionUpdateRequest request) {
 
-        int result = coverLetterService.updateQuestion(userDetails.getUserId(), coverLetterId, questionId, request);
+        coverLetterService.updateQuestion(userDetails.getUserId(), coverLetterId, questionId, request);
 
-        if (result == 0) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.noContent().build();  // 204 No Content
     }
 
     @Operation(summary = "문항 삭제", description = "문항 ID로 자기소개서 문항을 논리 삭제합니다.")
@@ -168,13 +144,9 @@ public class CoverLetterController {
             @PathVariable Long coverLetterId,
             @PathVariable Long questionId) {
 
-        int result = coverLetterService.deleteQuestion(userDetails.getUserId(), coverLetterId, questionId);
+        coverLetterService.deleteQuestion(userDetails.getUserId(), coverLetterId, questionId);
 
-        if (result == 0) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.noContent().build();  // 204 No Content
     }
     
     @Operation(summary = "문항 유형 분석", description = "AI를 활용해 자기소개서 문항 유형을 분석합니다.")
@@ -186,10 +158,6 @@ public class CoverLetterController {
     	
         CoverLetterQuestionAnalyzeResponse response =
                 coverLetterService.analyzeQuestion(userDetails.getUserId(), coverLetterId, questionId);
-
-        if (response == null) {
-            return ResponseEntity.notFound().build();
-        }
 
         return ResponseEntity.ok(response);
     }
@@ -203,10 +171,6 @@ public class CoverLetterController {
 
         List<CoverLetterSimilarQuestionResponse> response =
                 coverLetterService.getSimilarQuestions(userDetails.getUserId(), coverLetterId, questionId);
-
-        if (response == null) {
-            return ResponseEntity.notFound().build();
-        }
 
         return ResponseEntity.ok(response);
     }
