@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ssafy.applymate.domain.coverletter.mapper.CoverLetterQuestionMapper">
+
+	<sql id="questionColumns">
+		question_id,
+		cover_letter_id,
+		question_order,
+		question_text,
+		answer_text,
+		max_length,
+		length_unit,
+		is_space_included,
+		question_type,
+		created_at,
+		updated_at,
+		deleted_at 
+	</sql>
+	
+	<insert id="insertQuestion" parameterType="CoverLetterQuestion" useGeneratedKeys="true" keyProperty="questionId">
+		INSERT INTO cover_letter_questions (
+			cover_letter_id,
+			question_order,
+			question_text,
+			answer_text,
+			max_length,
+			length_unit,
+			is_space_included,
+			question_type,
+			created_at,
+			updated_at
+		)
+		VALUES (
+			#{coverLetterId},
+			#{questionOrder},
+			#{questionText},
+			#{answerText},
+			#{maxLength},
+			#{lengthUnit},
+			#{isSpaceIncluded},
+			#{questionType},
+			NOW(),
+			NOW()
+		)
+	</insert>
+	
+	<select id="selectQuestionList" parameterType="long" resultType="CoverLetterQuestion">
+		SELECT <include refid="questionColumns"></include>
+		FROM cover_letter_questions
+		WHERE cover_letter_id = #{coverLetterId}
+			AND deleted_at IS NULL
+		ORDER BY question_order
+	</select>
+	
+	<select id="selectQuestion" parameterType="long" resultType="CoverLetterQuestion">
+		SELECT <include refid="questionColumns"></include>
+		FROM cover_letter_questions
+		WHERE question_id = #{questionId}
+			AND deleted_at IS NULL
+	</select>
+	
+	<update id="updateQuestion" parameterType="CoverLetterQuestion">
+		UPDATE cover_letter_questions
+		<set>
+			<if test="questionOrder != null">
+				question_order = #{questionOrder},
+			</if>
+			<if test="questionText != null">
+				question_text = #{questionText},
+			</if>
+			<if test="answerText != null">
+				answer_text = #{answerText},
+			</if>
+			<if test="maxLength != null">
+				max_length = #{maxLength},
+			</if>
+			<if test="lengthUnit != null">
+				length_unit = #{lengthUnit},
+			</if>
+			<if test="isSpaceIncluded != null">
+				is_space_included = #{isSpaceIncluded},
+			</if>
+			<if test="questionType != null">
+				question_type = #{questionType},
+			</if>
+			updated_at = NOW()
+		</set>
+		WHERE question_id = #{questionId}
+			AND deleted_at IS NULL
+	</update>
+	
+	<update id="deleteQuestion" parameterType="long">
+		UPDATE cover_letter_questions
+		SET deleted_at = NOW(),
+			updated_at = NOW()
+		WHERE question_id = #{questionId}
+			AND deleted_at IS NULL
+	</update>
+	
+	<update id="deleteQuestionsByCoverLetterId" parameterType="long">
+		UPDATE cover_letter_questions
+		SET deleted_at = NOW(),
+			updated_at = NOW()
+		WHERE cover_letter_id = #{coverLetterId}
+			AND deleted_at IS NULL
+	</update>
+	
+	<update id="updateQuestionType" parameterType="com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestion">
+	    UPDATE cover_letter_questions
+	    SET question_type = #{questionType},
+	        updated_at = NOW()
+	    WHERE question_id = #{questionId}
+	      	AND deleted_at IS NULL
+	</update>
+	
+	<select id="selectSimilarQuestionCandidates" resultType="CoverLetterQuestion">
+	    SELECT
+	        q.question_id,
+	        q.cover_letter_id,
+	        q.question_order,
+	        q.question_text,
+	        q.answer_text,
+	        q.max_length,
+	        q.length_unit,
+	        q.is_space_included,
+	        q.question_type,
+	        q.created_at,
+	        q.updated_at,
+	        q.deleted_at
+	    FROM cover_letter_questions q
+	    JOIN cover_letters cl
+	        ON q.cover_letter_id = cl.cover_letter_id
+	    WHERE q.question_type = #{questionType}
+	        AND cl.user_id = #{userId}
+	        AND q.question_id != #{questionId}
+	        AND q.deleted_at IS NULL
+	        AND cl.deleted_at IS NULL
+	    ORDER BY q.updated_at DESC
+	    LIMIT 10
+	</select>
+	
+	<select id="selectQuestionByCoverLetterId" resultType="CoverLetterQuestion">
+	    SELECT <include refid="questionColumns"/>
+	    FROM cover_letter_questions
+	    WHERE cover_letter_id = #{coverLetterId}
+	      	AND question_id = #{questionId}
+	      	AND deleted_at IS NULL
+	</select>
+
+</mapper>
+

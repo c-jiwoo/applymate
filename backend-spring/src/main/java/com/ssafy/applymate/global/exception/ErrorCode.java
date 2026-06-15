@@ -19,10 +19,19 @@ public enum ErrorCode {
     // User
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "USER_001", "존재하지 않는 사용자입니다."),
     
+    // CoverLetter
+    COVER_LETTER_NOT_FOUND(HttpStatus.NOT_FOUND, "COVER_LETTER_001", "자기소개서를 찾을 수 없습니다."),
+    COVER_LETTER_QUESTION_NOT_FOUND(HttpStatus.NOT_FOUND, "COVER_LETTER_002", "자기소개서 문항을 찾을 수 없습니다."),
+    
+    // GMS
+    GMS_UNAUTHORIZED(HttpStatus.BAD_GATEWAY, "GMS_001", "GMS 인증에 실패했습니다."),
+    GMS_INVALID_RESPONSE(HttpStatus.BAD_GATEWAY, "GMS_002", "GMS 응답 형식이 올바르지 않습니다."),
+    GMS_REQUEST_FAILED(HttpStatus.BAD_GATEWAY, "GMS_999", "GMS 요청 처리 중 오류가 발생했습니다."),
+    
     // Common
     INVALID_REQUEST(HttpStatus.BAD_REQUEST, "COMMON_001", "잘못된 요청입니다."),
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "COMMON_999", "서버 내부 오류가 발생했습니다.");
-
+    
     private final HttpStatus status;
     private final String code;
     private final String message;

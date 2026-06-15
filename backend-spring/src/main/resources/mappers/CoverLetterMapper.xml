@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+        
+<mapper namespace="com.ssafy.applymate.domain.coverletter.mapper.CoverLetterMapper">
+
+	<sql id="coverLetterColumns">
+		cover_letter_id,
+		user_id, job_id,
+		deadline,
+		company_name,
+		position,
+		status,
+		created_at,
+		updated_at,
+		deleted_at 
+	</sql>
+
+	<insert id="insertCoverLetter" parameterType="CoverLetter" useGeneratedKeys="true" keyProperty="coverLetterId">
+		INSERT INTO cover_letters (
+			user_id,
+			job_id,
+			deadline,
+			company_name,
+			position,
+			status,
+			created_at,
+			updated_at
+		)
+		VALUES (
+			#{userId},
+			#{jobId},
+			#{deadline},
+			#{companyName},
+			#{position},
+			#{status},
+			NOW(),
+			NOW()
+		)
+	</insert>
+	
+	<select id="selectCoverLetterList" parameterType="long" resultType="CoverLetter">
+		SELECT <include refid="coverLetterColumns"></include>
+		FROM cover_letters
+		WHERE user_id = #{userId}
+			AND deleted_at IS NULL
+		ORDER BY updated_at DESC
+	</select>
+	
+	<select id="selectCoverLetter" parameterType="long" resultType="CoverLetter">
+		SELECT <include refid="coverLetterColumns"></include>
+		FROM cover_letters
+		WHERE cover_letter_id = #{coverLetterId}
+			AND deleted_at IS NULL
+	</select>
+	
+	<update id="updateCoverLetter" parameterType="CoverLetter">
+		UPDATE cover_letters
+		<set>
+			<if test="jobId != null">
+				job_id = #{jobId},
+			</if>
+			<if test="companyName != null">
+				company_name = #{companyName},
+			</if>
+			<if test="position != null">
+				position = #{position},
+			</if>
+			<if test="deadline != null">
+				deadline = #{deadline},
+			</if>
+			<if test="status != null">
+				status = #{status},
+			</if>
+			updated_at = NOW()
+		</set>
+		WHERE cover_letter_id = #{coverLetterId}
+			AND deleted_at IS NULL
+	</update>
+	
+	<update id="deleteCoverLetter" parameterType="long">
+		UPDATE cover_letters
+		SET deleted_at = NOW(),
+			updated_at = NOW()
+		WHERE cover_letter_id = #{coverLetterId}
+			AND deleted_at IS NULL
+	</update>
+	
+	<select id="selectCoverLetterByUserId" resultType="CoverLetter">
+	    SELECT <include refid="coverLetterColumns"/>
+	    FROM cover_letters
+	    WHERE user_id = #{userId}
+	      	AND cover_letter_id = #{coverLetterId}
+	      	AND deleted_at IS NULL
+	</select>
+
+</mapper>
