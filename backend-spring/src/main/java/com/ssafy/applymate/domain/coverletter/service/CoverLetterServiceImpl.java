@@ -39,11 +39,13 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	
 	@Override
 	@Transactional
-	public int createCoverLetter(Long userId, CoverLetterCreateRequest request) {
+	public Long createCoverLetter(Long userId, CoverLetterCreateRequest request) {
 		
 		CoverLetter coverLetter = request.toEntity(userId);
 		
-		return coverLetterMapper.insertCoverLetter(coverLetter);		
+		coverLetterMapper.insertCoverLetter(coverLetter);	
+		
+		return coverLetter.getCoverLetterId();
 	}
 
 	@Override
@@ -78,7 +80,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 
 	@Override
 	@Transactional
-	public int updateCoverLetter(Long userId, Long coverLetterId, CoverLetterUpdateRequest request) {
+	public void updateCoverLetter(Long userId, Long coverLetterId, CoverLetterUpdateRequest request) {
 		
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
@@ -88,12 +90,12 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		
 		CoverLetter updateCoverLetter = request.toEntity(coverLetterId);
 		
-		return coverLetterMapper.updateCoverLetter(updateCoverLetter);
+		coverLetterMapper.updateCoverLetter(updateCoverLetter);
 	}
 
 	@Override
 	@Transactional
-	public int deleteCoverLetter(Long userId, Long coverLetterId) {
+	public void deleteCoverLetter(Long userId, Long coverLetterId) {
 		
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
@@ -103,12 +105,12 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		
 		questionMapper.deleteQuestionsByCoverLetterId(coverLetterId);
 		
-		return coverLetterMapper.deleteCoverLetter(coverLetterId);
+		coverLetterMapper.deleteCoverLetter(coverLetterId);
 	}
 
 	@Override
 	@Transactional
-	public int addQuestion(Long userId, Long coverLetterId, CoverLetterQuestionCreateRequest request) {
+	public Long addQuestion(Long userId, Long coverLetterId, CoverLetterQuestionCreateRequest request) {
 		
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
@@ -118,7 +120,9 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		
 		CoverLetterQuestion question = request.toEntity(coverLetterId);
 		
-		return questionMapper.insertQuestion(question);
+		questionMapper.insertQuestion(question);
+		
+		return question.getQuestionId();
 	}
 
 	@Override
@@ -140,7 +144,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 
 	@Override
 	@Transactional
-	public int updateQuestion(Long userId, Long coverLetterId, Long questionId, CoverLetterQuestionUpdateRequest request) {
+	public void updateQuestion(Long userId, Long coverLetterId, Long questionId, CoverLetterQuestionUpdateRequest request) {
 		
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
@@ -156,12 +160,12 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		
 		CoverLetterQuestion question = request.toEntity(questionId);
 		
-		return questionMapper.updateQuestion(question);
+		questionMapper.updateQuestion(question);
 	}
 
 	@Override
 	@Transactional
-	public int deleteQuestion(Long userId, Long coverLetterId, Long questionId) {
+	public void deleteQuestion(Long userId, Long coverLetterId, Long questionId) {
 		
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
@@ -175,7 +179,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_QUESTION_NOT_FOUND);
 	    }
 		
-		return questionMapper.deleteQuestion(questionId);
+		questionMapper.deleteQuestion(questionId);
 	}
 	
 	@Override
