@@ -29,7 +29,7 @@ import lombok.RequiredArgsConstructor;
 
 @Tag(name = "Experience", description = "사용자 경험 API")
 @RestController
-@RequestMapping("/experiencs")
+@RequestMapping("/experiences")
 @RequiredArgsConstructor
 public class ExperienceController {
 
