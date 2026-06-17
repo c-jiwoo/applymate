@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ssafy.applymate.domain.experience.mapper.ExperienceMapper">
+
+    <!-- 경험 목록 조회 -->
+    <select id="findAllByUserId" resultType="Experience">
+        SELECT
+            experience_id,
+            user_id,
+            title,
+            organization,
+            experience_type,
+            role,
+            start_date,
+            end_date,
+            is_ongoing AS ongoing,
+            description,
+            achievement,
+            tech_stack,
+            created_at,
+            updated_at,
+            deleted_at
+        FROM experiences
+        WHERE user_id = #{userId}
+          AND deleted_at IS NULL
+        ORDER BY start_date DESC, experience_id DESC
+    </select>
+
+    <!-- 경험 단건 조회 -->
+    <select id="findById" resultType="Experience">
+        SELECT
+            experience_id,
+            user_id,
+            title,
+            organization,
+            experience_type,
+            role,
+            start_date,
+            end_date,
+            is_ongoing AS ongoing,
+            description,
+            achievement,
+            tech_stack,
+            created_at,
+            updated_at,
+            deleted_at
+        FROM experiences
+        WHERE user_id = #{userId}
+          AND experience_id = #{experienceId}
+          AND deleted_at IS NULL
+    </select>
+    
+    <select id="findTagsByExperienceId" resultType="Tag">
+	    SELECT
+	        t.tag_id,
+	        t.user_id,
+	        t.tag_name,
+	        t.is_default,
+	        t.created_at,
+	        t.updated_at,
+	        t.deleted_at
+	    FROM experience_tags et
+	    JOIN tags t
+	      ON et.tag_id = t.tag_id
+	    JOIN experiences e
+	      ON et.experience_id = e.experience_id
+	    WHERE et.experience_id = #{experienceId}
+	      AND e.user_id = #{userId}
+	      AND t.deleted_at IS NULL
+	      AND e.deleted_at IS NULL
+	    ORDER BY t.is_default DESC, t.tag_name ASC
+	</select>
+
+    <!-- 경험 생성 -->
+    <insert id="insertExperience"
+            parameterType="Experience"
+            useGeneratedKeys="true"
+            keyProperty="experienceId">
+        INSERT INTO experiences (
+            user_id,
+            title,
+            organization,
+            experience_type,
+            role,
+            start_date,
+            end_date,
+            is_ongoing,
+            description,
+            achievement,
+            tech_stack
+        )
+        VALUES (
+            #{userId},
+            #{title},
+            #{organization},
+            #{experienceType},
+            #{role},
+            #{startDate},
+            #{endDate},
+            #{ongoing},
+            #{description},
+            #{achievement},
+            #{techStack}
+        )
+    </insert>
+
+    <!-- 경험 수정: null이 아닌 값만 수정 -->
+    <update id="updateExperience" parameterType="Experience">
+        UPDATE experiences
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="organization != null">organization = #{organization},</if>
+            <if test="experienceType != null">experience_type = #{experienceType},</if>
+            <if test="role != null">role = #{role},</if>
+            <if test="startDate != null">start_date = #{startDate},</if>
+            <if test="endDate != null">end_date = #{endDate},</if>
+            <if test="ongoing != null">is_ongoing = #{ongoing},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="achievement != null">achievement = #{achievement},</if>
+            <if test="techStack != null">tech_stack = #{techStack},</if>
+        </set>
+        WHERE user_id = #{userId}
+          AND experience_id = #{experienceId}
+          AND deleted_at IS NULL
+    </update>
+
+    <!-- 경험 삭제: soft delete -->
+    <update id="deleteExperience">
+        UPDATE experiences
+        SET deleted_at = NOW()
+        WHERE user_id = #{userId}
+          AND experience_id = #{experienceId}
+          AND deleted_at IS NULL
+    </update>
+
+    <!-- 사용 가능한 태그인지 확인: 공통 태그 or 내 개인 태그 -->
+    <select id="existsUsableTag" resultType="int">
+        SELECT COUNT(*)
+        FROM tags
+        WHERE tag_id = #{tagId}
+          AND deleted_at IS NULL
+          AND (
+              is_default = 1
+              OR user_id = #{userId}
+          )
+    </select>
+
+    <!-- 경험-태그 중복 연결 확인 -->
+    <select id="existsExperienceTag" resultType="int">
+        SELECT COUNT(*)
+        FROM experience_tags
+        WHERE experience_id = #{experienceId}
+          AND tag_id = #{tagId}
+    </select>
+
+    <!-- 경험-태그 연결 생성 -->
+    <insert id="insertExperienceTag">
+        INSERT INTO experience_tags (
+            experience_id,
+            tag_id
+        )
+        SELECT
+            #{experienceId},
+            #{tagId}
+        FROM DUAL
+        WHERE EXISTS (
+            SELECT 1
+            FROM experiences
+            WHERE experience_id = #{experienceId}
+              AND user_id = #{userId}
+              AND deleted_at IS NULL
+        )
+    </insert>
+
+    <!-- 경험-태그 연결 삭제: hard delete -->
+    <delete id="deleteExperienceTag">
+	    DELETE et
+	    FROM experience_tags et
+	    JOIN experiences e
+	      ON et.experience_id = e.experience_id
+	    WHERE et.experience_id = #{experienceId}
+	      AND et.tag_id = #{tagId}
+	      AND e.user_id = #{userId}
+	      AND e.deleted_at IS NULL
+	</delete>
+
+    <!-- 태그 목록 조회: 공통 태그 + 내 개인 태그 -->
+    <select id="findAllTagByUserId" resultType="Tag">
+        SELECT
+            tag_id,
+            user_id,
+            tag_name,
+            is_default AS default_tag,
+            created_at,
+            updated_at,
+            deleted_at
+        FROM tags
+        WHERE deleted_at IS NULL
+          AND (
+              is_default = 1
+              OR user_id = #{userId}
+          )
+        ORDER BY is_default DESC, tag_name ASC
+    </select>
+
+    <!-- 개인 태그 생성 -->
+    <insert id="insertTag"
+            parameterType="Tag"
+            useGeneratedKeys="true"
+            keyProperty="tagId">
+        INSERT INTO tags (
+            user_id,
+            tag_name,
+            is_default
+        )
+        VALUES (
+            #{userId},
+            #{tagName},
+            #{defaultTag}
+        )
+    </insert>
+
+    <!-- 개인 태그 수정: 공통 태그 수정 방지 -->
+    <update id="updateTag" parameterType="Tag">
+        UPDATE tags
+        SET tag_name = #{tagName}
+        WHERE tag_id = #{tagId}
+          AND user_id = #{userId}
+          AND is_default = 0
+          AND deleted_at IS NULL
+    </update>
+
+    <!-- 개인 태그 삭제: 공통 태그 삭제 방지 -->
+    <update id="deleteTag">
+        UPDATE tags
+        SET deleted_at = NOW()
+        WHERE tag_id = #{tagId}
+          AND user_id = #{userId}
+          AND is_default = 0
+          AND deleted_at IS NULL
+    </update>
+
+    <!-- 태그 삭제 시 연결된 경험-태그 매핑도 hard delete -->
+    <delete id="deleteExperienceTagsByTagId">
+	    DELETE et
+	    FROM experience_tags et
+	    JOIN experiences e
+	      ON et.experience_id = e.experience_id
+	    WHERE et.tag_id = #{tagId}
+	      AND e.user_id = #{userId}
+	      AND e.deleted_at IS NULL
+	</delete>
+
+</mapper>

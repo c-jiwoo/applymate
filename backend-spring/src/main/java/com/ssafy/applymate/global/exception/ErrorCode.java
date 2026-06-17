@@ -18,6 +18,21 @@ public enum ErrorCode {
     
     // User
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "USER_001", "존재하지 않는 사용자입니다."),
+
+    // CoverLetter
+    COVER_LETTER_NOT_FOUND(HttpStatus.NOT_FOUND, "COVER_LETTER_001", "자기소개서를 찾을 수 없습니다."),
+    COVER_LETTER_QUESTION_NOT_FOUND(HttpStatus.NOT_FOUND, "COVER_LETTER_002", "자기소개서 문항을 찾을 수 없습니다."),
+    
+    // GMS
+    GMS_UNAUTHORIZED(HttpStatus.BAD_GATEWAY, "GMS_001", "GMS 인증에 실패했습니다."),
+    GMS_INVALID_RESPONSE(HttpStatus.BAD_GATEWAY, "GMS_002", "GMS 응답 형식이 올바르지 않습니다."),
+    GMS_REQUEST_FAILED(HttpStatus.BAD_GATEWAY, "GMS_999", "GMS 요청 처리 중 오류가 발생했습니다."),
+    
+    // Experience
+    EXPERIENCE_NOT_FOUND(HttpStatus.NOT_FOUND, "EXPERIENCE_001", "경험을 찾을 수 없습니다."),
+    TAG_NOT_FOUND(HttpStatus.NOT_FOUND, "EXPERIENCE_002", "태그를 찾을 수 없습니다."),
+    EXPERIENCE_TAG_NOT_FOUND(HttpStatus.NOT_FOUND, "EXPERIENCE_003", "경험 태그 연결 정보를 찾을 수 없습니다."),
+    EXPERIENCE_TAG_DUPLICATED(HttpStatus.CONFLICT, "EXPERIENCE_004", "이미 연결된 태그입니다."),
     
     // CoverLetter
     COVER_LETTER_NOT_FOUND(HttpStatus.NOT_FOUND, "COVER_LETTER_001", "자기소개서를 찾을 수 없습니다."),
