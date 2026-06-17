@@ -12,6 +12,7 @@ backend-spring/.factorypath
 # 하위 폴더 .gitignore에서 관리
 
 # Common
+node_modules/
 .DS_Store
 *.log
 .idea/
