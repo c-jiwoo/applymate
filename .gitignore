@@ -9,12 +9,7 @@ backend-spring/.project
 backend-spring/.factorypath
 
 # Frontend - Vue
-frontend-vue/node_modules/
-frontend-vue/dist/
-frontend-vue/coverage/
-frontend-vue/.env
-frontend-vue/.env.local
-frontend-vue/.env.*.local
+# 하위 폴더 .gitignore에서 관리
 
 # Common
 .DS_Store
