@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -24,6 +25,7 @@ import com.ssafy.applymate.domain.resume.dto.request.ResumeUserSkillRequest;
 import com.ssafy.applymate.domain.resume.dto.response.ResumeResponse;
 import com.ssafy.applymate.domain.resume.entity.ResumeSkill;
 import com.ssafy.applymate.domain.resume.service.ResumeService;
+import com.ssafy.applymate.global.security.CustomUserDetails;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -37,12 +39,12 @@ public class ResumeController {
 
     private final ResumeService resumeService;
 
-    // TODO : 사용자 인증 붙인 뒤 userId는 로그인한 유저 정보에서 가져오도록 변경
-
     @Operation(summary = "내 이력 전체 조회")
     @GetMapping
-    public ResponseEntity<ResumeResponse> getResume() {
-        Long userId = 1L;
+    public ResponseEntity<ResumeResponse> getResume(
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        Long userId = userDetails.getUserId();
         ResumeResponse resume = resumeService.getResume(userId);
         return ResponseEntity.ok(resume);
     }
@@ -60,8 +62,11 @@ public class ResumeController {
 
     @Operation(summary = "학력 등록")
     @PostMapping("/educations")
-    public ResponseEntity<Void> addEducation(@RequestBody ResumeEducationRequest education) {
-        Long userId = 1L;
+    public ResponseEntity<Void> addEducation(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestBody ResumeEducationRequest education
+    ) {
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.addEducation(userId, education);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -72,10 +77,11 @@ public class ResumeController {
     @Operation(summary = "학력 수정")
     @PatchMapping("/educations/{educationId}")
     public ResponseEntity<Void> updateEducation(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long educationId,
             @RequestBody ResumeEducationRequest education
     ) {
-        Long userId = 1L;
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.updateEducation(userId, educationId, education);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -85,8 +91,11 @@ public class ResumeController {
 
     @Operation(summary = "학력 삭제")
     @DeleteMapping("/educations/{educationId}")
-    public ResponseEntity<Void> deleteEducation(@PathVariable Long educationId) {
-        Long userId = 1L;
+    public ResponseEntity<Void> deleteEducation(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long educationId
+    ) {
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.deleteEducation(userId, educationId);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -100,8 +109,11 @@ public class ResumeController {
 
     @Operation(summary = "교육 이수 등록")
     @PostMapping("/trainings")
-    public ResponseEntity<Void> addTraining(@RequestBody ResumeTrainingRequest training) {
-        Long userId = 1L;
+    public ResponseEntity<Void> addTraining(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestBody ResumeTrainingRequest training
+    ) {
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.addTraining(userId, training);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -112,10 +124,11 @@ public class ResumeController {
     @Operation(summary = "교육 이수 수정")
     @PatchMapping("/trainings/{trainingId}")
     public ResponseEntity<Void> updateTraining(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long trainingId,
             @RequestBody ResumeTrainingRequest training
     ) {
-        Long userId = 1L;
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.updateTraining(userId, trainingId, training);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -125,8 +138,11 @@ public class ResumeController {
 
     @Operation(summary = "교육 이수 삭제")
     @DeleteMapping("/trainings/{trainingId}")
-    public ResponseEntity<Void> deleteTraining(@PathVariable Long trainingId) {
-        Long userId = 1L;
+    public ResponseEntity<Void> deleteTraining(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long trainingId
+    ) {
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.deleteTraining(userId, trainingId);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -140,8 +156,11 @@ public class ResumeController {
 
     @Operation(summary = "경력 등록")
     @PostMapping("/careers")
-    public ResponseEntity<Void> addCareer(@RequestBody ResumeCareerRequest career) {
-        Long userId = 1L;
+    public ResponseEntity<Void> addCareer(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestBody ResumeCareerRequest career
+    ) {
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.addCareer(userId, career);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -152,10 +171,11 @@ public class ResumeController {
     @Operation(summary = "경력 수정")
     @PatchMapping("/careers/{careerId}")
     public ResponseEntity<Void> updateCareer(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long careerId,
             @RequestBody ResumeCareerRequest career
     ) {
-        Long userId = 1L;
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.updateCareer(userId, careerId, career);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -165,8 +185,11 @@ public class ResumeController {
 
     @Operation(summary = "경력 삭제")
     @DeleteMapping("/careers/{careerId}")
-    public ResponseEntity<Void> deleteCareer(@PathVariable Long careerId) {
-        Long userId = 1L;
+    public ResponseEntity<Void> deleteCareer(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long careerId
+    ) {
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.deleteCareer(userId, careerId);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -180,8 +203,11 @@ public class ResumeController {
 
     @Operation(summary = "활동 등록")
     @PostMapping("/activities")
-    public ResponseEntity<Void> addActivity(@RequestBody ResumeActivityRequest activity) {
-        Long userId = 1L;
+    public ResponseEntity<Void> addActivity(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestBody ResumeActivityRequest activity
+    ) {
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.addActivity(userId, activity);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -192,10 +218,11 @@ public class ResumeController {
     @Operation(summary = "활동 수정")
     @PatchMapping("/activities/{activityId}")
     public ResponseEntity<Void> updateActivity(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long activityId,
             @RequestBody ResumeActivityRequest activity
     ) {
-        Long userId = 1L;
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.updateActivity(userId, activityId, activity);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -205,8 +232,11 @@ public class ResumeController {
 
     @Operation(summary = "활동 삭제")
     @DeleteMapping("/activities/{activityId}")
-    public ResponseEntity<Void> deleteActivity(@PathVariable Long activityId) {
-        Long userId = 1L;
+    public ResponseEntity<Void> deleteActivity(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long activityId
+    ) {
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.deleteActivity(userId, activityId);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -220,8 +250,11 @@ public class ResumeController {
 
     @Operation(summary = "수상 등록")
     @PostMapping("/awards")
-    public ResponseEntity<Void> addAward(@RequestBody ResumeAwardRequest award) {
-        Long userId = 1L;
+    public ResponseEntity<Void> addAward(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestBody ResumeAwardRequest award
+    ) {
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.addAward(userId, award);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -232,10 +265,11 @@ public class ResumeController {
     @Operation(summary = "수상 수정")
     @PatchMapping("/awards/{awardId}")
     public ResponseEntity<Void> updateAward(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long awardId,
             @RequestBody ResumeAwardRequest award
     ) {
-        Long userId = 1L;
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.updateAward(userId, awardId, award);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -245,8 +279,11 @@ public class ResumeController {
 
     @Operation(summary = "수상 삭제")
     @DeleteMapping("/awards/{awardId}")
-    public ResponseEntity<Void> deleteAward(@PathVariable Long awardId) {
-        Long userId = 1L;
+    public ResponseEntity<Void> deleteAward(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long awardId
+    ) {
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.deleteAward(userId, awardId);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -260,8 +297,11 @@ public class ResumeController {
 
     @Operation(summary = "자격증 등록")
     @PostMapping("/certifications")
-    public ResponseEntity<Void> addCertification(@RequestBody ResumeCertificationRequest certification) {
-        Long userId = 1L;
+    public ResponseEntity<Void> addCertification(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestBody ResumeCertificationRequest certification
+    ) {
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.addCertification(userId, certification);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -272,10 +312,11 @@ public class ResumeController {
     @Operation(summary = "자격증 수정")
     @PatchMapping("/certifications/{certificationId}")
     public ResponseEntity<Void> updateCertification(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long certificationId,
             @RequestBody ResumeCertificationRequest certification
     ) {
-        Long userId = 1L;
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.updateCertification(userId, certificationId, certification);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -285,8 +326,11 @@ public class ResumeController {
 
     @Operation(summary = "자격증 삭제")
     @DeleteMapping("/certifications/{certificationId}")
-    public ResponseEntity<Void> deleteCertification(@PathVariable Long certificationId) {
-        Long userId = 1L;
+    public ResponseEntity<Void> deleteCertification(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long certificationId
+    ) {
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.deleteCertification(userId, certificationId);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -300,8 +344,11 @@ public class ResumeController {
 
     @Operation(summary = "어학 점수 등록")
     @PostMapping("/language-scores")
-    public ResponseEntity<Void> addLanguageScore(@RequestBody ResumeLanguageScoreRequest languageScore) {
-        Long userId = 1L;
+    public ResponseEntity<Void> addLanguageScore(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestBody ResumeLanguageScoreRequest languageScore
+    ) {
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.addLanguageScore(userId, languageScore);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -312,10 +359,11 @@ public class ResumeController {
     @Operation(summary = "어학 점수 수정")
     @PatchMapping("/language-scores/{languageScoreId}")
     public ResponseEntity<Void> updateLanguageScore(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long languageScoreId,
             @RequestBody ResumeLanguageScoreRequest languageScore
     ) {
-        Long userId = 1L;
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.updateLanguageScore(userId, languageScoreId, languageScore);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -325,8 +373,11 @@ public class ResumeController {
 
     @Operation(summary = "어학 점수 삭제")
     @DeleteMapping("/language-scores/{languageScoreId}")
-    public ResponseEntity<Void> deleteLanguageScore(@PathVariable Long languageScoreId) {
-        Long userId = 1L;
+    public ResponseEntity<Void> deleteLanguageScore(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long languageScoreId
+    ) {
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.deleteLanguageScore(userId, languageScoreId);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -340,8 +391,11 @@ public class ResumeController {
 
     @Operation(summary = "기술 등록")
     @PostMapping("/skills")
-    public ResponseEntity<Void> addUserSkill(@RequestBody ResumeUserSkillRequest userSkill) {
-        Long userId = 1L;
+    public ResponseEntity<Void> addUserSkill(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestBody ResumeUserSkillRequest userSkill
+    ) {
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.addUserSkill(userId, userSkill);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -352,10 +406,11 @@ public class ResumeController {
     @Operation(summary = "기술 숙련도 수정")
     @PatchMapping("/skills/{skillId}")
     public ResponseEntity<Void> updateUserSkill(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long skillId,
             @RequestBody ResumeUserSkillRequest userSkill
     ) {
-        Long userId = 1L;
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.updateUserSkill(userId, skillId, userSkill);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
@@ -365,8 +420,11 @@ public class ResumeController {
 
     @Operation(summary = "기술 삭제")
     @DeleteMapping("/skills/{skillId}")
-    public ResponseEntity<Void> deleteUserSkill(@PathVariable Long skillId) {
-        Long userId = 1L;
+    public ResponseEntity<Void> deleteUserSkill(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long skillId
+    ) {
+        Long userId = userDetails.getUserId();
         int cnt = resumeService.deleteUserSkill(userId, skillId);
 
         if (cnt == 0) return ResponseEntity.notFound().build();
