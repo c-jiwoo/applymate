@@ -44,11 +44,12 @@ public class ExperienceServiceImpl implements ExperienceService {
 	@Transactional(readOnly = true)
 	public ExperienceResponse getExperience(Long userId, Long experienceId) {
 		Experience experience = experienceMapper.findById(userId, experienceId);
-		List<Tag> tags = experienceMapper.findTagsByExperienceId(userId, experienceId);
-
+		
 		if (experience == null) {
 			throw new ApplyMateException(ErrorCode.EXPERIENCE_NOT_FOUND);
 		}
+		
+		List<Tag> tags = experienceMapper.findTagsByExperienceId(userId, experienceId);
 		
 		return ExperienceResponse.from(experience, tags);
 	}
@@ -183,7 +184,9 @@ public class ExperienceServiceImpl implements ExperienceService {
 	@Override
 	@Transactional
 	public void deleteTag(Long userId, Long tagId) {
-		int result = experienceMapper.deleteTag(userId, tagId);
+	    experienceMapper.deleteExperienceTagsByTagId(userId, tagId);
+
+	    int result = experienceMapper.deleteTag(userId, tagId);
 
 	    if (result == 0) {
 	        throw new ApplyMateException(ErrorCode.TAG_NOT_FOUND);

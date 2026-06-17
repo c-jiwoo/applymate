@@ -69,7 +69,6 @@
 	      ON et.experience_id = e.experience_id
 	    WHERE et.experience_id = #{experienceId}
 	      AND e.user_id = #{userId}
-	      AND et.deleted_at IS NULL
 	      AND t.deleted_at IS NULL
 	      AND e.deleted_at IS NULL
 	    ORDER BY t.is_default DESC, t.tag_name ASC
@@ -155,7 +154,6 @@
         FROM experience_tags
         WHERE experience_id = #{experienceId}
           AND tag_id = #{tagId}
-          AND deleted_at IS NULL
     </select>
 
     <!-- 경험-태그 연결 생성 -->

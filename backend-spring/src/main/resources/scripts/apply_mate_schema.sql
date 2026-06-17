@@ -262,8 +262,6 @@ CREATE TABLE experience_tags (
     experience_id BIGINT NOT NULL,
     tag_id BIGINT NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    deleted_at DATETIME NULL,
     PRIMARY KEY (experience_id, tag_id),
     CONSTRAINT fk_experience_tags_experience
         FOREIGN KEY (experience_id) REFERENCES experiences(experience_id),
