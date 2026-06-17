@@ -1,5 +1,12 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
+import LoginView from '@/views/auth/LoginView.vue'
+import { useAuthStore } from '@/stores/auth.js'
+import SignupView from '@/views/auth/SignupView.vue'
+import JobListView from '@/views/job/JobListView.vue'
+import JobDetailView from '@/views/job/JobDetailView.vue'
+import ExperienceListView from '@/views/experience/ExperienceListView.vue'
+import MyPageView from '@/views/user/MyPageView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -9,7 +16,51 @@ const router = createRouter({
       name: 'home',
       component: HomeView,
     },
+    {
+      path: '/login',
+      name: 'login',
+      component: LoginView,
+    },
+    {
+      path: '/signup',
+      name: 'signup',
+      component: SignupView,
+    },
+    {
+      path: '/jobs',
+      name: 'job-list',
+      component: JobListView,
+    },
+    {
+      path: '/jobs/:jobId',
+      name: 'job-detail',
+      component: JobDetailView,
+      props: true,
+    },
+    {
+      path: '/experiences',
+      name: 'experience-list',
+      component: ExperienceListView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/mypage',
+      name: 'mypage',
+      component: MyPageView,
+      meta: { requiresAuth: true },
+    },
   ],
+})
+
+router.beforeEach((to) => {
+  const authStore = useAuthStore()
+
+  if (to.meta.requiresAuth && !authStore.isLoggedIn) {
+    return {
+      name: 'login',
+      query: { redirect: to.fullPath },
+    }
+  }
 })
 
 export default router
