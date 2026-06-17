@@ -18,12 +18,6 @@ public enum ErrorCode {
     
     // User
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "USER_001", "존재하지 않는 사용자입니다."),
-    
-    // Experience
-    EXPERIENCE_NOT_FOUND(HttpStatus.NOT_FOUND, "EXPERIENCE_001", "경험을 찾을 수 없습니다."),
-    TAG_NOT_FOUND(HttpStatus.NOT_FOUND, "EXPERIENCE_002", "태그를 찾을 수 없습니다."),
-    EXPERIENCE_TAG_NOT_FOUND(HttpStatus.NOT_FOUND, "EXPERIENCE_003", "경험 태그 연결 정보를 찾을 수 없습니다."),
-    EXPERIENCE_TAG_DUPLICATED(HttpStatus.CONFLICT, "EXPERIENCE_004", "이미 연결된 태그입니다."),
 
     // CoverLetter
     COVER_LETTER_NOT_FOUND(HttpStatus.NOT_FOUND, "COVER_LETTER_001", "자기소개서를 찾을 수 없습니다."),
