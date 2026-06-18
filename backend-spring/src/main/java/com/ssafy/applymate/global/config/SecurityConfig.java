@@ -47,6 +47,7 @@ public class SecurityConfig {
 	                                "/auth/signup",
 	                                "/auth/login",
 	                                "/auth/reissue",
+	                                "/jobs/**",
 	                                "/users/check-login-id",
 	                                "/users/check-email",
 	                                "/swagger-ui/**",

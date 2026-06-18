@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ssafy.applymate.domain.job.mapper.JobMapper">
+
+    <!-- 승인된 공고 목록 조회 -->
+    <select id="findApprovedJobs" resultType="Job">
+        SELECT
+            job_id,
+    		external_job_id,
+            company_name,
+            title,
+            position,
+            employment_type,
+            career_level,
+            location,
+            start_date,
+            end_date,
+            original_url,
+            source_site,
+            raw_content,
+            qualification_text,
+            preference_text,
+            process_text,
+    		approval_status,
+            created_at,
+            updated_at,
+            deleted_at
+        FROM jobs
+        WHERE deleted_at IS NULL
+          AND approval_status = 'APPROVED'
+          <if test="recruitmentStatus == 'OPEN'">
+          	AND (end_date IS NULL OR end_date &gt;= NOW())
+          </if>
+	
+	      <if test="recruitmentStatus == 'CLOSED'">
+	        AND end_date &lt; NOW()
+	      </if>
+	
+	      <if test="recruitmentStatus == 'UNKNOWN'">
+	        AND end_date is NULL
+	      </if>		
+        ORDER BY end_date IS NULL, end_date ASC, job_id DESC
+    </select>
+
+    <!-- 승인된 공고 상세 조회 -->
+    <select id="findApprovedJobById" resultType="Job">
+        SELECT
+            job_id,
+    		external_job_id,
+            company_name,
+            title,
+            position,
+            employment_type,
+            career_level,
+            location,
+            start_date,
+            end_date,
+            original_url,
+            source_site,
+            raw_content,
+            qualification_text,
+            preference_text,
+            process_text,
+    		approval_status,
+            created_at,
+            updated_at,
+            deleted_at
+        FROM jobs
+        WHERE job_id = #{jobId}
+          AND deleted_at IS NULL
+          AND approval_status = 'APPROVED'
+    </select>
+
+    <!-- 공고 AI 분석 결과 조회 -->
+    <select id="findAiResultByJobId" resultType="JobAiResult">
+        SELECT
+            ai_result_id,
+            job_id,
+            qualification_summary,
+            preference_summary,
+            process_summary,
+            qualification_keywords,
+            preference_keywords,
+            created_at,
+            updated_at,
+            deleted_at
+        FROM job_ai_results
+        WHERE job_id = #{jobId}
+          AND deleted_at IS NULL
+    </select>
+    
+    <select id="findAiResultsByJobIds" resultType="JobAiResult">
+	    SELECT
+	        ai_result_id,
+	        job_id,
+	        qualification_summary,
+	        preference_summary,
+	        process_summary,
+	        qualification_keywords,
+	        preference_keywords,
+	        created_at,
+	        updated_at,
+	        deleted_at
+	    FROM job_ai_results
+	    WHERE deleted_at IS NULL
+	      AND job_id IN
+	      <foreach collection="jobIds" item="jobId" open="(" separator="," close=")">
+	          #{jobId}
+	      </foreach>
+	</select>
+	
+	<!-- 공고 이미 존재하는지 조회 -->
+	<select id="findBySourceSiteAndExternalJobId" resultType="Job">
+	    SELECT
+	        job_id,
+	        external_job_id,
+	        company_name,
+	        title,
+	        position,
+	        employment_type,
+	        career_level,
+	        location,
+	        start_date,
+	        end_date,
+	        original_url,
+	        source_site,
+	        raw_content,
+	        qualification_text,
+	        preference_text,
+	        process_text,
+	        approval_status,
+	        created_at,
+	        updated_at,
+	        deleted_at
+	    FROM jobs
+	    WHERE source_site = #{sourceSite}
+	      AND external_job_id = #{externalJobId}
+	      AND deleted_at IS NULL
+	</select>
+	
+	<insert id="insertJob" parameterType="Job" useGeneratedKeys="true" keyProperty="jobId">
+	    INSERT INTO jobs (
+	        external_job_id,
+	        company_name,
+	        title,
+	        position,
+	        employment_type,
+	        career_level,
+	        location,
+	        start_date,
+	        end_date,
+	        original_url,
+	        source_site,
+	        raw_content,
+	        qualification_text,
+	        preference_text,
+	        process_text,
+	        approval_status
+	    ) VALUES (
+	        #{externalJobId},
+	        #{companyName},
+	        #{title},
+	        #{position},
+	        #{employmentType},
+	        #{careerLevel},
+	        #{location},
+	        #{startDate},
+	        #{endDate},
+	        #{originalUrl},
+	        #{sourceSite},
+	        #{rawContent},
+	        #{qualificationText},
+	        #{preferenceText},
+	        #{processText},
+	        #{approvalStatus}
+	    )
+	</insert>
+	
+	<update id="updateFromOpenApi" parameterType="Job">
+	    UPDATE jobs
+	    SET
+	        company_name = #{companyName},
+	        title = #{title},
+	        position = #{position},
+	        employment_type = #{employmentType},
+	        career_level = #{careerLevel},
+	        location = #{location},
+	        start_date = #{startDate},
+	        end_date = #{endDate},
+	        original_url = #{originalUrl},
+	        raw_content = #{rawContent},
+	        qualification_text = #{qualificationText},
+	        preference_text = #{preferenceText},
+	        process_text = #{processText},
+	        updated_at = CURRENT_TIMESTAMP
+	    WHERE source_site = #{sourceSite}
+	      AND external_job_id = #{externalJobId}
+	      AND deleted_at IS NULL
+	</update>
+
+</mapper>
