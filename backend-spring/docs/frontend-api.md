@@ -9,7 +9,7 @@
 - 로그인 성공 시 refresh token은 `Set-Cookie: refreshToken=...; Path=/auth; HttpOnly; SameSite=Lax`로 내려갑니다.
 - 토큰 재발급은 refresh token 쿠키가 함께 전송되어야 합니다.
 - 날짜 형식: `LocalDate`는 `YYYY-MM-DD`, `LocalDateTime`은 `YYYY-MM-DDTHH:mm:ss`
-- 공개 API: `/auth/signup`, `/auth/login`, `/auth/reissue`, `/users/check-login-id`, `/users/check-email`, Swagger 문서
+- 공개 API: `/auth/signup`, `/auth/login`, `/auth/reissue`, `/jobs/**`, `/users/check-login-id`, `/users/check-email`, Swagger 문서
 - 그 외 API는 Spring Security 기준으로 인증이 필요합니다. `/admin/**`는 `ADMIN` 권한이 필요합니다.
 
 ## 공통 응답
@@ -49,10 +49,19 @@
 | `USER_001` | 404 | 존재하지 않는 사용자입니다. |
 | `COVER_LETTER_001` | 404 | 자기소개서를 찾을 수 없습니다. |
 | `COVER_LETTER_002` | 404 | 자기소개서 문항을 찾을 수 없습니다. |
+| `FILE_001` | 404 | 파일을 찾을 수 없습니다. |
+| `FILE_002` | 400 | 업로드할 파일이 비어 있습니다. |
+| `FILE_003` | 500 | 파일 업로드에 실패했습니다. |
+| `FILE_004` | 500 | 파일을 읽는 중 오류가 발생했습니다. |
+| `FILE_005` | 500 | 파일 삭제에 실패했습니다. |
+| `FILE_006` | 413 | 파일 크기가 허용된 최대 크기를 초과했습니다. |
+| `FILE_007` | 400 | 파일명이 올바르지 않습니다. |
+| `FILE_008` | 400 | 파일 저장 경로가 올바르지 않습니다. |
 | `EXPERIENCE_001` | 404 | 경험을 찾을 수 없습니다. |
 | `EXPERIENCE_002` | 404 | 태그를 찾을 수 없습니다. |
 | `EXPERIENCE_003` | 404 | 경험 태그 연결 정보를 찾을 수 없습니다. |
 | `EXPERIENCE_004` | 409 | 이미 연결된 태그입니다. |
+| `JOB_001` | 404 | 공고를 찾을 수 없습니다. |
 | `COMMON_001` | 400 | 잘못된 요청입니다. |
 | `COMMON_999` | 500 | 서버 내부 오류가 발생했습니다. |
 
@@ -73,6 +82,10 @@
 `CoverLetterStatus`: `DRAFT`, `COMPLETED`, `SUBMITTED`
 
 `CoverLetterQuestionType`: `MOTIVATION`, `CAREER_PLAN`, `EXPERIENCE`, `STRENGTH`, `WEAKNESS`, `COLLABORATION`, `PROBLEM_SOLVING`, `CHALLENGE`, `GROWTH`, `PERSONALITY`, `JOB_FIT`, `COMPANY_FIT`, `OTHER`
+
+`RecruitmentStatus`: `OPEN`, `CLOSED`, `UNKNOWN`
+
+`FileType`: `RESUME`, `PORTFOLIO`, `EDUCATION_PROOF`, `TRAINING_PROOF`, `CERTIFICATION_PROOF`, `LANGUAGE_SCORE_PROOF`, `AWARD_PROOF`, `CAREER_PROOF`, `ACTIVITY_PROOF`, `EXPERIENCE_PROOF`, `COVER_LETTER`, `APPLICATION`, `ETC`
 
 ## Auth
 
@@ -191,6 +204,69 @@ Base path: `/admin/users`
 | `PATCH` | `/{userId}` | Yes/Admin | 사용자 정보 변경 | `UserUpdateRequest` | `204 No Content` |
 | `PATCH` | `/{userId}/password` | Yes/Admin | 사용자 비밀번호 변경 | `UserPasswordUpdateRequest` | `204 No Content` |
 | `DELETE` | `/{userId}` | Yes/Admin | 사용자 탈퇴 처리 | - | `204 No Content` |
+
+## Job
+
+Base path: `/jobs`
+
+공개 API이며 승인된 채용공고만 조회됩니다.
+
+| Method | Path | Auth | Description | Request | Response |
+| --- | --- | --- | --- | --- | --- |
+| `GET` | `?recruitmentStatus={status}` | No | 공고 목록 조회 | Query: `OPEN`, `CLOSED`, `UNKNOWN` (선택) | `200 JobListResponse[]` |
+| `GET` | `/{jobId}` | No | 공고 상세 조회 | - | `200 JobDetailResponse` |
+
+`recruitmentStatus`를 생략하면 승인된 전체 공고를 반환합니다.
+
+- `OPEN`: 마감일이 없거나 현재 시각 이후인 공고
+- `CLOSED`: 마감일이 현재 시각보다 이전인 공고
+- `UNKNOWN`: 마감일이 없는 공고
+
+현재 구현상 `OPEN` 필터 결과에는 마감일이 없는 공고도 포함되며, 해당 항목의 응답 `recruitmentStatus` 값은 `UNKNOWN`입니다.
+
+`JobListResponse`:
+
+```json
+{
+  "jobId": 1,
+  "companyName": "ApplyMate",
+  "title": "2026 상반기 신입 개발자 채용",
+  "position": "백엔드 개발",
+  "employmentType": "정규직",
+  "careerLevel": "신입",
+  "location": "서울",
+  "startDate": "2026-06-01T09:00:00",
+  "endDate": "2026-06-30T23:59:00",
+  "recruitmentStatus": "OPEN",
+  "qualificationKeywords": "Java, Spring Boot, REST API",
+  "preferenceKeywords": "MySQL, AWS, 협업 경험"
+}
+```
+
+AI 분석 결과가 없는 경우 `qualificationKeywords`, `preferenceKeywords`는 `null`일 수 있습니다.
+
+`JobDetailResponse`:
+
+```json
+{
+  "jobId": 1,
+  "companyName": "ApplyMate",
+  "title": "2026 상반기 신입 개발자 채용",
+  "position": "백엔드 개발",
+  "employmentType": "정규직",
+  "careerLevel": "신입",
+  "location": "서울",
+  "startDate": "2026-06-01T09:00:00",
+  "endDate": "2026-06-30T23:59:00",
+  "recruitmentStatus": "OPEN",
+  "originalUrl": "https://example.com/jobs/1",
+  "qualificationSummary": "Java와 Spring Boot 기반 개발 역량이 필요합니다.",
+  "preferenceSummary": "클라우드 환경 및 협업 경험을 우대합니다.",
+  "processSummary": "서류 전형, 기술 면접, 최종 면접 순으로 진행됩니다."
+}
+```
+
+AI 분석 결과가 없는 경우 `qualificationSummary`, `preferenceSummary`, `processSummary`는 `null`일 수 있습니다.
 
 ## Experience
 
@@ -579,3 +655,58 @@ Base path: `/resumes`
 | `ResumeCertificationResponse` | `certificationId`, `name`, `issuer`, `acquiredDate`, `expirationDate`, `certificationNo` |
 | `ResumeLanguageScoreResponse` | `languageScoreId`, `language`, `testName`, `score`, `acquiredDate`, `expirationDate` |
 | `ResumeUserSkillResponse` | `skillId`, `level` |
+
+## File
+
+Base path: `/files`
+
+모든 API는 로그인 사용자의 파일 기준으로 동작합니다.
+
+| Method | Path | Auth | Description | Request | Response |
+| --- | --- | --- | --- | --- | --- |
+| `POST` | `/` | Yes | 파일 업로드 | `multipart/form-data` | `201 FileResponse` |
+| `GET` | `/` | Yes | 파일 목록 조회 | - | `200 FileResponse[]` |
+| `GET` | `/{fileId}` | Yes | 브라우저에서 파일 내용 확인 | - | `200 Resource` |
+| `GET` | `/{fileId}/download` | Yes | 파일 다운로드 | - | `200 Resource` |
+| `DELETE` | `/{fileId}` | Yes | 파일 삭제 | - | `204 No Content` |
+
+### `POST /files`
+
+요청 헤더:
+
+```text
+Content-Type: multipart/form-data
+Authorization: Bearer {accessToken}
+```
+
+Form data:
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `file` | File | Yes | 업로드할 파일 |
+| `fileType` | String | Yes | `FileType` enum 값 |
+
+단일 파일의 최대 크기는 `20MB`, 전체 multipart 요청의 최대 크기는 `50MB`입니다. 현재 별도의 확장자 제한은 없습니다.
+
+업로드 응답:
+
+```json
+{
+  "fileId": 1,
+  "originalName": "resume.pdf",
+  "fileType": "RESUME",
+  "size": 245760,
+  "createdAt": "2026-06-19T10:00:00",
+  "updatedAt": "2026-06-19T10:00:00"
+}
+```
+
+`size`의 단위는 byte입니다. 파일 목록은 최근 수정된 파일부터 반환됩니다.
+
+### 파일 확인 및 다운로드
+
+`GET /files/{fileId}`는 원본 MIME type과 `Content-Disposition: inline` 헤더로 파일 데이터를 반환합니다.
+
+`GET /files/{fileId}/download`는 원본 MIME type과 `Content-Disposition: attachment` 헤더로 파일 데이터를 반환합니다.
+
+두 응답 모두 JSON이 아닌 binary `Resource`입니다. 프론트에서는 `Blob`으로 처리해야 합니다.
