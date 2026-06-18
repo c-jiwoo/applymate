@@ -37,9 +37,20 @@ public class LocalFileStorageService implements FileStorageService {
             Files.createDirectories(uploadPath);
 
             String originalName = StringUtils.cleanPath(file.getOriginalFilename());
+            
+            if (originalName.contains("..")
+                    || originalName.contains("/")
+                    || originalName.contains("\\")) {
+                throw new ApplyMateException(ErrorCode.INVALID_FILE_NAME);
+            }
+            
             String storedName = UUID.randomUUID() + "_" + originalName;
 
             Path targetPath = uploadPath.resolve(storedName).normalize();
+            
+            if (!targetPath.startsWith(uploadPath)) {
+                throw new ApplyMateException(ErrorCode.INVALID_FILE_PATH);
+            }
 
             file.transferTo(targetPath);
 

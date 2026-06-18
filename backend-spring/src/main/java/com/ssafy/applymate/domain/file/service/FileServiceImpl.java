@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.ssafy.applymate.domain.file.dto.response.FileResourceResponse;
@@ -31,6 +33,15 @@ public class FileServiceImpl implements FileService {
     	
         StoredFile storedFile = fileStorageService.store(multipartFile);
 
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_ROLLED_BACK) {
+                    fileStorageService.delete(storedFile.getStoragePath());
+                }
+            }
+        });
+        
         File file = new File();
         file.setUserId(userId);
         file.setOriginalName(storedFile.getOriginalName());
@@ -43,7 +54,6 @@ public class FileServiceImpl implements FileService {
         int result = fileMapper.insertFile(file);
 
         if (result == 0) {
-            fileStorageService.delete(storedFile.getStoragePath());
             throw new ApplyMateException(ErrorCode.FILE_UPLOAD_FAILED);
         }
 
@@ -63,7 +73,7 @@ public class FileServiceImpl implements FileService {
     @Transactional(readOnly = true)
     public FileResourceResponse getFileResource(Long userId, Long fileId) {
     	
-        File file = findFile(fileId, userId);
+        File file = findFile(userId, fileId);
 
         return FileResourceResponse.builder()
                 .originalName(file.getOriginalName())
@@ -76,9 +86,9 @@ public class FileServiceImpl implements FileService {
     @Transactional
     public void deleteFile(Long userId, Long fileId) {
     	
-        File file = findFile(fileId, userId);
+        File file = findFile(userId, fileId);
 
-        int result = fileMapper.deleteFile(fileId, userId);
+        int result = fileMapper.deleteFile(userId, fileId);
 
         if (result == 0) {
             throw new ApplyMateException(ErrorCode.FILE_DELETE_FAILED);
@@ -87,9 +97,9 @@ public class FileServiceImpl implements FileService {
         fileStorageService.delete(file.getStoragePath());
     }
 
-    private File findFile(Long fileId, Long userId) {
+    private File findFile(Long userId, Long fileId) {
     	
-        File file = fileMapper.selectFile(fileId, userId);
+        File file = fileMapper.selectFile(userId, fileId);
 
         if (file == null) {
             throw new ApplyMateException(ErrorCode.FILE_NOT_FOUND);
