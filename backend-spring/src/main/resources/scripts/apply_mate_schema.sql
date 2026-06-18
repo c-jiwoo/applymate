@@ -62,25 +62,44 @@ CREATE TABLE schedule_types (
 
 CREATE TABLE jobs (
     job_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    external_job_id VARCHAR(100) NULL,
     company_name VARCHAR(100) NOT NULL,
     title VARCHAR(200) NOT NULL,
     position VARCHAR(100) NULL,
     employment_type VARCHAR(50) NULL,
     career_level VARCHAR(50) NULL,
     location VARCHAR(100) NULL,
-    deadline DATETIME NULL,
+    start_date DATETIME NULL,
+    end_date DATETIME NULL,
     original_url VARCHAR(500) NULL,
     source_site VARCHAR(100) NULL,
     raw_content LONGTEXT NULL,
     qualification_text TEXT NULL,
     preference_text TEXT NULL,
     process_text TEXT NULL,
-    status VARCHAR(20) NOT NULL,
+    approval_status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     deleted_at DATETIME NULL,
-    INDEX idx_jobs_status (status),
-    INDEX idx_jobs_deadline (deadline)
+    
+    INDEX idx_jobs_approval_status (approval_status),
+    INDEX idx_jobs_end_date (end_date),
+    UNIQUE KEY uk_jobs_source_external_id (source_site, external_job_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE job_ai_results (
+    ai_result_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    job_id BIGINT NOT NULL UNIQUE,
+    qualification_summary TEXT NULL,
+    preference_summary TEXT NULL,
+    process_summary TEXT NULL,
+    qualification_keywords TEXT NULL,
+    preference_keywords TEXT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    CONSTRAINT fk_job_ai_results_job
+        FOREIGN KEY (job_id) REFERENCES jobs(job_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =========================================================
