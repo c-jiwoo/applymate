@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ssafy.applymate.domain.file.mapper.FileMapper">
+
+	<sql id="fileColumns">
+	    file_id,
+	    user_id,
+	    original_name,
+	    stored_name,
+	    storage_path,
+	    file_type,
+	    mime_type,
+	    size,
+	    created_at,
+	    updated_at,
+	    deleted_at
+	</sql>
+
+    <insert id="insertFile"
+            parameterType="File"
+            useGeneratedKeys="true"
+            keyProperty="fileId">
+        INSERT INTO files (
+            user_id,
+            original_name,
+            stored_name,
+            storage_path,
+            file_type,
+            mime_type,
+            size,
+            created_at,
+            updated_at
+        )
+        VALUES (
+            #{userId},
+            #{originalName},
+            #{storedName},
+            #{storagePath},
+            #{fileType},
+            #{mimeType},
+            #{size},
+            NOW(),
+            NOW()
+        )
+    </insert>
+
+    <select id="selectFileList"
+            parameterType="long"
+            resultType="File">
+        SELECT <include refid="fileColumns" />
+        FROM files
+        WHERE user_id = #{userId}
+          AND deleted_at IS NULL
+        ORDER BY updated_at DESC
+    </select>
+
+    <select id="selectFile"
+            resultType="File">
+        SELECT <include refid="fileColumns" />
+        FROM files
+        WHERE file_id = #{fileId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </select>
+
+    <update id="deleteFile">
+        UPDATE files
+        SET deleted_at = NOW(),
+            updated_at = NOW()
+        WHERE file_id = #{fileId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+</mapper>
