@@ -1,16 +1,38 @@
 <script setup>
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+
+const router = useRouter()
+const authStore = useAuthStore()
 
 const form = reactive({
   loginId: '',
+  email: '',
   password: '',
   name: '',
-  email: '',
+  phone: '',
+  preferredJob: '',
+  role: 'USER',
 })
 
-const handleSubmit = () => {
-  console.log('회원가입 폼:', form)
-  alert('아직 API 연결 전입니다.')
+const errorMessage = ref('')
+const isSubmitting = ref(false)
+
+const handleSubmit = async () => {
+  errorMessage.value = ''
+  isSubmitting.value = true
+
+  try {
+    await authStore.signup(form)
+    alert('회원가입이 완료되었습니다.')
+    router.replace('/login')
+  } catch (error) {
+    errorMessage.value =
+      error.response?.data?.message || '회원가입에 실패했습니다.'
+  } finally {
+    isSubmitting.value = false
+  }
 }
 </script>
 
@@ -21,25 +43,50 @@ const handleSubmit = () => {
     <form class="form" @submit.prevent="handleSubmit">
       <label>
         아이디
-        <input v-model="form.loginId" type="text" />
-      </label>
-
-      <label>
-        비밀번호
-        <input v-model="form.password" type="password" />
-      </label>
-
-      <label>
-        이름
-        <input v-model="form.name" type="text" />
+        <input v-model.trim="form.loginId" required />
       </label>
 
       <label>
         이메일
-        <input v-model="form.email" type="email" />
+        <input v-model.trim="form.email" type="email" required />
       </label>
 
-      <button type="submit">가입하기</button>
+      <label>
+        비밀번호
+        <input
+          v-model="form.password"
+          type="password"
+          autocomplete="new-password"
+          required
+        />
+      </label>
+
+      <label>
+        이름
+        <input v-model.trim="form.name" required />
+      </label>
+
+      <label>
+        전화번호
+        <input
+          v-model.trim="form.phone"
+          type="tel"
+          placeholder="010-1234-5678"
+        />
+      </label>
+
+      <label>
+        희망 직무
+        <input v-model.trim="form.preferredJob" placeholder="백엔드" />
+      </label>
+
+      <button type="submit" :disabled="isSubmitting">
+        {{ isSubmitting ? '가입 중...' : '회원가입' }}
+      </button>
+
+      <p v-if="errorMessage" class="error-message">
+        {{ errorMessage }}
+      </p>
     </form>
   </section>
 </template>
@@ -65,5 +112,19 @@ label {
 input,
 button {
   padding: 10px;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.error-message {
+  margin: 0;
+  color: #d32f2f;
 }
 </style>
