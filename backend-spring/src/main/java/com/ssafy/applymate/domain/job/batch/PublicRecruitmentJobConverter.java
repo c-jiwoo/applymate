@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import com.ssafy.applymate.domain.job.dto.external.PublicRecruitmentItem;
 import com.ssafy.applymate.domain.job.entity.Job;
+import com.ssafy.applymate.domain.job.entity.JobAiStatus;
 import com.ssafy.applymate.domain.job.entity.JobApprovalStatus;
 
 @Component
@@ -35,6 +36,7 @@ public class PublicRecruitmentJobConverter {
         job.setProcessText(item.getScrnprcdrMthdExpln());
 
         job.setApprovalStatus(JobApprovalStatus.PENDING);
+        job.setAiStatus(JobAiStatus.NOT_STARTED);
 
         return job;
     }

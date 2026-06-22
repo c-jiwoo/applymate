@@ -1,13 +1,21 @@
 package com.ssafy.applymate.domain.job.batch;
 
+import java.util.Objects;
+import java.util.ArrayList;
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.applymate.domain.job.dto.external.PublicRecruitmentItem;
 import com.ssafy.applymate.domain.job.dto.external.PublicRecruitmentListResponse;
 import com.ssafy.applymate.domain.job.entity.Job;
+import com.ssafy.applymate.domain.job.entity.JobSyncChange;
 import com.ssafy.applymate.domain.job.mapper.JobMapper;
+import com.ssafy.applymate.domain.job.mapper.JobSyncChangeMapper;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,6 +28,8 @@ public class JobSyncService {
 	private final JobOpenApiClient jobOpenApiClient;
 	private final PublicRecruitmentJobConverter converter;
 	private final JobMapper jobMapper;
+	private final JobSyncChangeMapper jobSyncChangeMapper;
+	private final ObjectMapper objectMapper;
 
 	@Value("${job.api.public-data-recruitment.max-page}")
 	private int maxPage;
@@ -74,8 +84,31 @@ public class JobSyncService {
 	        if (existingJob == null) {
 	            jobMapper.insertJob(job);
 	            insertCount++;
+	        } else if (existingJob.getDeletedAt() != null) {
+	            JobSyncChange latestChange = jobSyncChangeMapper.findLatestByJobId(existingJob.getJobId());
+	            Job comparisonTarget = latestChange == null ? existingJob : latestChange.toJob();
+	            List<String> changedFields = findChangedFields(comparisonTarget, job);
+
+	            if (changedFields.isEmpty()) {
+	                skipCount++;
+	            } else {
+	                JobSyncChange syncChange = JobSyncChange.from(
+	                        existingJob.getJobId(),
+	                        job,
+	                        writeChangedFields(changedFields));
+	                jobSyncChangeMapper.insert(syncChange);
+	                updateCount++;
+	            }
 	        } else {
+	            boolean analysisSourceChanged =
+	                    !Objects.equals(existingJob.getQualificationText(), job.getQualificationText())
+	                    || !Objects.equals(existingJob.getPreferenceText(), job.getPreferenceText())
+	                    || !Objects.equals(existingJob.getProcessText(), job.getProcessText());
 	            jobMapper.updateFromOpenApi(job);
+	            if (analysisSourceChanged) {
+	                jobMapper.invalidateAiResult(existingJob.getJobId());
+	                jobMapper.resetReviewState(existingJob.getJobId());
+	            }
 	            updateCount++;
 	        }
 	    }
@@ -116,6 +149,40 @@ public class JobSyncService {
 	            || item.getRecrutPblntSn() == null
 	            || item.getInstNm() == null || item.getInstNm().isBlank()
 	            || item.getRecrutPbancTtl() == null || item.getRecrutPbancTtl().isBlank();
+	}
+
+	private List<String> findChangedFields(Job previous, Job current) {
+	    List<String> changedFields = new ArrayList<>();
+	    addIfChanged(changedFields, "companyName", previous.getCompanyName(), current.getCompanyName());
+	    addIfChanged(changedFields, "title", previous.getTitle(), current.getTitle());
+	    addIfChanged(changedFields, "position", previous.getPosition(), current.getPosition());
+	    addIfChanged(changedFields, "employmentType", previous.getEmploymentType(), current.getEmploymentType());
+	    addIfChanged(changedFields, "careerLevel", previous.getCareerLevel(), current.getCareerLevel());
+	    addIfChanged(changedFields, "location", previous.getLocation(), current.getLocation());
+	    addIfChanged(changedFields, "startDate", previous.getStartDate(), current.getStartDate());
+	    addIfChanged(changedFields, "endDate", previous.getEndDate(), current.getEndDate());
+	    addIfChanged(changedFields, "originalUrl", previous.getOriginalUrl(), current.getOriginalUrl());
+	    addIfChanged(changedFields, "rawContent", previous.getRawContent(), current.getRawContent());
+	    addIfChanged(changedFields, "qualificationText",
+	            previous.getQualificationText(), current.getQualificationText());
+	    addIfChanged(changedFields, "preferenceText",
+	            previous.getPreferenceText(), current.getPreferenceText());
+	    addIfChanged(changedFields, "processText", previous.getProcessText(), current.getProcessText());
+	    return changedFields;
+	}
+
+	private void addIfChanged(List<String> changedFields, String field, Object previous, Object current) {
+	    if (!Objects.equals(previous, current)) {
+	        changedFields.add(field);
+	    }
+	}
+
+	private String writeChangedFields(List<String> changedFields) {
+	    try {
+	        return objectMapper.writeValueAsString(changedFields);
+	    } catch (JsonProcessingException e) {
+	        throw new IllegalStateException("공고 동기화 변경 필드 직렬화에 실패했습니다.", e);
+	    }
 	}
 	
 }

@@ -46,6 +46,8 @@ public enum ErrorCode {
     
     // Job
     JOB_NOT_FOUND(HttpStatus.NOT_FOUND, "JOB_001", "공고를 찾을 수 없습니다."),
+    JOB_NOT_ARCHIVED(HttpStatus.CONFLICT, "JOB_002", "보관된 공고만 복구할 수 있습니다."),
+    JOB_AI_RESULT_REQUIRED(HttpStatus.CONFLICT, "JOB_003", "AI 정리 결과가 있는 공고만 승인할 수 있습니다."),
      
     // Common
     INVALID_REQUEST(HttpStatus.BAD_REQUEST, "COMMON_001", "잘못된 요청입니다."),
