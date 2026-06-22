@@ -65,6 +65,11 @@ public enum ErrorCode {
     APPLICATION_FILE_ALREADY_EXISTS(HttpStatus.CONFLICT, "APPLICATION_FILE_001", "이미 연결된 제출 파일입니다."),
     APPLICATION_FILE_CONNECT_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "APPLICATION_FILE_002", "제출 파일 연결에 실패했습니다."),
     APPLICATION_FILE_NOT_FOUND(HttpStatus.NOT_FOUND, "APPLICATION_FILE_003", "지원 이력에 연결된 제출 파일을 찾을 수 없습니다."),
+    
+    // Schedule
+    SCHEDULE_NOT_FOUND( HttpStatus.NOT_FOUND, "SCHEDULE_001", "일정을 찾을 수 없습니다."),
+    SCHEDULE_TYPE_NOT_FOUND(HttpStatus.NOT_FOUND, "SCHEDULE_002", "일정 유형을 찾을 수 없습니다."),
+    INVALID_SCHEDULE_TIME(HttpStatus.BAD_REQUEST, "SCHEDULE_003", "일정 시간이 올바르지 않습니다."),
      
     // Common
     INVALID_REQUEST(HttpStatus.BAD_REQUEST, "COMMON_001", "잘못된 요청입니다."),
