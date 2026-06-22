@@ -3,6 +3,7 @@ package com.ssafy.applymate.domain.experience.controller;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -12,7 +13,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.ssafy.applymate.domain.experience.dto.request.ExperienceRequest;
 import com.ssafy.applymate.domain.experience.dto.request.TagRequest;
@@ -21,6 +24,7 @@ import com.ssafy.applymate.domain.experience.dto.response.ExperienceResponse;
 import com.ssafy.applymate.domain.experience.dto.response.TagCreateResponse;
 import com.ssafy.applymate.domain.experience.dto.response.TagResponse;
 import com.ssafy.applymate.domain.experience.service.ExperienceService;
+import com.ssafy.applymate.domain.file.dto.response.FileResponse;
 import com.ssafy.applymate.global.security.CustomUserDetails;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -81,6 +85,39 @@ public class ExperienceController {
 			@PathVariable Long experienceId) {
 		Long userId = userDetails.getUserId();
 		experienceService.deleteExperience(userId, experienceId);
+		return ResponseEntity.noContent().build();
+	}
+
+	@Operation(summary = "경험 증빙자료 업로드 및 연결")
+	@PostMapping(value = "/{experienceId}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	public ResponseEntity<FileResponse> uploadAndLinkExperienceFile(
+			@AuthenticationPrincipal CustomUserDetails userDetails,
+			@PathVariable Long experienceId,
+			@RequestParam("file") MultipartFile file) {
+		Long userId = userDetails.getUserId();
+		FileResponse response = experienceService.uploadAndLinkExperienceFile(userId, experienceId, file);
+		return ResponseEntity.status(HttpStatus.CREATED).body(response);
+	}
+
+	@Operation(summary = "경험 증빙자료 연결")
+	@PostMapping("/{experienceId}/files/{fileId}")
+	public ResponseEntity<Void> linkExperienceFile(
+			@AuthenticationPrincipal CustomUserDetails userDetails,
+			@PathVariable Long experienceId,
+			@PathVariable Long fileId) {
+		Long userId = userDetails.getUserId();
+		experienceService.linkExperienceFile(userId, experienceId, fileId);
+		return ResponseEntity.status(HttpStatus.CREATED).build();
+	}
+
+	@Operation(summary = "경험 증빙자료 연결 해제")
+	@DeleteMapping("/{experienceId}/files/{fileId}")
+	public ResponseEntity<Void> unlinkExperienceFile(
+			@AuthenticationPrincipal CustomUserDetails userDetails,
+			@PathVariable Long experienceId,
+			@PathVariable Long fileId) {
+		Long userId = userDetails.getUserId();
+		experienceService.unlinkExperienceFile(userId, experienceId, fileId);
 		return ResponseEntity.noContent().build();
 	}
 

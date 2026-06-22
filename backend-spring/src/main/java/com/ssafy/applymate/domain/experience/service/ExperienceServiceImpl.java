@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.ssafy.applymate.domain.experience.dto.request.ExperienceRequest;
 import com.ssafy.applymate.domain.experience.dto.request.TagRequest;
@@ -14,6 +15,9 @@ import com.ssafy.applymate.domain.experience.dto.response.TagResponse;
 import com.ssafy.applymate.domain.experience.entity.Experience;
 import com.ssafy.applymate.domain.experience.entity.Tag;
 import com.ssafy.applymate.domain.experience.mapper.ExperienceMapper;
+import com.ssafy.applymate.domain.file.dto.response.FileResponse;
+import com.ssafy.applymate.domain.file.entity.FileType;
+import com.ssafy.applymate.domain.file.service.FileService;
 import com.ssafy.applymate.global.exception.ApplyMateException;
 import com.ssafy.applymate.global.exception.ErrorCode;
 
@@ -24,6 +28,7 @@ import lombok.RequiredArgsConstructor;
 public class ExperienceServiceImpl implements ExperienceService {
 	
 	private final ExperienceMapper experienceMapper;
+	private final FileService fileService;
 
 	@Override
 	@Transactional(readOnly = true)
@@ -35,7 +40,7 @@ public class ExperienceServiceImpl implements ExperienceService {
 	                        userId,
 	                        experience.getExperienceId()
 	                );
-	                return ExperienceResponse.from(experience, tags);
+	                return ExperienceResponse.from(experience, tags, getExperienceFiles(userId, experience.getExperienceId()));
 	            })
 	            .toList();
 	}
@@ -51,7 +56,7 @@ public class ExperienceServiceImpl implements ExperienceService {
 		
 		List<Tag> tags = experienceMapper.findTagsByExperienceId(userId, experienceId);
 		
-		return ExperienceResponse.from(experience, tags);
+		return ExperienceResponse.from(experience, tags, getExperienceFiles(userId, experienceId));
 	}
 
 	@Override
@@ -106,6 +111,39 @@ public class ExperienceServiceImpl implements ExperienceService {
 		int result = experienceMapper.deleteExperience(userId, experienceId);
 		if (result == 0) {
 	        throw new ApplyMateException(ErrorCode.EXPERIENCE_NOT_FOUND);
+		}
+	}
+
+	@Override
+	@Transactional
+	public FileResponse uploadAndLinkExperienceFile(Long userId, Long experienceId, MultipartFile file) {
+		validateExperience(userId, experienceId);
+		FileResponse response = fileService.uploadFile(userId, file, FileType.EXPERIENCE_PROOF);
+		linkExperienceFile(userId, experienceId, response.getFileId());
+		return response;
+	}
+
+	@Override
+	@Transactional
+	public void linkExperienceFile(Long userId, Long experienceId, Long fileId) {
+		validateExperience(userId, experienceId);
+		fileService.validateFileType(userId, fileId, FileType.EXPERIENCE_PROOF);
+
+		int result = experienceMapper.linkExperienceFile(userId, experienceId, fileId, FileType.EXPERIENCE_PROOF);
+		if (result == 0) {
+			throw new ApplyMateException(ErrorCode.FILE_LINK_FAILED);
+		}
+	}
+
+	@Override
+	@Transactional
+	public void unlinkExperienceFile(Long userId, Long experienceId, Long fileId) {
+		validateExperience(userId, experienceId);
+		fileService.getFile(userId, fileId);
+
+		int result = experienceMapper.unlinkExperienceFile(userId, experienceId, fileId);
+		if (result == 0) {
+			throw new ApplyMateException(ErrorCode.FILE_UNLINK_FAILED);
 		}
 	}
 
@@ -191,6 +229,19 @@ public class ExperienceServiceImpl implements ExperienceService {
 	    if (result == 0) {
 	        throw new ApplyMateException(ErrorCode.TAG_NOT_FOUND);
 	    }
+	}
+
+	private void validateExperience(Long userId, Long experienceId) {
+		if (experienceMapper.findById(userId, experienceId) == null) {
+			throw new ApplyMateException(ErrorCode.EXPERIENCE_NOT_FOUND);
+		}
+	}
+
+	private List<FileResponse> getExperienceFiles(Long userId, Long experienceId) {
+		return experienceMapper.findFilesByExperienceId(userId, experienceId)
+				.stream()
+				.map(FileResponse::from)
+				.toList();
 	}
 
 }
