@@ -361,6 +361,20 @@ CREATE TABLE cover_letter_questions (
         FOREIGN KEY (cover_letter_id) REFERENCES cover_letters(cover_letter_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE cover_letter_ai_results (
+    ai_result_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    question_id BIGINT NOT NULL,
+    result_type VARCHAR(50) NOT NULL,
+    result_status VARCHAR(20) NOT NULL,
+    result_json LONGTEXT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_cover_letter_ai_results_question_id (question_id),
+    INDEX idx_cover_letter_ai_results_type (result_type),
+    CONSTRAINT fk_cover_letter_ai_results_question
+        FOREIGN KEY (question_id) REFERENCES cover_letter_questions(question_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- =========================================================
 -- 5. 파일
 -- =========================================================

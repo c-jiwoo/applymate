@@ -28,9 +28,6 @@ public class CoverLetterQuestionCreateRequest {
     @Schema(description = "공백 포함 여부", example = "true")
     private Boolean isSpaceIncluded;
 
-    @Schema(description = "문항 유형", example = "MOTIVATION")
-    private CoverLetterQuestionType questionType;
-
     public CoverLetterQuestion toEntity(Long coverLetterId) {
         CoverLetterQuestion question = new CoverLetterQuestion();
 
@@ -41,7 +38,6 @@ public class CoverLetterQuestionCreateRequest {
         question.setMaxLength(maxLength);
         question.setLengthUnit(lengthUnit);
         question.setIsSpaceIncluded(isSpaceIncluded);
-        question.setQuestionType(questionType);
 
         return question;
     }
