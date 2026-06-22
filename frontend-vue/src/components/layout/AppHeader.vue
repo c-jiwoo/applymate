@@ -18,6 +18,7 @@ const handleLogout = async () => {
     <nav class="nav">
       <RouterLink to="/jobs">채용공고</RouterLink>
       <RouterLink to="/experiences">경험관리</RouterLink>
+      <RouterLink to="/resumes">이력관리</RouterLink>
       <RouterLink to="/mypage">마이페이지</RouterLink>
     </nav>
 
@@ -40,11 +41,13 @@ const handleLogout = async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 24px;
   padding: 20px 40px;
   border-bottom: 1px solid #e5e5e5;
 }
 
 .logo {
+  flex: 0 0 auto;
   font-size: 24px;
   font-weight: 700;
   text-decoration: none;
@@ -53,6 +56,7 @@ const handleLogout = async () => {
 
 .nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 20px;
 }
 
@@ -62,13 +66,26 @@ const handleLogout = async () => {
   color: #333;
 }
 
+.nav a.router-link-active {
+  color: #2563eb;
+  font-weight: 800;
+}
+
 .auth-area {
   display: flex;
   align-items: center;
+  flex: 0 0 auto;
   gap: 12px;
 }
 
 button {
   cursor: pointer;
+}
+
+@media (max-width: 860px) {
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }
 </style>
