@@ -33,6 +33,7 @@ import com.ssafy.applymate.global.security.CustomUserDetails;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @Tag(name = "Resume", description = "이력 API")
@@ -68,7 +69,7 @@ public class ResumeController {
     @PostMapping("/educations")
     public ResponseEntity<Void> addEducation(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody ResumeEducationRequest education
+            @Valid @RequestBody ResumeEducationRequest education
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.addEducation(userId, education);
@@ -83,7 +84,7 @@ public class ResumeController {
     public ResponseEntity<Void> updateEducation(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long educationId,
-            @RequestBody ResumeEducationRequest education
+            @Valid @RequestBody ResumeEducationRequest education
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.updateEducation(userId, educationId, education);
@@ -148,7 +149,7 @@ public class ResumeController {
     @PostMapping("/trainings")
     public ResponseEntity<Void> addTraining(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody ResumeTrainingRequest training
+            @Valid @RequestBody ResumeTrainingRequest training
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.addTraining(userId, training);
@@ -163,7 +164,7 @@ public class ResumeController {
     public ResponseEntity<Void> updateTraining(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long trainingId,
-            @RequestBody ResumeTrainingRequest training
+            @Valid @RequestBody ResumeTrainingRequest training
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.updateTraining(userId, trainingId, training);
@@ -195,7 +196,7 @@ public class ResumeController {
     @PostMapping("/careers")
     public ResponseEntity<Void> addCareer(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody ResumeCareerRequest career
+            @Valid @RequestBody ResumeCareerRequest career
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.addCareer(userId, career);
@@ -210,7 +211,7 @@ public class ResumeController {
     public ResponseEntity<Void> updateCareer(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long careerId,
-            @RequestBody ResumeCareerRequest career
+            @Valid @RequestBody ResumeCareerRequest career
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.updateCareer(userId, careerId, career);
@@ -275,7 +276,7 @@ public class ResumeController {
     @PostMapping("/activities")
     public ResponseEntity<Void> addActivity(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody ResumeActivityRequest activity
+            @Valid @RequestBody ResumeActivityRequest activity
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.addActivity(userId, activity);
@@ -290,7 +291,7 @@ public class ResumeController {
     public ResponseEntity<Void> updateActivity(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long activityId,
-            @RequestBody ResumeActivityRequest activity
+            @Valid @RequestBody ResumeActivityRequest activity
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.updateActivity(userId, activityId, activity);
@@ -322,7 +323,7 @@ public class ResumeController {
     @PostMapping("/awards")
     public ResponseEntity<Void> addAward(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody ResumeAwardRequest award
+            @Valid @RequestBody ResumeAwardRequest award
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.addAward(userId, award);
@@ -337,7 +338,7 @@ public class ResumeController {
     public ResponseEntity<Void> updateAward(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long awardId,
-            @RequestBody ResumeAwardRequest award
+            @Valid @RequestBody ResumeAwardRequest award
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.updateAward(userId, awardId, award);
@@ -369,7 +370,7 @@ public class ResumeController {
     @PostMapping("/certifications")
     public ResponseEntity<Void> addCertification(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody ResumeCertificationRequest certification
+            @Valid @RequestBody ResumeCertificationRequest certification
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.addCertification(userId, certification);
@@ -384,7 +385,7 @@ public class ResumeController {
     public ResponseEntity<Void> updateCertification(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long certificationId,
-            @RequestBody ResumeCertificationRequest certification
+            @Valid @RequestBody ResumeCertificationRequest certification
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.updateCertification(userId, certificationId, certification);
@@ -449,7 +450,7 @@ public class ResumeController {
     @PostMapping("/language-scores")
     public ResponseEntity<Void> addLanguageScore(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody ResumeLanguageScoreRequest languageScore
+            @Valid @RequestBody ResumeLanguageScoreRequest languageScore
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.addLanguageScore(userId, languageScore);
@@ -464,7 +465,7 @@ public class ResumeController {
     public ResponseEntity<Void> updateLanguageScore(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long languageScoreId,
-            @RequestBody ResumeLanguageScoreRequest languageScore
+            @Valid @RequestBody ResumeLanguageScoreRequest languageScore
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.updateLanguageScore(userId, languageScoreId, languageScore);
@@ -496,7 +497,7 @@ public class ResumeController {
     @PostMapping("/skills")
     public ResponseEntity<Void> addUserSkill(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody ResumeUserSkillRequest userSkill
+            @Valid @RequestBody ResumeUserSkillRequest userSkill
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.addUserSkill(userId, userSkill);
@@ -511,7 +512,7 @@ public class ResumeController {
     public ResponseEntity<Void> updateUserSkill(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long skillId,
-            @RequestBody ResumeUserSkillRequest userSkill
+            @Valid @RequestBody ResumeUserSkillRequest userSkill
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.updateUserSkill(userId, skillId, userSkill);

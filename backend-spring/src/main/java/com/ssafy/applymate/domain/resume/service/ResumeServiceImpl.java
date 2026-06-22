@@ -1,5 +1,7 @@
 package com.ssafy.applymate.domain.resume.service;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -118,11 +120,13 @@ public class ResumeServiceImpl implements ResumeService {
 
     @Override
     public int addEducation(Long userId, ResumeEducationRequest education) {
+        validateEducationRequest(education);
         return resumeMapper.addEducation(userId, education);
     }
 
     @Override
     public int updateEducation(Long userId, Long educationId, ResumeEducationRequest education) {
+        validateEducationRequest(education);
         return resumeMapper.updateEducation(userId, educationId, education);
     }
 
@@ -160,11 +164,13 @@ public class ResumeServiceImpl implements ResumeService {
 
     @Override
     public int addTraining(Long userId, ResumeTrainingRequest training) {
+        validateDateRange(training.getStartDate(), training.getEndDate(), "교육 시작일은 종료일보다 늦을 수 없습니다.");
         return resumeMapper.addTraining(userId, training);
     }
 
     @Override
     public int updateTraining(Long userId, Long trainingId, ResumeTrainingRequest training) {
+        validateDateRange(training.getStartDate(), training.getEndDate(), "교육 시작일은 종료일보다 늦을 수 없습니다.");
         return resumeMapper.updateTraining(userId, trainingId, training);
     }
 
@@ -175,11 +181,13 @@ public class ResumeServiceImpl implements ResumeService {
 
     @Override
     public int addCareer(Long userId, ResumeCareerRequest career) {
+        validateDateRange(career.getStartDate(), career.getEndDate(), "경력 시작일은 종료일보다 늦을 수 없습니다.");
         return resumeMapper.addCareer(userId, career);
     }
 
     @Override
     public int updateCareer(Long userId, Long careerId, ResumeCareerRequest career) {
+        validateDateRange(career.getStartDate(), career.getEndDate(), "경력 시작일은 종료일보다 늦을 수 없습니다.");
         return resumeMapper.updateCareer(userId, careerId, career);
     }
 
@@ -217,11 +225,13 @@ public class ResumeServiceImpl implements ResumeService {
 
     @Override
     public int addActivity(Long userId, ResumeActivityRequest activity) {
+        validateDateRange(activity.getStartDate(), activity.getEndDate(), "활동 시작일은 종료일보다 늦을 수 없습니다.");
         return resumeMapper.addActivity(userId, activity);
     }
 
     @Override
     public int updateActivity(Long userId, Long activityId, ResumeActivityRequest activity) {
+        validateDateRange(activity.getStartDate(), activity.getEndDate(), "활동 시작일은 종료일보다 늦을 수 없습니다.");
         return resumeMapper.updateActivity(userId, activityId, activity);
     }
 
@@ -247,11 +257,13 @@ public class ResumeServiceImpl implements ResumeService {
 
     @Override
     public int addCertification(Long userId, ResumeCertificationRequest certification) {
+        validateDateRange(certification.getAcquiredDate(), certification.getExpirationDate(), "자격증 취득일은 만료일보다 늦을 수 없습니다.");
         return resumeMapper.addCertification(userId, certification);
     }
 
     @Override
     public int updateCertification(Long userId, Long certificationId, ResumeCertificationRequest certification) {
+        validateDateRange(certification.getAcquiredDate(), certification.getExpirationDate(), "자격증 취득일은 만료일보다 늦을 수 없습니다.");
         return resumeMapper.updateCertification(userId, certificationId, certification);
     }
 
@@ -289,11 +301,13 @@ public class ResumeServiceImpl implements ResumeService {
 
     @Override
     public int addLanguageScore(Long userId, ResumeLanguageScoreRequest languageScore) {
+        validateDateRange(languageScore.getAcquiredDate(), languageScore.getExpirationDate(), "어학 점수 취득일은 만료일보다 늦을 수 없습니다.");
         return resumeMapper.addLanguageScore(userId, languageScore);
     }
 
     @Override
     public int updateLanguageScore(Long userId, Long languageScoreId, ResumeLanguageScoreRequest languageScore) {
+        validateDateRange(languageScore.getAcquiredDate(), languageScore.getExpirationDate(), "어학 점수 취득일은 만료일보다 늦을 수 없습니다.");
         return resumeMapper.updateLanguageScore(userId, languageScoreId, languageScore);
     }
 
@@ -304,6 +318,9 @@ public class ResumeServiceImpl implements ResumeService {
 
     @Override
     public int addUserSkill(Long userId, ResumeUserSkillRequest userSkill) {
+        if (userSkill.getSkillId() == null) {
+            throw new IllegalArgumentException("기술 ID는 필수입니다.");
+        }
         return resumeMapper.addUserSkill(userId, userSkill);
     }
 
@@ -344,6 +361,23 @@ public class ResumeServiceImpl implements ResumeService {
     private void validateCertification(Long userId, Long certificationId) {
         if (resumeMapper.existsCertification(userId, certificationId) == 0) {
             throw new ApplyMateException(ErrorCode.RESUME_ITEM_NOT_FOUND);
+        }
+    }
+
+    private void validateEducationRequest(ResumeEducationRequest education) {
+        validateDateRange(education.getAdmissionDate(), education.getGraduationDate(), "입학일은 졸업일보다 늦을 수 없습니다.");
+        validateGpa(education.getGpa(), education.getMaxGpa());
+    }
+
+    private void validateDateRange(LocalDate startDate, LocalDate endDate, String message) {
+        if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
+            throw new IllegalArgumentException(message);
+        }
+    }
+
+    private void validateGpa(BigDecimal gpa, BigDecimal maxGpa) {
+        if (gpa != null && maxGpa != null && gpa.compareTo(maxGpa) > 0) {
+            throw new IllegalArgumentException("학점은 만점 학점보다 클 수 없습니다.");
         }
     }
 
