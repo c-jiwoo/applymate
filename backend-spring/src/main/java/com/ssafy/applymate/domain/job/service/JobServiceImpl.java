@@ -7,11 +7,11 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ssafy.applymate.domain.job.dto.request.JobSearchRequest;
 import com.ssafy.applymate.domain.job.dto.response.JobDetailResponse;
 import com.ssafy.applymate.domain.job.dto.response.JobListResponse;
 import com.ssafy.applymate.domain.job.entity.Job;
 import com.ssafy.applymate.domain.job.entity.JobAiResult;
-import com.ssafy.applymate.domain.job.entity.RecruitmentStatus;
 import com.ssafy.applymate.domain.job.mapper.JobMapper;
 import com.ssafy.applymate.global.exception.ApplyMateException;
 import com.ssafy.applymate.global.exception.ErrorCode;
@@ -26,9 +26,12 @@ public class JobServiceImpl implements JobService {
 	private final JobMapper jobMapper;
 
 	@Override
-	public List<JobListResponse> getJobList(RecruitmentStatus recruitmentStatus) {
-		List<Job> jobs = jobMapper.findApprovedJobs(
-				recruitmentStatus==null ? null : recruitmentStatus.name());
+	public List<JobListResponse> getJobList(JobSearchRequest request) {
+		if (request == null) {
+			request = new JobSearchRequest();
+		}
+
+		List<Job> jobs = jobMapper.findApprovedJobs(request);
 			
 		if (jobs.isEmpty()) {
 			return List.of();

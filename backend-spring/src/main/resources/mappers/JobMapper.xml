@@ -36,17 +36,43 @@
         FROM jobs
         WHERE deleted_at IS NULL
           AND approval_status = 'APPROVED'
-          <if test="recruitmentStatus == 'OPEN'">
+          <if test="recruitmentStatus != null and recruitmentStatus.name() == 'OPEN'">
             AND end_date &gt;= NOW()
           </if>
 	
-	      <if test="recruitmentStatus == 'CLOSED'">
+	      <if test="recruitmentStatus != null and recruitmentStatus.name() == 'CLOSED'">
 	        AND end_date &lt; NOW()
 	      </if>
 	
-	      <if test="recruitmentStatus == 'UNKNOWN'">
+	      <if test="recruitmentStatus != null and recruitmentStatus.name() == 'UNKNOWN'">
 	        AND end_date is NULL
-	      </if>		
+	      </if>
+          <if test="keyword != null and keyword != ''">
+            AND (company_name LIKE CONCAT('%', #{keyword}, '%')
+                OR title LIKE CONCAT('%', #{keyword}, '%')
+                OR position LIKE CONCAT('%', #{keyword}, '%')
+                OR location LIKE CONCAT('%', #{keyword}, '%')
+                OR qualification_text LIKE CONCAT('%', #{keyword}, '%')
+                OR preference_text LIKE CONCAT('%', #{keyword}, '%'))
+          </if>
+          <if test="position != null and position != ''">
+            AND position LIKE CONCAT('%', #{position}, '%')
+          </if>
+          <if test="location != null and location != ''">
+            AND location LIKE CONCAT('%', #{location}, '%')
+          </if>
+          <if test="careerLevel != null and careerLevel != ''">
+            AND career_level LIKE CONCAT('%', #{careerLevel}, '%')
+          </if>
+          <if test="employmentType != null and employmentType != ''">
+            AND employment_type LIKE CONCAT('%', #{employmentType}, '%')
+          </if>
+          <if test="qualification != null and qualification != ''">
+            AND qualification_text LIKE CONCAT('%', #{qualification}, '%')
+          </if>
+          <if test="preference != null and preference != ''">
+            AND preference_text LIKE CONCAT('%', #{preference}, '%')
+          </if>
         ORDER BY end_date IS NULL, end_date ASC, job_id DESC
     </select>
 
