@@ -18,6 +18,8 @@ public enum ErrorCode {
     
     // User
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "USER_001", "존재하지 않는 사용자입니다."),
+    INVALID_CURRENT_PASSWORD(HttpStatus.BAD_REQUEST, "USER_002", "현재 비밀번호가 일치하지 않습니다."),
+    SAME_AS_CURRENT_PASSWORD(HttpStatus.BAD_REQUEST, "USER_003", "새 비밀번호는 현재 비밀번호와 다르게 설정해야 합니다."),
 
     // CoverLetter
     COVER_LETTER_NOT_FOUND(HttpStatus.NOT_FOUND, "COVER_LETTER_001", "자기소개서를 찾을 수 없습니다."),

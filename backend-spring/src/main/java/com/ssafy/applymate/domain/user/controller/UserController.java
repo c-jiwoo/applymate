@@ -124,12 +124,12 @@ public class UserController {
 			@RequestBody UserPasswordUpdateRequest passwordDto) {
 		
 		// failCode : 400
-		if (passwordDto == null || passwordDto.getPassword() == null || passwordDto.getPassword().isBlank()) {
+		if (passwordDto == null || passwordDto.getNewPassword() == null || passwordDto.getNewPassword().isBlank()) {
 			return ResponseEntity.badRequest().build();
 		}
 		
 		Long userId = userDetails.getUserId();
-		int cnt = userService.updatePassword(userId, passwordDto.getPassword());
+		int cnt = userService.updatePassword(userId, passwordDto.getCurrentPassword(), passwordDto.getNewPassword());
 		
 		// failCode : 404
 		if (cnt == 0) return ResponseEntity.notFound().build();
