@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ssafy.applymate.domain.schedule.mapper.ScheduleMapper">
+
+    <sql id="scheduleColumns">
+        s.schedule_id,
+        s.user_id,
+        s.application_id,
+        s.schedule_type_id,
+        s.title,
+        s.start_at,
+        s.end_at,
+        s.location,
+        s.memo,
+        s.reminder_at,
+        s.created_at,
+        s.updated_at,
+        s.deleted_at,
+        st.code AS schedule_type_code,
+        st.name AS schedule_type_name
+    </sql>
+
+    <select id="selectScheduleList" parameterType="long" resultType="Schedule">
+        SELECT <include refid="scheduleColumns"/>
+        FROM schedules s
+        JOIN schedule_types st
+            ON s.schedule_type_id = st.schedule_type_id
+        WHERE s.user_id = #{userId}
+          AND s.deleted_at IS NULL
+        ORDER BY s.start_at ASC, s.schedule_id ASC
+    </select>
+
+    <select id="selectSchedule" resultType="Schedule">
+        SELECT <include refid="scheduleColumns"/>
+        FROM schedules s
+        JOIN schedule_types st
+            ON s.schedule_type_id = st.schedule_type_id
+        WHERE s.user_id = #{userId}
+          AND s.schedule_id = #{scheduleId}
+          AND s.deleted_at IS NULL
+    </select>
+
+    <select id="selectScheduleTypeByCode" resultType="ScheduleType">
+        SELECT
+            schedule_type_id,
+            code,
+            name
+        FROM schedule_types
+        WHERE code = #{code}
+    </select>
+
+    <insert id="insertSchedule"
+            parameterType="Schedule"
+            useGeneratedKeys="true"
+            keyProperty="scheduleId">
+        INSERT INTO schedules (
+            user_id,
+            application_id,
+            schedule_type_id,
+            title,
+            start_at,
+            end_at,
+            location,
+            memo,
+            reminder_at
+        )
+        VALUES (
+            #{userId},
+            #{applicationId},
+            #{scheduleTypeId},
+            #{title},
+            #{startAt},
+            #{endAt},
+            #{location},
+            #{memo},
+            #{reminderAt}
+        )
+    </insert>
+
+    <update id="updateSchedule" parameterType="Schedule">
+        UPDATE schedules
+        <set>
+            <if test="applicationId != null">
+                application_id = #{applicationId},
+            </if>
+            <if test="scheduleTypeId != null">
+                schedule_type_id = #{scheduleTypeId},
+            </if>
+            <if test="title != null">
+                title = #{title},
+            </if>
+            <if test="startAt != null">
+                start_at = #{startAt},
+            </if>
+            <if test="endAt != null">
+                end_at = #{endAt},
+            </if>
+            <if test="location != null">
+                location = #{location},
+            </if>
+            <if test="memo != null">
+                memo = #{memo},
+            </if>
+            <if test="reminderAt != null">
+                reminder_at = #{reminderAt},
+            </if>
+            updated_at = NOW()
+        </set>
+        WHERE schedule_id = #{scheduleId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="deleteSchedule">
+        UPDATE schedules
+        SET deleted_at = NOW(),
+            updated_at = NOW()
+        WHERE schedule_id = #{scheduleId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <select id="existsApplicationByUserId" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM applications
+            WHERE application_id = #{applicationId}
+              AND user_id = #{userId}
+              AND deleted_at IS NULL
+        )
+    </select>
+
+</mapper>
