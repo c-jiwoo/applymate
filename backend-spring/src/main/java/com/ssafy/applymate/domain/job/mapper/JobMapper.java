@@ -5,6 +5,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.ssafy.applymate.domain.job.dto.request.JobSearchRequest;
 import com.ssafy.applymate.domain.job.entity.Job;
 import com.ssafy.applymate.domain.job.entity.JobAiResult;
 import com.ssafy.applymate.domain.job.entity.JobAiStatus;
@@ -13,7 +14,7 @@ import com.ssafy.applymate.domain.job.entity.JobApprovalStatus;
 @Mapper
 public interface JobMapper {
 
-    List<Job> findApprovedJobs(@Param("recruitmentStatus") String recruitmentStatus);
+    List<Job> findApprovedJobs(JobSearchRequest request);
     Job findApprovedJobById(Long jobId);
     
     JobAiResult findAiResultByJobId(Long jobId);
