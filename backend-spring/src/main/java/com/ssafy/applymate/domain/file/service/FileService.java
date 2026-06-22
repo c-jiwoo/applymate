@@ -6,13 +6,16 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.ssafy.applymate.domain.file.dto.response.FileResourceResponse;
 import com.ssafy.applymate.domain.file.dto.response.FileResponse;
+import com.ssafy.applymate.domain.file.entity.File;
 import com.ssafy.applymate.domain.file.entity.FileType;
 
 public interface FileService {
 
     FileResponse uploadFile(Long userId, MultipartFile file, FileType fileType);
     List<FileResponse> getFileList(Long userId);
-    FileResourceResponse getFileResource(Long userId, Long fileId);  // 파일 상세 조회/다운로드
+    FileResourceResponse getFileResource(Long userId, Long fileId);
     void deleteFile(Long userId, Long fileId);
-    
+    File getFile(Long userId, Long fileId);
+    void validateFileType(Long userId, Long fileId, FileType fileType);
+
 }

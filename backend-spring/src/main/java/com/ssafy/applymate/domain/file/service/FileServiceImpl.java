@@ -97,6 +97,22 @@ public class FileServiceImpl implements FileService {
         fileStorageService.delete(file.getStoragePath());
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public File getFile(Long userId, Long fileId) {
+        return findFile(userId, fileId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public void validateFileType(Long userId, Long fileId, FileType fileType) {
+        File file = findFile(userId, fileId);
+
+        if (file.getFileType() != fileType) {
+            throw new ApplyMateException(ErrorCode.INVALID_FILE_TYPE);
+        }
+    }
+
     private File findFile(Long userId, Long fileId) {
     	
         File file = fileMapper.selectFile(userId, fileId);

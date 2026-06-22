@@ -4,7 +4,11 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import com.ssafy.applymate.domain.file.dto.response.FileResponse;
+import com.ssafy.applymate.domain.file.entity.FileType;
+import com.ssafy.applymate.domain.file.service.FileService;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeActivityRequest;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeAwardRequest;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeCareerRequest;
@@ -24,6 +28,8 @@ import com.ssafy.applymate.domain.resume.dto.response.ResumeTrainingResponse;
 import com.ssafy.applymate.domain.resume.dto.response.ResumeUserSkillResponse;
 import com.ssafy.applymate.domain.resume.entity.ResumeSkill;
 import com.ssafy.applymate.domain.resume.mapper.ResumeMapper;
+import com.ssafy.applymate.global.exception.ApplyMateException;
+import com.ssafy.applymate.global.exception.ErrorCode;
 
 import lombok.RequiredArgsConstructor;
 
@@ -32,6 +38,7 @@ import lombok.RequiredArgsConstructor;
 public class ResumeServiceImpl implements ResumeService {
 
     private final ResumeMapper resumeMapper;
+    private final FileService fileService;
 
     @Override
     @Transactional(readOnly = true)
@@ -41,7 +48,11 @@ public class ResumeServiceImpl implements ResumeService {
         resumeResponse.setEducations(
             resumeMapper.findEducationsByUserId(userId)
                 .stream()
-                .map(ResumeEducationResponse::from)
+                .map(education -> {
+                    ResumeEducationResponse response = ResumeEducationResponse.from(education);
+                    response.setFiles(toFileResponses(resumeMapper.findEducationFiles(userId, education.getEducationId())));
+                    return response;
+                })
                 .toList()
         );
 
@@ -55,7 +66,11 @@ public class ResumeServiceImpl implements ResumeService {
         resumeResponse.setCareers(
             resumeMapper.findCareersByUserId(userId)
                 .stream()
-                .map(ResumeCareerResponse::from)
+                .map(career -> {
+                    ResumeCareerResponse response = ResumeCareerResponse.from(career);
+                    response.setFiles(toFileResponses(resumeMapper.findCareerFiles(userId, career.getCareerId())));
+                    return response;
+                })
                 .toList()
         );
 
@@ -76,7 +91,11 @@ public class ResumeServiceImpl implements ResumeService {
         resumeResponse.setCertifications(
             resumeMapper.findCertificationsByUserId(userId)
                 .stream()
-                .map(ResumeCertificationResponse::from)
+                .map(certification -> {
+                    ResumeCertificationResponse response = ResumeCertificationResponse.from(certification);
+                    response.setFiles(toFileResponses(resumeMapper.findCertificationFiles(userId, certification.getCertificationId())));
+                    return response;
+                })
                 .toList()
         );
 
@@ -113,6 +132,33 @@ public class ResumeServiceImpl implements ResumeService {
     }
 
     @Override
+    @Transactional
+    public FileResponse uploadAndLinkEducationFile(Long userId, Long educationId, MultipartFile file) {
+        validateEducation(userId, educationId);
+        FileResponse response = fileService.uploadFile(userId, file, FileType.EDUCATION_PROOF);
+        linkEducationFile(userId, educationId, response.getFileId());
+        return response;
+    }
+
+    @Override
+    @Transactional
+    public void linkEducationFile(Long userId, Long educationId, Long fileId) {
+        validateEducation(userId, educationId);
+        fileService.validateFileType(userId, fileId, FileType.EDUCATION_PROOF);
+        int result = resumeMapper.linkEducationFile(userId, educationId, fileId, FileType.EDUCATION_PROOF);
+        validateLinkResult(result);
+    }
+
+    @Override
+    @Transactional
+    public void unlinkEducationFile(Long userId, Long educationId, Long fileId) {
+        validateEducation(userId, educationId);
+        fileService.getFile(userId, fileId);
+        int result = resumeMapper.unlinkEducationFile(userId, educationId, fileId);
+        validateUnlinkResult(result);
+    }
+
+    @Override
     public int addTraining(Long userId, ResumeTrainingRequest training) {
         return resumeMapper.addTraining(userId, training);
     }
@@ -140,6 +186,33 @@ public class ResumeServiceImpl implements ResumeService {
     @Override
     public int deleteCareer(Long userId, Long careerId) {
         return resumeMapper.deleteCareer(userId, careerId);
+    }
+
+    @Override
+    @Transactional
+    public FileResponse uploadAndLinkCareerFile(Long userId, Long careerId, MultipartFile file) {
+        validateCareer(userId, careerId);
+        FileResponse response = fileService.uploadFile(userId, file, FileType.CAREER_PROOF);
+        linkCareerFile(userId, careerId, response.getFileId());
+        return response;
+    }
+
+    @Override
+    @Transactional
+    public void linkCareerFile(Long userId, Long careerId, Long fileId) {
+        validateCareer(userId, careerId);
+        fileService.validateFileType(userId, fileId, FileType.CAREER_PROOF);
+        int result = resumeMapper.linkCareerFile(userId, careerId, fileId, FileType.CAREER_PROOF);
+        validateLinkResult(result);
+    }
+
+    @Override
+    @Transactional
+    public void unlinkCareerFile(Long userId, Long careerId, Long fileId) {
+        validateCareer(userId, careerId);
+        fileService.getFile(userId, fileId);
+        int result = resumeMapper.unlinkCareerFile(userId, careerId, fileId);
+        validateUnlinkResult(result);
     }
 
     @Override
@@ -188,6 +261,33 @@ public class ResumeServiceImpl implements ResumeService {
     }
 
     @Override
+    @Transactional
+    public FileResponse uploadAndLinkCertificationFile(Long userId, Long certificationId, MultipartFile file) {
+        validateCertification(userId, certificationId);
+        FileResponse response = fileService.uploadFile(userId, file, FileType.CERTIFICATION_PROOF);
+        linkCertificationFile(userId, certificationId, response.getFileId());
+        return response;
+    }
+
+    @Override
+    @Transactional
+    public void linkCertificationFile(Long userId, Long certificationId, Long fileId) {
+        validateCertification(userId, certificationId);
+        fileService.validateFileType(userId, fileId, FileType.CERTIFICATION_PROOF);
+        int result = resumeMapper.linkCertificationFile(userId, certificationId, fileId, FileType.CERTIFICATION_PROOF);
+        validateLinkResult(result);
+    }
+
+    @Override
+    @Transactional
+    public void unlinkCertificationFile(Long userId, Long certificationId, Long fileId) {
+        validateCertification(userId, certificationId);
+        fileService.getFile(userId, fileId);
+        int result = resumeMapper.unlinkCertificationFile(userId, certificationId, fileId);
+        validateUnlinkResult(result);
+    }
+
+    @Override
     public int addLanguageScore(Long userId, ResumeLanguageScoreRequest languageScore) {
         return resumeMapper.addLanguageScore(userId, languageScore);
     }
@@ -221,6 +321,42 @@ public class ResumeServiceImpl implements ResumeService {
     @Transactional(readOnly = true)
     public List<ResumeSkill> getSkillOptions() {
         return resumeMapper.findAllSkills();
+    }
+
+    private List<FileResponse> toFileResponses(List<com.ssafy.applymate.domain.file.entity.File> files) {
+        return files.stream()
+                .map(FileResponse::from)
+                .toList();
+    }
+
+    private void validateEducation(Long userId, Long educationId) {
+        if (resumeMapper.existsEducation(userId, educationId) == 0) {
+            throw new ApplyMateException(ErrorCode.RESUME_ITEM_NOT_FOUND);
+        }
+    }
+
+    private void validateCareer(Long userId, Long careerId) {
+        if (resumeMapper.existsCareer(userId, careerId) == 0) {
+            throw new ApplyMateException(ErrorCode.RESUME_ITEM_NOT_FOUND);
+        }
+    }
+
+    private void validateCertification(Long userId, Long certificationId) {
+        if (resumeMapper.existsCertification(userId, certificationId) == 0) {
+            throw new ApplyMateException(ErrorCode.RESUME_ITEM_NOT_FOUND);
+        }
+    }
+
+    private void validateLinkResult(int result) {
+        if (result == 0) {
+            throw new ApplyMateException(ErrorCode.FILE_LINK_FAILED);
+        }
+    }
+
+    private void validateUnlinkResult(int result) {
+        if (result == 0) {
+            throw new ApplyMateException(ErrorCode.FILE_UNLINK_FAILED);
+        }
     }
 
 }

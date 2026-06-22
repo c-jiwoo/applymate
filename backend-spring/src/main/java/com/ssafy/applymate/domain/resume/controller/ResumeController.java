@@ -3,6 +3,7 @@ package com.ssafy.applymate.domain.resume.controller;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -12,8 +13,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import com.ssafy.applymate.domain.file.dto.response.FileResponse;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeActivityRequest;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeAwardRequest;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeCareerRequest;
@@ -100,6 +104,39 @@ public class ResumeController {
 
         if (cnt == 0) return ResponseEntity.notFound().build();
 
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "학력 증빙자료 업로드 및 연결")
+    @PostMapping(value = "/educations/{educationId}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<FileResponse> uploadAndLinkEducationFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long educationId,
+            @RequestParam("file") MultipartFile file
+    ) {
+        FileResponse response = resumeService.uploadAndLinkEducationFile(userDetails.getUserId(), educationId, file);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @Operation(summary = "학력 증빙자료 연결")
+    @PostMapping("/educations/{educationId}/files/{fileId}")
+    public ResponseEntity<Void> linkEducationFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long educationId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.linkEducationFile(userDetails.getUserId(), educationId, fileId);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @Operation(summary = "학력 증빙자료 연결 해제")
+    @DeleteMapping("/educations/{educationId}/files/{fileId}")
+    public ResponseEntity<Void> unlinkEducationFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long educationId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.unlinkEducationFile(userDetails.getUserId(), educationId, fileId);
         return ResponseEntity.noContent().build();
     }
 
@@ -194,6 +231,39 @@ public class ResumeController {
 
         if (cnt == 0) return ResponseEntity.notFound().build();
 
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "경력 증빙자료 업로드 및 연결")
+    @PostMapping(value = "/careers/{careerId}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<FileResponse> uploadAndLinkCareerFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long careerId,
+            @RequestParam("file") MultipartFile file
+    ) {
+        FileResponse response = resumeService.uploadAndLinkCareerFile(userDetails.getUserId(), careerId, file);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @Operation(summary = "경력 증빙자료 연결")
+    @PostMapping("/careers/{careerId}/files/{fileId}")
+    public ResponseEntity<Void> linkCareerFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long careerId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.linkCareerFile(userDetails.getUserId(), careerId, fileId);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @Operation(summary = "경력 증빙자료 연결 해제")
+    @DeleteMapping("/careers/{careerId}/files/{fileId}")
+    public ResponseEntity<Void> unlinkCareerFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long careerId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.unlinkCareerFile(userDetails.getUserId(), careerId, fileId);
         return ResponseEntity.noContent().build();
     }
 
@@ -335,6 +405,39 @@ public class ResumeController {
 
         if (cnt == 0) return ResponseEntity.notFound().build();
 
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "자격증 증빙자료 업로드 및 연결")
+    @PostMapping(value = "/certifications/{certificationId}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<FileResponse> uploadAndLinkCertificationFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long certificationId,
+            @RequestParam("file") MultipartFile file
+    ) {
+        FileResponse response = resumeService.uploadAndLinkCertificationFile(userDetails.getUserId(), certificationId, file);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @Operation(summary = "자격증 증빙자료 연결")
+    @PostMapping("/certifications/{certificationId}/files/{fileId}")
+    public ResponseEntity<Void> linkCertificationFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long certificationId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.linkCertificationFile(userDetails.getUserId(), certificationId, fileId);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @Operation(summary = "자격증 증빙자료 연결 해제")
+    @DeleteMapping("/certifications/{certificationId}/files/{fileId}")
+    public ResponseEntity<Void> unlinkCertificationFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long certificationId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.unlinkCertificationFile(userDetails.getUserId(), certificationId, fileId);
         return ResponseEntity.noContent().build();
     }
 

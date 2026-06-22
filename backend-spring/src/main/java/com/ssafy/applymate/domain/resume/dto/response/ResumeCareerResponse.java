@@ -1,7 +1,9 @@
 package com.ssafy.applymate.domain.resume.dto.response;
 
 import java.time.LocalDate;
+import java.util.List;
 
+import com.ssafy.applymate.domain.file.dto.response.FileResponse;
 import com.ssafy.applymate.domain.resume.entity.ResumeCareer;
 
 import lombok.Getter;
@@ -19,6 +21,7 @@ public class ResumeCareerResponse {
     private LocalDate endDate;
     private boolean current;
     private String description;
+    private List<FileResponse> files;
 
     public static ResumeCareerResponse from(ResumeCareer career) {
         ResumeCareerResponse response = new ResumeCareerResponse();

@@ -33,6 +33,13 @@ public enum ErrorCode {
     INVALID_FILE_NAME(HttpStatus.BAD_REQUEST, "FILE_007", "파일명이 올바르지 않습니다."),
     INVALID_FILE_PATH(HttpStatus.BAD_REQUEST, "FILE_008", "파일 저장 경로가 올바르지 않습니다."),
     
+    INVALID_FILE_TYPE(HttpStatus.BAD_REQUEST, "FILE_009", "파일 타입이 올바르지 않습니다."),
+    FILE_LINK_FAILED(HttpStatus.BAD_REQUEST, "FILE_010", "파일 연결에 실패했습니다."),
+    FILE_UNLINK_FAILED(HttpStatus.NOT_FOUND, "FILE_011", "파일 연결 정보를 찾을 수 없습니다."),
+
+    // Resume
+    RESUME_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "RESUME_001", "이력 항목을 찾을 수 없습니다."),
+
     // GMS
     GMS_UNAUTHORIZED(HttpStatus.BAD_GATEWAY, "GMS_001", "GMS 인증에 실패했습니다."),
     GMS_INVALID_RESPONSE(HttpStatus.BAD_GATEWAY, "GMS_002", "GMS 응답 형식이 올바르지 않습니다."),
