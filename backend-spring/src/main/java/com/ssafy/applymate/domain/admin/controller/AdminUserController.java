@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.ssafy.applymate.domain.user.dto.request.UserPasswordUpdateRequest;
+import com.ssafy.applymate.domain.admin.dto.request.AdminPasswordResetRequest;
 import com.ssafy.applymate.domain.user.dto.request.UserUpdateRequest;
 import com.ssafy.applymate.domain.user.dto.response.UserResponse;
 import com.ssafy.applymate.domain.user.entity.User;
@@ -102,14 +102,14 @@ public class AdminUserController {
 	@PatchMapping("/{userId}/password")
 	public ResponseEntity<Void> updatePassword(
 			@PathVariable Long userId,
-			@RequestBody UserPasswordUpdateRequest passwordDto) {
+			@RequestBody AdminPasswordResetRequest passwordDto) {
 		
 		// failCode : 400
-		if (passwordDto == null || passwordDto.getPassword() == null || passwordDto.getPassword().isBlank()) {
+		if (passwordDto == null || passwordDto.getNewPassword() == null || passwordDto.getNewPassword().isBlank()) {
 			return ResponseEntity.badRequest().build();
 		}
 		
-		int cnt = userService.updatePassword(userId, passwordDto.getPassword());
+		int cnt = userService.resetPasswordByAdmin(userId, passwordDto.getNewPassword());
 		
 		// failCode : 404
 		if (cnt == 0) return ResponseEntity.notFound().build();
