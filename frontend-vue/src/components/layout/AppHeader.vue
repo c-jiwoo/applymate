@@ -4,6 +4,11 @@ import { useRouter } from 'vue-router'
 
 const router = useRouter()
 const authStore = useAuthStore()
+
+const handleLogout = async () => {
+  await authStore.logout()
+  router.replace('/login')
+}
 </script>
 
 <template>
@@ -18,7 +23,7 @@ const authStore = useAuthStore()
 
     <div class="auth-area">
       <template v-if="authStore.isLoggedIn">
-        <span>{{ authStore.user.name }}님</span>
+        <span>사용자님</span>
         <button type="button" @click="handleLogout">로그아웃</button>
       </template>
 

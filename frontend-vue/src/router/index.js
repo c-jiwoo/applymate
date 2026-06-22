@@ -61,6 +61,13 @@ router.beforeEach((to) => {
       query: { redirect: to.fullPath },
     }
   }
+
+  if (
+    authStore.isLoggedIn &&
+    (to.name === 'login' || to.name === 'signup')
+  ) {
+    return { name: 'home' }
+  }
 })
 
 export default router
