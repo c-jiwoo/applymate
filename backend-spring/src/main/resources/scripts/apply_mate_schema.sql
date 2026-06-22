@@ -491,8 +491,6 @@ CREATE TABLE cover_letter_files (
     cover_letter_id BIGINT NOT NULL,
     file_id BIGINT NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    deleted_at DATETIME NULL,
     PRIMARY KEY (cover_letter_id, file_id),
     CONSTRAINT fk_cover_letter_files_cover_letter
         FOREIGN KEY (cover_letter_id) REFERENCES cover_letters(cover_letter_id),

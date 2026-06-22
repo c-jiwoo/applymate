@@ -2,15 +2,19 @@ package com.ssafy.applymate.domain.coverletter.service;
 
 import java.util.List;
 
+import org.springframework.web.multipart.MultipartFile;
+
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterCreateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterQuestionCreateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterQuestionUpdateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterUpdateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterDetailResponse;
+import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterExperienceRecommendationResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterQuestionAnalyzeResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterQuestionResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterSimilarQuestionResponse;
+import com.ssafy.applymate.domain.file.entity.FileType;
 
 public interface CoverLetterService {
 
@@ -28,5 +32,11 @@ public interface CoverLetterService {
 	CoverLetterQuestionAnalyzeResponse analyzeQuestion(Long userId, Long coverLetterId, Long questionId);
 	
 	List<CoverLetterSimilarQuestionResponse> getSimilarQuestions(Long userId, Long coverLetterId, Long questionId);
+	
+	List<CoverLetterExperienceRecommendationResponse> recommendExperiences(Long userId, Long coverLetterId, Long questionId);
+	
+	Long uploadAndConnectFile(Long userId, Long coverLetterId, MultipartFile file, FileType fileType);
+    void connectFile(Long userId, Long coverLetterId, Long fileId);
+    void disconnectFile(Long userId, Long coverLetterId, Long fileId);
 	
 }
