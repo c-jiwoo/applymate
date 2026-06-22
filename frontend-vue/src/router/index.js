@@ -6,6 +6,7 @@ import SignupView from '@/views/auth/SignupView.vue'
 import JobListView from '@/views/job/JobListView.vue'
 import JobDetailView from '@/views/job/JobDetailView.vue'
 import ExperienceListView from '@/views/experience/ExperienceListView.vue'
+import ResumeView from '@/views/resume/ResumeView.vue'
 import MyPageView from '@/views/user/MyPageView.vue'
 
 const router = createRouter({
@@ -41,6 +42,12 @@ const router = createRouter({
       path: '/experiences',
       name: 'experience-list',
       component: ExperienceListView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/resumes',
+      name: 'resume',
+      component: ResumeView,
       meta: { requiresAuth: true },
     },
     {
