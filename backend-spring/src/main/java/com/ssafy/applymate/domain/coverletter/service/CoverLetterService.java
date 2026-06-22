@@ -14,7 +14,7 @@ import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterSimilarQue
 
 public interface CoverLetterService {
 
-	Long createCoverLetter(Long userId, CoverLetterCreateRequest request);
+	Long createCoverLetter(Long userId, Long applicationId, CoverLetterCreateRequest request);
 	List<CoverLetterResponse> getCoverLetterList(Long userId);
 	CoverLetterDetailResponse getCoverLetter(Long userId, Long coverLetterId);
 	void updateCoverLetter(Long userId, Long coverLetterId, CoverLetterUpdateRequest request);

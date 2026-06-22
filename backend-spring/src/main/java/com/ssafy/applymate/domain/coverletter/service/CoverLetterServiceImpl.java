@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ssafy.applymate.domain.application.mapper.ApplicationMapper;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterCreateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterQuestionCreateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterQuestionUpdateRequest;
@@ -36,14 +37,27 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	private final CoverLetterMapper coverLetterMapper;
 	private final CoverLetterQuestionMapper questionMapper;
 	private final GmsClient gmsClient;
+	private final ApplicationMapper applicationMapper;
 	
 	@Override
 	@Transactional
-	public Long createCoverLetter(Long userId, CoverLetterCreateRequest request) {
+	public Long createCoverLetter(Long userId, Long applicationId, CoverLetterCreateRequest request) {
 		
 		CoverLetter coverLetter = request.toEntity(userId);
 		
-		coverLetterMapper.insertCoverLetter(coverLetter);	
+		coverLetterMapper.insertCoverLetter(coverLetter);
+		
+		if (applicationId != null) {
+	        int result = applicationMapper.updateApplicationCoverLetter(
+	                userId,
+	                applicationId,
+	                coverLetter.getCoverLetterId()
+	        );
+
+	        if (result == 0) {
+	            throw new ApplyMateException(ErrorCode.APPLICATION_NOT_FOUND);
+	        }
+	    }
 		
 		return coverLetter.getCoverLetterId();
 	}

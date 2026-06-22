@@ -535,8 +535,6 @@ CREATE TABLE application_files (
     application_id BIGINT NOT NULL,
     file_id BIGINT NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    deleted_at DATETIME NULL,
     PRIMARY KEY (application_id, file_id),
     CONSTRAINT fk_application_files_application
         FOREIGN KEY (application_id) REFERENCES applications(application_id),

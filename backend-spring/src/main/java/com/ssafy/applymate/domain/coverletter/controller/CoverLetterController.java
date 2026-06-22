@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterCreateRequest;
@@ -42,13 +43,14 @@ public class CoverLetterController {
     @PostMapping
     public ResponseEntity<Long> createCoverLetter(
     		@AuthenticationPrincipal CustomUserDetails userDetails,
+    		@RequestParam(required = false) Long applicationId,
     		@RequestBody CoverLetterCreateRequest request) {
 
         if (request.getStatus() == null) {
             return ResponseEntity.badRequest().build();
         }
         
-        Long coverLetterId = coverLetterService.createCoverLetter(userDetails.getUserId(), request);
+        Long coverLetterId = coverLetterService.createCoverLetter(userDetails.getUserId(), applicationId, request);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(coverLetterId);  // 201 Created + coverLetterId 반환
     }
