@@ -9,7 +9,7 @@ const api = axios.create({
   },
 })
 
-// Access Token 자동 첨부
+// Attach Access Token to authenticated requests.
 api.interceptors.request.use((config) => {
   const authStore = useAuthStore()
 
@@ -20,7 +20,7 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-// 401 발생 시 Access Token 재발급
+// Reissue Access Token when a 401 response is received.
 api.interceptors.response.use(
   (response) => response,
 
