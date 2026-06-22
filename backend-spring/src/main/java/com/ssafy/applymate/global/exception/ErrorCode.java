@@ -32,7 +32,6 @@ public enum ErrorCode {
     FILE_SIZE_EXCEEDED(HttpStatus.PAYLOAD_TOO_LARGE, "FILE_006", "파일 크기가 허용된 최대 크기를 초과했습니다."),
     INVALID_FILE_NAME(HttpStatus.BAD_REQUEST, "FILE_007", "파일명이 올바르지 않습니다."),
     INVALID_FILE_PATH(HttpStatus.BAD_REQUEST, "FILE_008", "파일 저장 경로가 올바르지 않습니다."),
-    
     INVALID_FILE_TYPE(HttpStatus.BAD_REQUEST, "FILE_009", "파일 타입이 올바르지 않습니다."),
     FILE_LINK_FAILED(HttpStatus.BAD_REQUEST, "FILE_010", "파일 연결에 실패했습니다."),
     FILE_UNLINK_FAILED(HttpStatus.NOT_FOUND, "FILE_011", "파일 연결 정보를 찾을 수 없습니다."),
@@ -55,6 +54,15 @@ public enum ErrorCode {
     JOB_NOT_FOUND(HttpStatus.NOT_FOUND, "JOB_001", "공고를 찾을 수 없습니다."),
     JOB_NOT_ARCHIVED(HttpStatus.CONFLICT, "JOB_002", "보관된 공고만 복구할 수 있습니다."),
     JOB_AI_RESULT_REQUIRED(HttpStatus.CONFLICT, "JOB_003", "AI 정리 결과가 있는 공고만 승인할 수 있습니다."),
+    
+    // Application
+    APPLICATION_NOT_FOUND(HttpStatus.NOT_FOUND, "APPLICATION_001", "지원 이력을 찾을 수 없습니다."),
+    APPLICATION_CREATE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "APPLICATION_002", "지원 이력 등록에 실패했습니다."),
+    INVALID_APPLICATION_COMPANY_NAME(HttpStatus.BAD_REQUEST, "APPLICATION_003", "회사명은 필수입니다."),
+    INVALID_APPLICATION_STATUS(HttpStatus.BAD_REQUEST, "APPLICATION_004", "지원 상태는 필수입니다."),
+    APPLICATION_FILE_ALREADY_EXISTS(HttpStatus.CONFLICT, "APPLICATION_FILE_001", "이미 연결된 제출 파일입니다."),
+    APPLICATION_FILE_CONNECT_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "APPLICATION_FILE_002", "제출 파일 연결에 실패했습니다."),
+    APPLICATION_FILE_NOT_FOUND(HttpStatus.NOT_FOUND, "APPLICATION_FILE_003", "지원 이력에 연결된 제출 파일을 찾을 수 없습니다."),
      
     // Common
     INVALID_REQUEST(HttpStatus.BAD_REQUEST, "COMMON_001", "잘못된 요청입니다."),
