@@ -9,6 +9,7 @@ import ExperienceListView from '@/views/experience/ExperienceListView.vue'
 import CoverLetterView from '@/views/coverLetter/CoverLetterView.vue'
 import ResumeView from '@/views/resume/ResumeView.vue'
 import MyPageView from '@/views/user/MyPageView.vue'
+import AdminUserView from '@/views/admin/AdminUserView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -63,6 +64,12 @@ const router = createRouter({
       component: MyPageView,
       meta: { requiresAuth: true },
     },
+    {
+      path: '/admin/users',
+      name: 'admin-users',
+      component: AdminUserView,
+      meta: { requiresAuth: true, requiresAdmin: true },
+    },
   ],
 })
 
@@ -74,6 +81,10 @@ router.beforeEach((to) => {
       name: 'login',
       query: { redirect: to.fullPath },
     }
+  }
+
+  if (to.meta.requiresAdmin && authStore.role !== 'ADMIN') {
+    return { name: 'home' }
   }
 
   if (

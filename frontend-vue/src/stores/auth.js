@@ -46,6 +46,7 @@ export const useAuthStore = defineStore('auth', () => {
       const response = await api.post('/auth/reissue')
 
       accessToken.value = response.data.accessToken
+      await fetchMyInfo()
       return true
     } catch (error) {
       clearAuth()
@@ -64,6 +65,7 @@ export const useAuthStore = defineStore('auth', () => {
   const fetchMyInfo = async () => {
     const response = await api.get('/users/me')
     user.value = response.data
+    role.value = response.data.role || role.value
   }
 
   const updateMyInfo = async (userData) => {
