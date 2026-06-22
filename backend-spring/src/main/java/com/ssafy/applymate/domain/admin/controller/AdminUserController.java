@@ -25,7 +25,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
-@Tag(name = "Admin", description = "관리자 API")
+@Tag(name = "Admin User", description = "관리자 사용자 관리 API")
 @RestController
 @RequestMapping("/admin/users")
 @RequiredArgsConstructor

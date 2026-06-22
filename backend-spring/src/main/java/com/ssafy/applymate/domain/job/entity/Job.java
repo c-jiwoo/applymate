@@ -33,4 +33,9 @@ public class Job extends BaseTime {
     private String processText;
     
     private JobApprovalStatus approvalStatus;
+    private JobAiStatus aiStatus;
+    private String rejectionReason;
+    private Long reviewedBy;
+    private LocalDateTime reviewedAt;
+    private String deletionReason;
 }
