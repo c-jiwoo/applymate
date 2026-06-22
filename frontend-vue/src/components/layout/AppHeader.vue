@@ -1,9 +1,11 @@
 <script setup>
+import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
 const authStore = useAuthStore()
+const isAdmin = computed(() => authStore.role === 'ADMIN')
 
 const handleLogout = async () => {
   await authStore.logout()
@@ -25,6 +27,9 @@ const handleLogout = async () => {
 
     <div class="auth-area">
       <template v-if="authStore.isLoggedIn">
+        <RouterLink v-if="isAdmin" class="admin-link" to="/admin/users">
+          관리자
+        </RouterLink>
         <span>{{ authStore.user?.name || '사용자' }}님</span>
         <button type="button" @click="handleLogout">로그아웃</button>
       </template>
@@ -77,6 +82,14 @@ const handleLogout = async () => {
   align-items: center;
   flex: 0 0 auto;
   gap: 12px;
+}
+
+.admin-link {
+  border-radius: 6px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  padding: 7px 10px;
+  font-weight: 800;
 }
 
 button {
