@@ -1,0 +1,1321 @@
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue'
+import {
+  analyzeCoverLetterQuestion,
+  createCoverLetter,
+  createCoverLetterQuestion,
+  deleteCoverLetter,
+  deleteCoverLetterQuestion,
+  fetchCoverLetterDetail,
+  fetchCoverLetters,
+  fetchCoverLetterQuestions,
+  fetchSimilarCoverLetterQuestions,
+  updateCoverLetter,
+  updateCoverLetterQuestion,
+} from '@/api/coverLetter'
+import { fetchJobs } from '@/api/job'
+import {
+  coverLetterStatusOptions,
+  formatDateTime,
+  getCoverLetterStatusLabel,
+  getQuestionTypeLabel,
+  lengthUnitOptions,
+  questionTypeOptions,
+} from '@/constants/coverLetter'
+
+const coverLetters = ref([])
+const jobOptions = ref([])
+const selectedCoverLetterId = ref(null)
+const selectedCoverLetter = ref(null)
+const selectedQuestionId = ref(null)
+const analysisResult = ref(null)
+const similarQuestions = ref([])
+
+const isLoading = ref(true)
+const isDetailLoading = ref(false)
+const isSavingCoverLetter = ref(false)
+const isDeletingCoverLetter = ref(false)
+const isSavingQuestion = ref(false)
+const isDeletingQuestion = ref(false)
+const isAnalyzing = ref(false)
+const isLoadingSimilar = ref(false)
+const isCoverLetterModalOpen = ref(false)
+const isQuestionModalOpen = ref(false)
+
+const editingCoverLetterId = ref(null)
+const editingQuestion = ref(null)
+const errorMessage = ref('')
+const formErrorMessage = ref('')
+const successMessage = ref('')
+
+const coverLetterForm = reactive({
+  jobId: '',
+  companyName: '',
+  position: '',
+  deadline: '',
+  status: 'DRAFT',
+})
+
+const questionForm = reactive({
+  questionOrder: 1,
+  questionText: '',
+  answerText: '',
+  maxLength: '',
+  lengthUnit: 'CHAR',
+  isSpaceIncluded: true,
+  questionType: 'OTHER',
+})
+
+const sortedCoverLetters = computed(() =>
+  [...coverLetters.value].sort((a, b) => {
+    const aUpdatedAt = a.updatedAt || a.createdAt || ''
+    const bUpdatedAt = b.updatedAt || b.createdAt || ''
+    return bUpdatedAt.localeCompare(aUpdatedAt)
+  }),
+)
+
+const sortedJobOptions = computed(() =>
+  [...jobOptions.value].sort((a, b) => {
+    const aEndDate = a.endDate || ''
+    const bEndDate = b.endDate || ''
+
+    if (!aEndDate && !bEndDate) return 0
+    if (!aEndDate) return 1
+    if (!bEndDate) return -1
+
+    return aEndDate.localeCompare(bEndDate)
+  }),
+)
+
+const sortedQuestions = computed(() =>
+  [...(selectedCoverLetter.value?.questions || [])].sort(
+    (a, b) => Number(a.questionOrder || 0) - Number(b.questionOrder || 0),
+  ),
+)
+
+const selectedQuestion = computed(() =>
+  sortedQuestions.value.find(
+    (question) => question.questionId === selectedQuestionId.value,
+  ),
+)
+
+const isEditingCoverLetter = computed(() => Boolean(editingCoverLetterId.value))
+const isEditingQuestion = computed(() => Boolean(editingQuestion.value))
+
+const getErrorMessage = (error, fallbackMessage) => {
+  const data = error.response?.data
+
+  if (typeof data === 'string') return data
+  if (data?.message) return data.message
+  if (data?.error) return data.error
+  if (Array.isArray(data?.errors)) {
+    return data.errors
+      .map((item) => item.defaultMessage || item.message || item)
+      .filter(Boolean)
+      .join('\n')
+  }
+
+  if (data && typeof data === 'object') {
+    const fieldMessages = Object.values(data)
+      .flat()
+      .filter((value) => typeof value === 'string')
+
+    if (fieldMessages.length) return fieldMessages.join('\n')
+  }
+
+  return error.message || fallbackMessage
+}
+
+const resetCoverLetterForm = () => {
+  coverLetterForm.jobId = ''
+  coverLetterForm.companyName = ''
+  coverLetterForm.position = ''
+  coverLetterForm.deadline = ''
+  coverLetterForm.status = 'DRAFT'
+}
+
+const resetQuestionForm = () => {
+  questionForm.questionOrder = sortedQuestions.value.length + 1
+  questionForm.questionText = ''
+  questionForm.answerText = ''
+  questionForm.maxLength = ''
+  questionForm.lengthUnit = 'CHAR'
+  questionForm.isSpaceIncluded = true
+  questionForm.questionType = 'OTHER'
+}
+
+const toDateTimeLocalValue = (dateTime) => {
+  if (!dateTime) return ''
+  return dateTime.slice(0, 16)
+}
+
+const getJobById = (jobId) =>
+  jobOptions.value.find((job) => Number(job.jobId) === Number(jobId))
+
+const getJobLabel = (job) =>
+  `${job.companyName} - ${job.title} / ${job.position || '직무 미입력'}`
+
+const getLinkedJobLabel = (jobId) => {
+  if (!jobId) return '연동 공고 없음'
+
+  const job = getJobById(jobId)
+  return job ? getJobLabel(job) : '연동된 공고 정보를 불러오지 못했습니다.'
+}
+
+const applySelectedJob = () => {
+  const job = getJobById(coverLetterForm.jobId)
+
+  if (!job) return
+
+  coverLetterForm.companyName = job.companyName || ''
+  coverLetterForm.position = job.position || ''
+  coverLetterForm.deadline = toDateTimeLocalValue(job.endDate)
+}
+
+const buildCoverLetterPayload = () => ({
+  jobId: coverLetterForm.jobId === '' ? null : Number(coverLetterForm.jobId),
+  companyName: coverLetterForm.companyName,
+  position: coverLetterForm.position,
+  deadline: coverLetterForm.deadline
+    ? `${coverLetterForm.deadline}:00`
+    : null,
+  status: coverLetterForm.status,
+})
+
+const buildQuestionPayload = () => ({
+  questionOrder: Number(questionForm.questionOrder),
+  questionText: questionForm.questionText,
+  answerText: questionForm.answerText,
+  maxLength:
+    questionForm.maxLength === '' ? null : Number(questionForm.maxLength),
+  lengthUnit: questionForm.lengthUnit,
+  isSpaceIncluded: Boolean(questionForm.isSpaceIncluded),
+  questionType: questionForm.questionType,
+})
+
+const loadJobOptions = async () => {
+  try {
+    jobOptions.value = await fetchJobs({})
+  } catch (error) {
+    errorMessage.value = getErrorMessage(
+      error,
+      '채용공고 목록을 불러오지 못했습니다.',
+    )
+  }
+}
+
+const loadCoverLetters = async ({ keepSelection = true } = {}) => {
+  errorMessage.value = ''
+
+  try {
+    coverLetters.value = await fetchCoverLetters()
+
+    if (!keepSelection || !selectedCoverLetterId.value) {
+      selectedCoverLetterId.value = coverLetters.value[0]?.coverLetterId || null
+    }
+
+    if (selectedCoverLetterId.value) {
+      await selectCoverLetter(selectedCoverLetterId.value)
+    } else {
+      selectedCoverLetter.value = null
+    }
+  } catch (error) {
+    errorMessage.value = getErrorMessage(
+      error,
+      '자기소개서 목록을 불러오지 못했습니다.',
+    )
+  }
+}
+
+const selectCoverLetter = async (coverLetterId) => {
+  selectedCoverLetterId.value = coverLetterId
+  selectedQuestionId.value = null
+  analysisResult.value = null
+  similarQuestions.value = []
+  errorMessage.value = ''
+  isDetailLoading.value = true
+
+  try {
+    selectedCoverLetter.value = await fetchCoverLetterDetail(coverLetterId)
+    if (!selectedCoverLetter.value.questions) {
+      selectedCoverLetter.value.questions =
+        await fetchCoverLetterQuestions(coverLetterId)
+    }
+  } catch (error) {
+    selectedCoverLetter.value = null
+    errorMessage.value = getErrorMessage(
+      error,
+      '자기소개서 상세 정보를 불러오지 못했습니다.',
+    )
+  } finally {
+    isDetailLoading.value = false
+  }
+}
+
+const openCreateCoverLetterModal = () => {
+  editingCoverLetterId.value = null
+  resetCoverLetterForm()
+  formErrorMessage.value = ''
+  successMessage.value = ''
+  isCoverLetterModalOpen.value = true
+}
+
+const openEditCoverLetterModal = () => {
+  if (!selectedCoverLetter.value) return
+
+  editingCoverLetterId.value = selectedCoverLetter.value.coverLetterId
+  coverLetterForm.jobId =
+    selectedCoverLetter.value.jobId == null
+      ? ''
+      : String(selectedCoverLetter.value.jobId)
+  coverLetterForm.companyName = selectedCoverLetter.value.companyName ?? ''
+  coverLetterForm.position = selectedCoverLetter.value.position ?? ''
+  coverLetterForm.deadline = toDateTimeLocalValue(
+    selectedCoverLetter.value.deadline,
+  )
+  coverLetterForm.status = selectedCoverLetter.value.status || 'DRAFT'
+  formErrorMessage.value = ''
+  successMessage.value = ''
+  isCoverLetterModalOpen.value = true
+}
+
+const closeCoverLetterModal = () => {
+  isCoverLetterModalOpen.value = false
+  editingCoverLetterId.value = null
+  formErrorMessage.value = ''
+  resetCoverLetterForm()
+}
+
+const saveCoverLetter = async () => {
+  formErrorMessage.value = ''
+  errorMessage.value = ''
+  successMessage.value = ''
+  isSavingCoverLetter.value = true
+
+  try {
+    const payload = buildCoverLetterPayload()
+
+    if (isEditingCoverLetter.value) {
+      await updateCoverLetter(editingCoverLetterId.value, payload)
+      successMessage.value = '자기소개서 정보가 수정되었습니다.'
+    } else {
+      const createdId = await createCoverLetter(payload)
+      selectedCoverLetterId.value = createdId
+      successMessage.value = '자기소개서가 등록되었습니다.'
+    }
+
+    closeCoverLetterModal()
+    await loadCoverLetters()
+  } catch (error) {
+    formErrorMessage.value = getErrorMessage(
+      error,
+      '자기소개서 저장에 실패했습니다.',
+    )
+  } finally {
+    isSavingCoverLetter.value = false
+  }
+}
+
+const removeCoverLetter = async () => {
+  if (!selectedCoverLetter.value) return
+
+  const confirmed = window.confirm('선택한 자기소개서를 삭제하시겠습니까?')
+  if (!confirmed) return
+
+  errorMessage.value = ''
+  successMessage.value = ''
+  isDeletingCoverLetter.value = true
+
+  try {
+    await deleteCoverLetter(selectedCoverLetter.value.coverLetterId)
+    selectedCoverLetterId.value = null
+    selectedCoverLetter.value = null
+    successMessage.value = '자기소개서가 삭제되었습니다.'
+    await loadCoverLetters({ keepSelection: false })
+  } catch (error) {
+    errorMessage.value = getErrorMessage(
+      error,
+      '자기소개서 삭제에 실패했습니다.',
+    )
+  } finally {
+    isDeletingCoverLetter.value = false
+  }
+}
+
+const openCreateQuestionModal = () => {
+  if (!selectedCoverLetter.value) return
+
+  editingQuestion.value = null
+  resetQuestionForm()
+  formErrorMessage.value = ''
+  successMessage.value = ''
+  isQuestionModalOpen.value = true
+}
+
+const openEditQuestionModal = (question) => {
+  editingQuestion.value = question
+  questionForm.questionOrder = question.questionOrder ?? 1
+  questionForm.questionText = question.questionText ?? ''
+  questionForm.answerText = question.answerText ?? ''
+  questionForm.maxLength = question.maxLength ?? ''
+  questionForm.lengthUnit = question.lengthUnit || 'CHAR'
+  questionForm.isSpaceIncluded = Boolean(question.isSpaceIncluded)
+  questionForm.questionType = question.questionType || 'OTHER'
+  formErrorMessage.value = ''
+  successMessage.value = ''
+  isQuestionModalOpen.value = true
+}
+
+const closeQuestionModal = () => {
+  isQuestionModalOpen.value = false
+  editingQuestion.value = null
+  formErrorMessage.value = ''
+  resetQuestionForm()
+}
+
+const saveQuestion = async () => {
+  if (!selectedCoverLetter.value) return
+
+  formErrorMessage.value = ''
+  errorMessage.value = ''
+  successMessage.value = ''
+  isSavingQuestion.value = true
+
+  try {
+    const payload = buildQuestionPayload()
+
+    if (isEditingQuestion.value) {
+      await updateCoverLetterQuestion(
+        selectedCoverLetter.value.coverLetterId,
+        editingQuestion.value.questionId,
+        payload,
+      )
+      successMessage.value = '문항이 수정되었습니다.'
+    } else {
+      const createdQuestionId = await createCoverLetterQuestion(
+        selectedCoverLetter.value.coverLetterId,
+        payload,
+      )
+      selectedQuestionId.value = createdQuestionId
+      successMessage.value = '문항이 추가되었습니다.'
+    }
+
+    closeQuestionModal()
+    await selectCoverLetter(selectedCoverLetter.value.coverLetterId)
+  } catch (error) {
+    formErrorMessage.value = getErrorMessage(error, '문항 저장에 실패했습니다.')
+  } finally {
+    isSavingQuestion.value = false
+  }
+}
+
+const removeQuestion = async (question) => {
+  if (!selectedCoverLetter.value) return
+
+  const confirmed = window.confirm('선택한 문항을 삭제하시겠습니까?')
+  if (!confirmed) return
+
+  errorMessage.value = ''
+  successMessage.value = ''
+  isDeletingQuestion.value = true
+
+  try {
+    await deleteCoverLetterQuestion(
+      selectedCoverLetter.value.coverLetterId,
+      question.questionId,
+    )
+    if (selectedQuestionId.value === question.questionId) {
+      selectedQuestionId.value = null
+      analysisResult.value = null
+      similarQuestions.value = []
+    }
+    successMessage.value = '문항이 삭제되었습니다.'
+    await selectCoverLetter(selectedCoverLetter.value.coverLetterId)
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error, '문항 삭제에 실패했습니다.')
+  } finally {
+    isDeletingQuestion.value = false
+  }
+}
+
+const selectQuestion = (questionId) => {
+  selectedQuestionId.value = questionId
+  analysisResult.value = null
+  similarQuestions.value = []
+}
+
+const analyzeQuestion = async (question) => {
+  if (!selectedCoverLetter.value) return
+
+  selectedQuestionId.value = question.questionId
+  analysisResult.value = null
+  errorMessage.value = ''
+  isAnalyzing.value = true
+
+  try {
+    analysisResult.value = await analyzeCoverLetterQuestion(
+      selectedCoverLetter.value.coverLetterId,
+      question.questionId,
+    )
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error, '문항 분석에 실패했습니다.')
+  } finally {
+    isAnalyzing.value = false
+  }
+}
+
+const loadSimilarQuestions = async (question) => {
+  if (!selectedCoverLetter.value) return
+
+  selectedQuestionId.value = question.questionId
+  similarQuestions.value = []
+  errorMessage.value = ''
+  isLoadingSimilar.value = true
+
+  try {
+    similarQuestions.value = await fetchSimilarCoverLetterQuestions(
+      selectedCoverLetter.value.coverLetterId,
+      question.questionId,
+    )
+  } catch (error) {
+    errorMessage.value = getErrorMessage(
+      error,
+      '유사 문항을 불러오지 못했습니다.',
+    )
+  } finally {
+    isLoadingSimilar.value = false
+  }
+}
+
+onMounted(async () => {
+  isLoading.value = true
+  await loadJobOptions()
+  await loadCoverLetters({ keepSelection: false })
+  isLoading.value = false
+})
+</script>
+
+<template>
+  <section class="cover-letter-page">
+    <div class="page-header">
+      <div>
+        <p class="eyebrow">Cover Letter</p>
+        <h1>자기소개서 관리</h1>
+      </div>
+      <button type="button" @click="openCreateCoverLetterModal">
+        자기소개서 등록
+      </button>
+    </div>
+
+    <p v-if="isLoading" class="status-message">
+      자기소개서 목록을 불러오는 중...
+    </p>
+
+    <div v-else class="page-stack">
+      <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+      <p v-if="successMessage" class="success-message">{{ successMessage }}</p>
+
+      <div class="cover-letter-layout">
+        <aside class="list-panel">
+          <div class="panel-header">
+            <h2>목록</h2>
+            <span>{{ coverLetters.length }}개</span>
+          </div>
+
+          <p v-if="!coverLetters.length" class="empty-message">
+            등록된 자기소개서가 없습니다.
+          </p>
+
+          <button
+            v-for="coverLetter in sortedCoverLetters"
+            v-else
+            :key="coverLetter.coverLetterId"
+            type="button"
+            class="cover-letter-card"
+            :class="{
+              active: coverLetter.coverLetterId === selectedCoverLetterId,
+            }"
+            @click="selectCoverLetter(coverLetter.coverLetterId)"
+          >
+            <span class="status-badge">
+              {{ getCoverLetterStatusLabel(coverLetter.status) }}
+            </span>
+            <strong>{{ coverLetter.companyName || '회사명 없음' }}</strong>
+            <span>{{ coverLetter.position || '직무 미입력' }}</span>
+            <small>마감 {{ formatDateTime(coverLetter.deadline) }}</small>
+          </button>
+        </aside>
+
+        <section class="detail-panel">
+          <p v-if="isDetailLoading" class="status-message">
+            상세 정보를 불러오는 중...
+          </p>
+
+          <div v-else-if="!selectedCoverLetter" class="empty-detail">
+            <h2>자기소개서를 선택해주세요.</h2>
+            <p>목록에서 항목을 선택하거나 새 자기소개서를 등록할 수 있습니다.</p>
+          </div>
+
+          <template v-else>
+            <div class="detail-header">
+              <div>
+                <span class="status-badge">
+                  {{ getCoverLetterStatusLabel(selectedCoverLetter.status) }}
+                </span>
+                <h2>{{ selectedCoverLetter.companyName || '회사명 없음' }}</h2>
+                <p>{{ selectedCoverLetter.position || '직무 미입력' }}</p>
+              </div>
+
+              <div class="header-actions">
+                <button type="button" @click="openEditCoverLetterModal">
+                  수정
+                </button>
+                <button
+                  type="button"
+                  class="danger-button"
+                  :disabled="isDeletingCoverLetter"
+                  @click="removeCoverLetter"
+                >
+                  삭제
+                </button>
+              </div>
+            </div>
+
+            <dl class="summary-grid">
+              <div class="linked-job-summary">
+                <dt>연동 채용공고</dt>
+                <dd>{{ getLinkedJobLabel(selectedCoverLetter.jobId) }}</dd>
+              </div>
+              <div>
+                <dt>마감일</dt>
+                <dd>{{ formatDateTime(selectedCoverLetter.deadline) }}</dd>
+              </div>
+              <div>
+                <dt>생성일</dt>
+                <dd>{{ formatDateTime(selectedCoverLetter.createdAt) }}</dd>
+              </div>
+              <div>
+                <dt>수정일</dt>
+                <dd>{{ formatDateTime(selectedCoverLetter.updatedAt) }}</dd>
+              </div>
+            </dl>
+
+            <section class="question-section">
+              <div class="section-header">
+                <div>
+                  <h3>문항</h3>
+                  <p>{{ sortedQuestions.length }}개의 문항이 있습니다.</p>
+                </div>
+                <button type="button" @click="openCreateQuestionModal">
+                  문항 추가
+                </button>
+              </div>
+
+              <p v-if="!sortedQuestions.length" class="empty-message">
+                등록된 문항이 없습니다.
+              </p>
+
+              <article
+                v-for="question in sortedQuestions"
+                v-else
+                :key="question.questionId"
+                class="question-card"
+                :class="{ active: question.questionId === selectedQuestionId }"
+                @click="selectQuestion(question.questionId)"
+              >
+                <div class="question-body">
+                  <div class="question-meta">
+                    <span>{{ question.questionOrder }}번</span>
+                    <span>{{ getQuestionTypeLabel(question.questionType) }}</span>
+                    <span v-if="question.maxLength">
+                      {{ question.maxLength }}{{ question.lengthUnit }}
+                    </span>
+                  </div>
+                  <h4>{{ question.questionText }}</h4>
+                  <p>{{ question.answerText || '아직 작성된 답변이 없습니다.' }}</p>
+                </div>
+
+                <div class="question-actions">
+                  <button type="button" @click.stop="openEditQuestionModal(question)">
+                    수정
+                  </button>
+                  <button
+                    type="button"
+                    class="secondary-button"
+                    :disabled="isAnalyzing"
+                    @click.stop="analyzeQuestion(question)"
+                  >
+                    분석
+                  </button>
+                  <button
+                    type="button"
+                    class="secondary-button"
+                    :disabled="isLoadingSimilar"
+                    @click.stop="loadSimilarQuestions(question)"
+                  >
+                    유사 문항
+                  </button>
+                  <button
+                    type="button"
+                    class="danger-button"
+                    :disabled="isDeletingQuestion"
+                    @click.stop="removeQuestion(question)"
+                  >
+                    삭제
+                  </button>
+                </div>
+              </article>
+            </section>
+
+            <section
+              v-if="selectedQuestion || analysisResult || similarQuestions.length"
+              class="insight-panel"
+            >
+              <div>
+                <h3>AI 분석</h3>
+                <p v-if="isAnalyzing" class="status-message">분석 중...</p>
+                <template v-else-if="analysisResult">
+                  <p>
+                    <strong>문항 유형</strong>
+                    {{ getQuestionTypeLabel(analysisResult.questionType) }}
+                  </p>
+                  <p v-if="analysisResult.keywords?.length">
+                    <strong>키워드</strong>
+                    {{ analysisResult.keywords.join(', ') }}
+                  </p>
+                  <p v-if="analysisResult.reason">
+                    <strong>분석 이유</strong>
+                    {{ analysisResult.reason }}
+                  </p>
+                </template>
+                <p v-else class="empty-message">
+                  문항의 분석 버튼을 누르면 결과가 표시됩니다.
+                </p>
+              </div>
+
+              <div>
+                <h3>유사 문항</h3>
+                <p v-if="isLoadingSimilar" class="status-message">
+                  유사 문항을 불러오는 중...
+                </p>
+                <p v-else-if="!similarQuestions.length" class="empty-message">
+                  유사 문항 버튼을 누르면 결과가 표시됩니다.
+                </p>
+                <article
+                  v-for="similar in similarQuestions"
+                  v-else
+                  :key="similar.questionId"
+                  class="similar-card"
+                >
+                  <strong>{{ similar.questionText }}</strong>
+                  <p>{{ similar.answerText || '답변 없음' }}</p>
+                  <small>
+                    {{ getQuestionTypeLabel(similar.questionType) }}
+                    · 유사도 {{ similar.similarityScore ?? '-' }}점
+                  </small>
+                  <p v-if="similar.reason">{{ similar.reason }}</p>
+                </article>
+              </div>
+            </section>
+          </template>
+        </section>
+      </div>
+    </div>
+
+    <div
+      v-if="isCoverLetterModalOpen"
+      class="modal-backdrop"
+      role="presentation"
+      @click.self="closeCoverLetterModal"
+    >
+      <form class="modal-panel" @submit.prevent="saveCoverLetter">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Cover Letter Form</p>
+            <h2>{{ isEditingCoverLetter ? '자기소개서 수정' : '자기소개서 등록' }}</h2>
+          </div>
+          <button
+            type="button"
+            class="icon-button"
+            aria-label="닫기"
+            @click="closeCoverLetterModal"
+          >
+            ×
+          </button>
+        </div>
+
+        <p v-if="formErrorMessage" class="error-message form-error">
+          {{ formErrorMessage }}
+        </p>
+
+        <div class="form-grid">
+          <label class="full-field">
+            연동 채용공고
+            <select v-model="coverLetterForm.jobId" @change="applySelectedJob">
+              <option value="">연동하지 않음</option>
+              <option
+                v-for="job in sortedJobOptions"
+                :key="job.jobId"
+                :value="String(job.jobId)"
+              >
+                {{ getJobLabel(job) }} · 마감 {{ formatDateTime(job.endDate) }}
+              </option>
+            </select>
+          </label>
+          <label>
+            상태
+            <select v-model="coverLetterForm.status">
+              <option
+                v-for="option in coverLetterStatusOptions"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </option>
+            </select>
+          </label>
+          <label>
+            회사명
+            <input v-model.trim="coverLetterForm.companyName" required />
+          </label>
+          <label>
+            지원 직무
+            <input v-model.trim="coverLetterForm.position" required />
+          </label>
+          <label class="full-field">
+            마감일
+            <input v-model="coverLetterForm.deadline" type="datetime-local" />
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="secondary-button" @click="closeCoverLetterModal">
+            취소
+          </button>
+          <button type="submit" :disabled="isSavingCoverLetter">
+            {{ isSavingCoverLetter ? '저장 중...' : '저장' }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div
+      v-if="isQuestionModalOpen"
+      class="modal-backdrop"
+      role="presentation"
+      @click.self="closeQuestionModal"
+    >
+      <form class="modal-panel wide-modal" @submit.prevent="saveQuestion">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Question Form</p>
+            <h2>{{ isEditingQuestion ? '문항 수정' : '문항 추가' }}</h2>
+          </div>
+          <button
+            type="button"
+            class="icon-button"
+            aria-label="닫기"
+            @click="closeQuestionModal"
+          >
+            ×
+          </button>
+        </div>
+
+        <p v-if="formErrorMessage" class="error-message form-error">
+          {{ formErrorMessage }}
+        </p>
+
+        <div class="form-grid">
+          <label>
+            문항 순서
+            <input v-model="questionForm.questionOrder" type="number" min="1" required />
+          </label>
+          <label>
+            문항 유형
+            <select v-model="questionForm.questionType" required>
+              <option
+                v-for="option in questionTypeOptions"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </option>
+            </select>
+          </label>
+          <label>
+            최대 길이
+            <input v-model="questionForm.maxLength" type="number" min="0" />
+          </label>
+          <label>
+            길이 단위
+            <select v-model="questionForm.lengthUnit">
+              <option
+                v-for="option in lengthUnitOptions"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </option>
+            </select>
+          </label>
+          <label class="full-field checkbox-field">
+            <input v-model="questionForm.isSpaceIncluded" type="checkbox" />
+            공백 포함
+          </label>
+          <label class="full-field">
+            문항
+            <textarea
+              v-model.trim="questionForm.questionText"
+              rows="4"
+              required
+            />
+          </label>
+          <label class="full-field">
+            답변
+            <textarea v-model.trim="questionForm.answerText" rows="8" />
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="secondary-button" @click="closeQuestionModal">
+            취소
+          </button>
+          <button type="submit" :disabled="isSavingQuestion">
+            {{ isSavingQuestion ? '저장 중...' : '저장' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.cover-letter-page {
+  color: #1f2937;
+}
+
+.page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.page-header,
+.panel-header,
+.detail-header,
+.section-header,
+.modal-header,
+.actions,
+.header-actions,
+.question-actions,
+.question-meta {
+  display: flex;
+  align-items: center;
+}
+
+.page-header {
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  margin-bottom: 0;
+  font-size: 32px;
+}
+
+.cover-letter-layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.list-panel,
+.detail-panel,
+.modal-panel,
+.question-card,
+.similar-card,
+.insight-panel {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.list-panel,
+.detail-panel {
+  padding: 22px;
+}
+
+.panel-header,
+.detail-header,
+.section-header,
+.actions {
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.panel-header {
+  margin-bottom: 14px;
+}
+
+.panel-header h2,
+.section-header h3 {
+  margin-bottom: 0;
+}
+
+.cover-letter-card {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  padding: 14px;
+  text-align: left;
+}
+
+.cover-letter-card.active,
+.cover-letter-card:hover,
+.question-card.active {
+  border-color: #2563eb;
+  background: #f8fbff;
+}
+
+.cover-letter-card strong {
+  font-size: 17px;
+}
+
+.status-badge {
+  display: inline-flex;
+  width: fit-content;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 8px;
+}
+
+.detail-header {
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+
+.detail-header h2 {
+  margin: 10px 0 6px;
+  font-size: 26px;
+}
+
+.header-actions,
+.question-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 24px;
+}
+
+.summary-grid div {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.linked-job-summary {
+  grid-column: span 2;
+}
+
+dt {
+  margin-bottom: 5px;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.question-section {
+  border-top: 1px solid #e5e7eb;
+  padding-top: 22px;
+}
+
+.section-header {
+  margin-bottom: 16px;
+}
+
+.section-header p,
+.status-message,
+.empty-message,
+.empty-detail p,
+.cover-letter-card small,
+.question-card p,
+.similar-card p,
+.similar-card small {
+  color: #6b7280;
+}
+
+.question-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  margin-bottom: 12px;
+  padding: 18px;
+  cursor: pointer;
+}
+
+.question-meta {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.question-meta span {
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 8px;
+}
+
+.question-card h4 {
+  margin-bottom: 8px;
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+.question-card p,
+.similar-card p {
+  margin-bottom: 0;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.insight-panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 18px;
+  padding: 20px;
+}
+
+.insight-panel h3 {
+  margin-bottom: 12px;
+}
+
+.insight-panel strong {
+  display: inline-block;
+  margin-right: 8px;
+  color: #111827;
+}
+
+.similar-card {
+  padding: 14px;
+}
+
+.similar-card + .similar-card {
+  margin-top: 10px;
+}
+
+button {
+  border: 0;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #fff;
+  padding: 10px 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.secondary-button {
+  background: #1f2937;
+}
+
+.danger-button {
+  background: #dc2626;
+}
+
+.error-message,
+.success-message {
+  margin-bottom: 0;
+  font-weight: 700;
+  white-space: pre-line;
+}
+
+.error-message {
+  color: #dc2626;
+}
+
+.success-message {
+  color: #047857;
+}
+
+.modal-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(17 24 39 / 55%);
+  padding: 24px;
+}
+
+.modal-panel {
+  width: min(720px, 100%);
+  max-height: min(92vh, 900px);
+  overflow: auto;
+  padding: 24px;
+}
+
+.wide-modal {
+  width: min(920px, 100%);
+}
+
+.modal-header {
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.modal-header h2 {
+  margin-bottom: 0;
+}
+
+.icon-button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  padding: 0;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.form-error {
+  margin-bottom: 16px;
+  border-radius: 6px;
+  background: #fef2f2;
+  padding: 12px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.full-field {
+  grid-column: 1 / -1;
+}
+
+.checkbox-field {
+  flex-direction: row;
+  align-items: center;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  color: #111827;
+  font: inherit;
+  padding: 11px 12px;
+}
+
+input[type='checkbox'] {
+  width: auto;
+}
+
+textarea {
+  resize: vertical;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid #bfdbfe;
+  border-color: #2563eb;
+}
+
+.actions {
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+@media (max-width: 1100px) {
+  .cover-letter-layout,
+  .insight-panel {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .page-header,
+  .detail-header,
+  .section-header,
+  .actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .summary-grid,
+  .question-card,
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .linked-job-summary {
+    grid-column: auto;
+  }
+
+  .question-actions {
+    justify-content: flex-start;
+  }
+
+  .full-field {
+    grid-column: auto;
+  }
+}
+</style>

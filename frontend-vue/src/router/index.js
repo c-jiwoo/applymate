@@ -6,6 +6,7 @@ import SignupView from '@/views/auth/SignupView.vue'
 import JobListView from '@/views/job/JobListView.vue'
 import JobDetailView from '@/views/job/JobDetailView.vue'
 import ExperienceListView from '@/views/experience/ExperienceListView.vue'
+import CoverLetterView from '@/views/coverLetter/CoverLetterView.vue'
 import ResumeView from '@/views/resume/ResumeView.vue'
 import MyPageView from '@/views/user/MyPageView.vue'
 
@@ -42,6 +43,12 @@ const router = createRouter({
       path: '/experiences',
       name: 'experience-list',
       component: ExperienceListView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/cover-letters',
+      name: 'cover-letter',
+      component: CoverLetterView,
       meta: { requiresAuth: true },
     },
     {
