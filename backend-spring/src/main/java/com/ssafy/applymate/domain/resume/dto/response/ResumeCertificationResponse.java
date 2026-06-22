@@ -1,7 +1,9 @@
 package com.ssafy.applymate.domain.resume.dto.response;
 
 import java.time.LocalDate;
+import java.util.List;
 
+import com.ssafy.applymate.domain.file.dto.response.FileResponse;
 import com.ssafy.applymate.domain.resume.entity.ResumeCertification;
 
 import lombok.Getter;
@@ -17,6 +19,7 @@ public class ResumeCertificationResponse {
     private LocalDate acquiredDate;
     private LocalDate expirationDate;
     private String certificationNo;
+    private List<FileResponse> files;
 
     public static ResumeCertificationResponse from(ResumeCertification certification) {
         ResumeCertificationResponse response = new ResumeCertificationResponse();

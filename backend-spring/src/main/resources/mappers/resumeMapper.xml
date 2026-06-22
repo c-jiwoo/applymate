@@ -5,6 +5,20 @@
 
 <mapper namespace="com.ssafy.applymate.domain.resume.mapper.ResumeMapper">
 
+    <sql id="fileColumns">
+        f.file_id,
+        f.user_id,
+        f.original_name,
+        f.stored_name,
+        f.storage_path,
+        f.file_type,
+        f.mime_type,
+        f.size,
+        f.created_at,
+        f.updated_at,
+        f.deleted_at
+    </sql>
+
     <!-- ========================= -->
     <!-- 조회 -->
     <!-- ========================= -->
@@ -162,6 +176,198 @@
 	    FROM skills
 	    ORDER BY name
 	</select>
+
+    <select id="findEducationFiles" resultType="File">
+        SELECT <include refid="fileColumns" />
+        FROM education_files ef
+        JOIN educations e ON e.education_id = ef.education_id
+        JOIN files f ON f.file_id = ef.file_id
+        WHERE ef.education_id = #{educationId}
+          AND e.user_id = #{userId}
+          AND e.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.deleted_at IS NULL
+          AND ef.deleted_at IS NULL
+        ORDER BY ef.created_at DESC
+    </select>
+
+    <select id="findCareerFiles" resultType="File">
+        SELECT <include refid="fileColumns" />
+        FROM career_files cf
+        JOIN careers c ON c.career_id = cf.career_id
+        JOIN files f ON f.file_id = cf.file_id
+        WHERE cf.career_id = #{careerId}
+          AND c.user_id = #{userId}
+          AND c.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.deleted_at IS NULL
+          AND cf.deleted_at IS NULL
+        ORDER BY cf.created_at DESC
+    </select>
+
+    <select id="findCertificationFiles" resultType="File">
+        SELECT <include refid="fileColumns" />
+        FROM certification_files cf
+        JOIN certifications c ON c.certification_id = cf.certification_id
+        JOIN files f ON f.file_id = cf.file_id
+        WHERE cf.certification_id = #{certificationId}
+          AND c.user_id = #{userId}
+          AND c.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.deleted_at IS NULL
+          AND cf.deleted_at IS NULL
+        ORDER BY cf.created_at DESC
+    </select>
+
+    <select id="existsEducation" resultType="int">
+        SELECT COUNT(*)
+        FROM educations
+        WHERE education_id = #{educationId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </select>
+
+    <select id="existsCareer" resultType="int">
+        SELECT COUNT(*)
+        FROM careers
+        WHERE career_id = #{careerId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </select>
+
+    <select id="existsCertification" resultType="int">
+        SELECT COUNT(*)
+        FROM certifications
+        WHERE certification_id = #{certificationId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </select>
+
+    <insert id="linkEducationFile">
+        INSERT INTO education_files (
+            education_id,
+            file_id,
+            created_at,
+            updated_at,
+            deleted_at
+        )
+        SELECT
+            e.education_id,
+            f.file_id,
+            NOW(),
+            NOW(),
+            NULL
+        FROM educations e
+        JOIN files f ON f.file_id = #{fileId}
+        WHERE e.education_id = #{educationId}
+          AND e.user_id = #{userId}
+          AND e.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.file_type = #{fileType}
+          AND f.deleted_at IS NULL
+        ON DUPLICATE KEY UPDATE
+            deleted_at = NULL,
+            updated_at = NOW()
+    </insert>
+
+    <insert id="linkCareerFile">
+        INSERT INTO career_files (
+            career_id,
+            file_id,
+            created_at,
+            updated_at,
+            deleted_at
+        )
+        SELECT
+            c.career_id,
+            f.file_id,
+            NOW(),
+            NOW(),
+            NULL
+        FROM careers c
+        JOIN files f ON f.file_id = #{fileId}
+        WHERE c.career_id = #{careerId}
+          AND c.user_id = #{userId}
+          AND c.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.file_type = #{fileType}
+          AND f.deleted_at IS NULL
+        ON DUPLICATE KEY UPDATE
+            deleted_at = NULL,
+            updated_at = NOW()
+    </insert>
+
+    <insert id="linkCertificationFile">
+        INSERT INTO certification_files (
+            certification_id,
+            file_id,
+            created_at,
+            updated_at,
+            deleted_at
+        )
+        SELECT
+            c.certification_id,
+            f.file_id,
+            NOW(),
+            NOW(),
+            NULL
+        FROM certifications c
+        JOIN files f ON f.file_id = #{fileId}
+        WHERE c.certification_id = #{certificationId}
+          AND c.user_id = #{userId}
+          AND c.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.file_type = #{fileType}
+          AND f.deleted_at IS NULL
+        ON DUPLICATE KEY UPDATE
+            deleted_at = NULL,
+            updated_at = NOW()
+    </insert>
+
+    <update id="unlinkEducationFile">
+        UPDATE education_files ef
+        JOIN educations e ON e.education_id = ef.education_id
+        JOIN files f ON f.file_id = ef.file_id
+        SET ef.deleted_at = NOW(),
+            ef.updated_at = NOW()
+        WHERE ef.education_id = #{educationId}
+          AND ef.file_id = #{fileId}
+          AND e.user_id = #{userId}
+          AND e.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.deleted_at IS NULL
+          AND ef.deleted_at IS NULL
+    </update>
+
+    <update id="unlinkCareerFile">
+        UPDATE career_files cf
+        JOIN careers c ON c.career_id = cf.career_id
+        JOIN files f ON f.file_id = cf.file_id
+        SET cf.deleted_at = NOW(),
+            cf.updated_at = NOW()
+        WHERE cf.career_id = #{careerId}
+          AND cf.file_id = #{fileId}
+          AND c.user_id = #{userId}
+          AND c.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.deleted_at IS NULL
+          AND cf.deleted_at IS NULL
+    </update>
+
+    <update id="unlinkCertificationFile">
+        UPDATE certification_files cf
+        JOIN certifications c ON c.certification_id = cf.certification_id
+        JOIN files f ON f.file_id = cf.file_id
+        SET cf.deleted_at = NOW(),
+            cf.updated_at = NOW()
+        WHERE cf.certification_id = #{certificationId}
+          AND cf.file_id = #{fileId}
+          AND c.user_id = #{userId}
+          AND c.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.deleted_at IS NULL
+          AND cf.deleted_at IS NULL
+    </update>
 
 
     <!-- ========================= -->
