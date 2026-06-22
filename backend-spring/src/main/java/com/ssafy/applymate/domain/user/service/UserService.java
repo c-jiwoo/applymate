@@ -14,7 +14,7 @@ public interface UserService {
 	boolean existsByEmail(String email);
 	int addUser(User userDto);
 	int updateUser(Long userId, UserUpdateRequest userDto);
-	int updatePassword(Long userId, String password);
+	int updatePassword(Long userId, String currentPassword, String newPassword);
 	int deleteUser(Long userId);
 	
 	User findByLoginId(String loginId);
