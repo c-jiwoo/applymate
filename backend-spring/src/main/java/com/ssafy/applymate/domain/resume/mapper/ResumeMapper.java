@@ -5,6 +5,8 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.ssafy.applymate.domain.file.entity.File;
+import com.ssafy.applymate.domain.file.entity.FileType;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeActivityRequest;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeAwardRequest;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeCareerRequest;
@@ -38,6 +40,51 @@ public interface ResumeMapper {
     
     // 기술 선택 목록 조회
     List<ResumeSkill> findAllSkills();
+
+    List<File> findEducationFiles(@Param("userId") Long userId,
+                                  @Param("educationId") Long educationId);
+
+    List<File> findCareerFiles(@Param("userId") Long userId,
+                               @Param("careerId") Long careerId);
+
+    List<File> findCertificationFiles(@Param("userId") Long userId,
+                                      @Param("certificationId") Long certificationId);
+
+    int existsEducation(@Param("userId") Long userId,
+                        @Param("educationId") Long educationId);
+
+    int existsCareer(@Param("userId") Long userId,
+                     @Param("careerId") Long careerId);
+
+    int existsCertification(@Param("userId") Long userId,
+                            @Param("certificationId") Long certificationId);
+
+    int linkEducationFile(@Param("userId") Long userId,
+                          @Param("educationId") Long educationId,
+                          @Param("fileId") Long fileId,
+                          @Param("fileType") FileType fileType);
+
+    int linkCareerFile(@Param("userId") Long userId,
+                       @Param("careerId") Long careerId,
+                       @Param("fileId") Long fileId,
+                       @Param("fileType") FileType fileType);
+
+    int linkCertificationFile(@Param("userId") Long userId,
+                              @Param("certificationId") Long certificationId,
+                              @Param("fileId") Long fileId,
+                              @Param("fileType") FileType fileType);
+
+    int unlinkEducationFile(@Param("userId") Long userId,
+                            @Param("educationId") Long educationId,
+                            @Param("fileId") Long fileId);
+
+    int unlinkCareerFile(@Param("userId") Long userId,
+                         @Param("careerId") Long careerId,
+                         @Param("fileId") Long fileId);
+
+    int unlinkCertificationFile(@Param("userId") Long userId,
+                                @Param("certificationId") Long certificationId,
+                                @Param("fileId") Long fileId);
 
     
     // 추가

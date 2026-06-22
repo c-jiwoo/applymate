@@ -3,6 +3,7 @@ package com.ssafy.applymate.domain.resume.controller;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -12,8 +13,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import com.ssafy.applymate.domain.file.dto.response.FileResponse;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeActivityRequest;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeAwardRequest;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeCareerRequest;
@@ -29,6 +33,7 @@ import com.ssafy.applymate.global.security.CustomUserDetails;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @Tag(name = "Resume", description = "이력 API")
@@ -64,7 +69,7 @@ public class ResumeController {
     @PostMapping("/educations")
     public ResponseEntity<Void> addEducation(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody ResumeEducationRequest education
+            @Valid @RequestBody ResumeEducationRequest education
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.addEducation(userId, education);
@@ -79,7 +84,7 @@ public class ResumeController {
     public ResponseEntity<Void> updateEducation(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long educationId,
-            @RequestBody ResumeEducationRequest education
+            @Valid @RequestBody ResumeEducationRequest education
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.updateEducation(userId, educationId, education);
@@ -103,6 +108,39 @@ public class ResumeController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "학력 증빙자료 업로드 및 연결")
+    @PostMapping(value = "/educations/{educationId}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<FileResponse> uploadAndLinkEducationFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long educationId,
+            @RequestParam("file") MultipartFile file
+    ) {
+        FileResponse response = resumeService.uploadAndLinkEducationFile(userDetails.getUserId(), educationId, file);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @Operation(summary = "학력 증빙자료 연결")
+    @PostMapping("/educations/{educationId}/files/{fileId}")
+    public ResponseEntity<Void> linkEducationFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long educationId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.linkEducationFile(userDetails.getUserId(), educationId, fileId);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @Operation(summary = "학력 증빙자료 연결 해제")
+    @DeleteMapping("/educations/{educationId}/files/{fileId}")
+    public ResponseEntity<Void> unlinkEducationFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long educationId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.unlinkEducationFile(userDetails.getUserId(), educationId, fileId);
+        return ResponseEntity.noContent().build();
+    }
+
     // =========================
     // 교육 이수
     // =========================
@@ -111,7 +149,7 @@ public class ResumeController {
     @PostMapping("/trainings")
     public ResponseEntity<Void> addTraining(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody ResumeTrainingRequest training
+            @Valid @RequestBody ResumeTrainingRequest training
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.addTraining(userId, training);
@@ -126,7 +164,7 @@ public class ResumeController {
     public ResponseEntity<Void> updateTraining(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long trainingId,
-            @RequestBody ResumeTrainingRequest training
+            @Valid @RequestBody ResumeTrainingRequest training
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.updateTraining(userId, trainingId, training);
@@ -158,7 +196,7 @@ public class ResumeController {
     @PostMapping("/careers")
     public ResponseEntity<Void> addCareer(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody ResumeCareerRequest career
+            @Valid @RequestBody ResumeCareerRequest career
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.addCareer(userId, career);
@@ -173,7 +211,7 @@ public class ResumeController {
     public ResponseEntity<Void> updateCareer(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long careerId,
-            @RequestBody ResumeCareerRequest career
+            @Valid @RequestBody ResumeCareerRequest career
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.updateCareer(userId, careerId, career);
@@ -197,6 +235,39 @@ public class ResumeController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "경력 증빙자료 업로드 및 연결")
+    @PostMapping(value = "/careers/{careerId}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<FileResponse> uploadAndLinkCareerFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long careerId,
+            @RequestParam("file") MultipartFile file
+    ) {
+        FileResponse response = resumeService.uploadAndLinkCareerFile(userDetails.getUserId(), careerId, file);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @Operation(summary = "경력 증빙자료 연결")
+    @PostMapping("/careers/{careerId}/files/{fileId}")
+    public ResponseEntity<Void> linkCareerFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long careerId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.linkCareerFile(userDetails.getUserId(), careerId, fileId);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @Operation(summary = "경력 증빙자료 연결 해제")
+    @DeleteMapping("/careers/{careerId}/files/{fileId}")
+    public ResponseEntity<Void> unlinkCareerFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long careerId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.unlinkCareerFile(userDetails.getUserId(), careerId, fileId);
+        return ResponseEntity.noContent().build();
+    }
+
     // =========================
     // 활동
     // =========================
@@ -205,7 +276,7 @@ public class ResumeController {
     @PostMapping("/activities")
     public ResponseEntity<Void> addActivity(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody ResumeActivityRequest activity
+            @Valid @RequestBody ResumeActivityRequest activity
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.addActivity(userId, activity);
@@ -220,7 +291,7 @@ public class ResumeController {
     public ResponseEntity<Void> updateActivity(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long activityId,
-            @RequestBody ResumeActivityRequest activity
+            @Valid @RequestBody ResumeActivityRequest activity
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.updateActivity(userId, activityId, activity);
@@ -252,7 +323,7 @@ public class ResumeController {
     @PostMapping("/awards")
     public ResponseEntity<Void> addAward(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody ResumeAwardRequest award
+            @Valid @RequestBody ResumeAwardRequest award
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.addAward(userId, award);
@@ -267,7 +338,7 @@ public class ResumeController {
     public ResponseEntity<Void> updateAward(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long awardId,
-            @RequestBody ResumeAwardRequest award
+            @Valid @RequestBody ResumeAwardRequest award
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.updateAward(userId, awardId, award);
@@ -299,7 +370,7 @@ public class ResumeController {
     @PostMapping("/certifications")
     public ResponseEntity<Void> addCertification(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody ResumeCertificationRequest certification
+            @Valid @RequestBody ResumeCertificationRequest certification
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.addCertification(userId, certification);
@@ -314,7 +385,7 @@ public class ResumeController {
     public ResponseEntity<Void> updateCertification(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long certificationId,
-            @RequestBody ResumeCertificationRequest certification
+            @Valid @RequestBody ResumeCertificationRequest certification
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.updateCertification(userId, certificationId, certification);
@@ -338,6 +409,39 @@ public class ResumeController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "자격증 증빙자료 업로드 및 연결")
+    @PostMapping(value = "/certifications/{certificationId}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<FileResponse> uploadAndLinkCertificationFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long certificationId,
+            @RequestParam("file") MultipartFile file
+    ) {
+        FileResponse response = resumeService.uploadAndLinkCertificationFile(userDetails.getUserId(), certificationId, file);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @Operation(summary = "자격증 증빙자료 연결")
+    @PostMapping("/certifications/{certificationId}/files/{fileId}")
+    public ResponseEntity<Void> linkCertificationFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long certificationId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.linkCertificationFile(userDetails.getUserId(), certificationId, fileId);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @Operation(summary = "자격증 증빙자료 연결 해제")
+    @DeleteMapping("/certifications/{certificationId}/files/{fileId}")
+    public ResponseEntity<Void> unlinkCertificationFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long certificationId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.unlinkCertificationFile(userDetails.getUserId(), certificationId, fileId);
+        return ResponseEntity.noContent().build();
+    }
+
     // =========================
     // 어학 점수
     // =========================
@@ -346,7 +450,7 @@ public class ResumeController {
     @PostMapping("/language-scores")
     public ResponseEntity<Void> addLanguageScore(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody ResumeLanguageScoreRequest languageScore
+            @Valid @RequestBody ResumeLanguageScoreRequest languageScore
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.addLanguageScore(userId, languageScore);
@@ -361,7 +465,7 @@ public class ResumeController {
     public ResponseEntity<Void> updateLanguageScore(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long languageScoreId,
-            @RequestBody ResumeLanguageScoreRequest languageScore
+            @Valid @RequestBody ResumeLanguageScoreRequest languageScore
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.updateLanguageScore(userId, languageScoreId, languageScore);
@@ -393,7 +497,7 @@ public class ResumeController {
     @PostMapping("/skills")
     public ResponseEntity<Void> addUserSkill(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody ResumeUserSkillRequest userSkill
+            @Valid @RequestBody ResumeUserSkillRequest userSkill
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.addUserSkill(userId, userSkill);
@@ -408,7 +512,7 @@ public class ResumeController {
     public ResponseEntity<Void> updateUserSkill(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long skillId,
-            @RequestBody ResumeUserSkillRequest userSkill
+            @Valid @RequestBody ResumeUserSkillRequest userSkill
     ) {
         Long userId = userDetails.getUserId();
         int cnt = resumeService.updateUserSkill(userId, skillId, userSkill);

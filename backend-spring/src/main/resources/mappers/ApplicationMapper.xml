@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ssafy.applymate.domain.application.mapper.ApplicationMapper">
+
+    <sql id="applicationColumns">
+        application_id,
+        user_id,
+        job_id,
+        cover_letter_id,
+        company_name,
+        position,
+        application_status,
+        applied_at,
+        deadline,
+        memo,
+        created_at,
+        updated_at,
+        deleted_at
+    </sql>
+
+    <insert id="insertApplication"
+            parameterType="Application"
+            useGeneratedKeys="true"
+            keyProperty="applicationId">
+        INSERT INTO applications (
+            user_id,
+            job_id,
+            company_name,
+            position,
+            application_status,
+            applied_at,
+            deadline,
+            memo,
+            created_at,
+            updated_at
+        )
+        VALUES (
+            #{userId},
+            #{jobId},
+            #{companyName},
+            #{position},
+            #{applicationStatus},
+            #{appliedAt},
+            #{deadline},
+            #{memo},
+            NOW(),
+            NOW()
+        )
+    </insert>
+
+    <select id="selectApplicationList" resultType="Application">
+        SELECT
+            <include refid="applicationColumns"/>
+        FROM applications
+        WHERE user_id = #{userId}
+          AND deleted_at IS NULL
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="selectApplication" resultType="Application">
+        SELECT
+            <include refid="applicationColumns"/>
+        FROM applications
+        WHERE user_id = #{userId}
+          AND application_id = #{applicationId}
+          AND deleted_at IS NULL
+    </select>
+
+    <update id="updateApplicationStatus">
+        UPDATE applications
+        SET application_status = #{applicationStatus},
+            updated_at = NOW()
+        WHERE user_id = #{userId}
+          AND application_id = #{applicationId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="deleteApplication">
+        UPDATE applications
+        SET deleted_at = NOW(),
+            updated_at = NOW()
+        WHERE user_id = #{userId}
+          AND application_id = #{applicationId}
+          AND deleted_at IS NULL
+    </update>
+    
+    <update id="updateApplicationCoverLetter">
+        UPDATE applications
+        SET cover_letter_id = #{coverLetterId},
+            updated_at = NOW()
+        WHERE user_id = #{userId}
+          AND application_id = #{applicationId}
+          AND deleted_at IS NULL
+    </update>
+
+</mapper>

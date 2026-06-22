@@ -3,6 +3,7 @@ package com.ssafy.applymate.domain.coverletter.controller;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -12,18 +13,22 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterCreateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterQuestionCreateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterQuestionUpdateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterUpdateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterDetailResponse;
+import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterExperienceRecommendationResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterQuestionAnalyzeResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterQuestionResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterSimilarQuestionResponse;
 import com.ssafy.applymate.domain.coverletter.service.CoverLetterService;
+import com.ssafy.applymate.domain.file.entity.FileType;
 import com.ssafy.applymate.global.security.CustomUserDetails;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -42,13 +47,14 @@ public class CoverLetterController {
     @PostMapping
     public ResponseEntity<Long> createCoverLetter(
     		@AuthenticationPrincipal CustomUserDetails userDetails,
+    		@RequestParam(required = false) Long applicationId,
     		@RequestBody CoverLetterCreateRequest request) {
 
         if (request.getStatus() == null) {
             return ResponseEntity.badRequest().build();
         }
         
-        Long coverLetterId = coverLetterService.createCoverLetter(userDetails.getUserId(), request);
+        Long coverLetterId = coverLetterService.createCoverLetter(userDetails.getUserId(), applicationId, request);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(coverLetterId);  // 201 Created + coverLetterId 반환
     }
@@ -173,6 +179,73 @@ public class CoverLetterController {
                 coverLetterService.getSimilarQuestions(userDetails.getUserId(), coverLetterId, questionId);
 
         return ResponseEntity.ok(response);
+    }
+    
+    @Operation(summary = "문항 기반 경험 추천", description = "자기소개서 문항 내용과 사용자의 경험 목록을 기반으로 해당 문항에 활용하기 좋은 경험을 AI로 추천합니다.")
+    @PostMapping("/{coverLetterId}/questions/{questionId}/recommendations")
+    public ResponseEntity<List<CoverLetterExperienceRecommendationResponse>> recommendExperiences(
+    		@AuthenticationPrincipal CustomUserDetails userDetails,
+    		@PathVariable Long coverLetterId,
+    		@PathVariable Long questionId
+    ) {
+    	List<CoverLetterExperienceRecommendationResponse> responses =
+    			coverLetterService.recommendExperiences(
+    					userDetails.getUserId(),
+    					coverLetterId,
+    					questionId
+    			);
+
+    	return ResponseEntity.ok(responses);
+    }
+    
+    @Operation(summary = "자기소개서 증빙자료 업로드 및 연결", description = "파일을 업로드한 뒤 해당 자기소개서의 증빙자료로 연결합니다.")
+    @PostMapping(value = "/{coverLetterId}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Long> uploadAndConnectFile(
+    		@AuthenticationPrincipal CustomUserDetails userDetails,
+    		@PathVariable Long coverLetterId,
+    		@RequestParam("file") MultipartFile file,
+    		@RequestParam("fileType") FileType fileType) {
+    	
+    	Long fileId = coverLetterService.uploadAndConnectFile(
+    			userDetails.getUserId(),
+    			coverLetterId,
+    			file,
+    			fileType
+    	);
+
+    	return ResponseEntity.status(HttpStatus.CREATED).body(fileId);
+    }
+
+    @Operation(summary = "자기소개서 증빙자료 연결", description = "이미 업로드된 파일을 해당 자기소개서의 증빙자료로 연결합니다.")
+    @PostMapping("/{coverLetterId}/files/{fileId}")
+    public ResponseEntity<Void> connectFile(
+    		@AuthenticationPrincipal CustomUserDetails userDetails,
+    		@PathVariable Long coverLetterId,
+    		@PathVariable Long fileId) {
+    	
+    	coverLetterService.connectFile(
+    			userDetails.getUserId(),
+    			coverLetterId,
+    			fileId
+    	);
+
+    	return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "자기소개서 증빙자료 연결 해제", description = "해당 자기소개서와 파일의 연결만 해제합니다.")
+    @DeleteMapping("/{coverLetterId}/files/{fileId}")
+    public ResponseEntity<Void> disconnectFile(
+    		@AuthenticationPrincipal CustomUserDetails userDetails,
+    		@PathVariable Long coverLetterId,
+    		@PathVariable Long fileId) {
+    	
+    	coverLetterService.disconnectFile(
+    			userDetails.getUserId(),
+    			coverLetterId,
+    			fileId
+    	);
+
+    	return ResponseEntity.noContent().build();
     }
     
 }

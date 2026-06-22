@@ -71,9 +71,41 @@ public class UserServiceImpl implements UserService {
 
 	@Override
 	@Transactional
-	public int updatePassword(Long userId, String password) {
-		String encodedPassword = passwordEncoder.encode(password);
-		return userMapper.updatePassword(userId, encodedPassword);
+	public int updatePassword(
+	        Long userId,
+	        String currentPassword,
+	        String newPassword
+	) {
+	    String encodedPassword = userMapper.selectPasswordByUserId(userId);
+
+	    if (encodedPassword == null) {
+	        throw new ApplyMateException(ErrorCode.USER_NOT_FOUND);
+	    }
+
+	    if (!passwordEncoder.matches(currentPassword, encodedPassword)) {
+	        throw new ApplyMateException(ErrorCode.INVALID_CURRENT_PASSWORD);
+	    }
+
+	    if (passwordEncoder.matches(newPassword, encodedPassword)) {
+	        throw new ApplyMateException(ErrorCode.SAME_AS_CURRENT_PASSWORD);
+	    }
+
+	    String newEncodedPassword = passwordEncoder.encode(newPassword);
+
+	    return userMapper.updatePassword(userId, newEncodedPassword);
+	}
+	
+	@Override
+	@Transactional
+	public int resetPasswordByAdmin(Long userId, String newPassword) {
+	    String encodedPassword = passwordEncoder.encode(newPassword);
+	    int count = userMapper.updatePassword(userId, encodedPassword);
+
+	    if (count == 0) {
+	        throw new ApplyMateException(ErrorCode.USER_NOT_FOUND);
+	    }
+
+	    return count;
 	}
 
 	@Override

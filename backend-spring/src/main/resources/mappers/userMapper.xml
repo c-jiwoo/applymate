@@ -126,4 +126,11 @@
 	      AND status = 'ACTIVE'
 	</select>
 		
+	<select id="selectPasswordByUserId" resultType="String">
+	    SELECT password
+	    FROM users
+	    WHERE user_id = #{userId}
+	      AND deleted_at IS NULL
+	</select>
+
 </mapper>

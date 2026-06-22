@@ -1,5 +1,5 @@
 <script setup>
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
@@ -12,12 +12,25 @@ const form = reactive({
   password: '',
 })
 
-const handleSubmit = () => {
-  // 지금은 API 연결 전이라 임시 로그인 처리
-  authStore.login()
+const errorMessage = ref('')
+const isSubmitting = ref(false)
 
-  const redirectPath = route.query.redirect || '/'
-  router.push(redirectPath)
+const handleSubmit = async () => {
+  errorMessage.value = ''
+  isSubmitting.value = true
+
+  try {
+    await authStore.login(form)
+
+    const redirectPath = route.query.redirect || '/'
+    router.replace(redirectPath)
+  } catch (error) {
+    errorMessage.value =
+      error.response?.data?.message ||
+      '아이디 또는 비밀번호를 확인해주세요.'
+  } finally {
+    isSubmitting.value = false
+  }
 }
 </script>
 
@@ -28,15 +41,33 @@ const handleSubmit = () => {
     <form class="form" @submit.prevent="handleSubmit">
       <label>
         아이디
-        <input v-model="form.loginId" type="text" placeholder="아이디를 입력하세요" />
+        <input
+          v-model.trim="form.loginId"
+          type="text"
+          placeholder="아이디를 입력하세요"
+          autocomplete="username"
+          required
+        />
       </label>
 
       <label>
         비밀번호
-        <input v-model="form.password" type="password" placeholder="비밀번호를 입력하세요" />
+        <input
+          v-model="form.password"
+          type="password"
+          placeholder="비밀번호를 입력하세요"
+          autocomplete="current-password"
+          required
+        />
       </label>
 
-      <button type="submit">로그인</button>
+      <button type="submit" :disabled="isSubmitting">
+        {{ isSubmitting ? '로그인 중...' : '로그인' }}
+      </button>
+
+      <p v-if="errorMessage" class="error-message">
+        {{ errorMessage }}
+      </p>
     </form>
   </section>
 </template>
@@ -66,5 +97,15 @@ input {
 button {
   padding: 10px;
   cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.error-message {
+  margin: 0;
+  color: #d32f2f;
 }
 </style>

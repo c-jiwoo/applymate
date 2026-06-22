@@ -7,6 +7,7 @@ backend-spring/.settings/
 backend-spring/.classpath
 backend-spring/.project
 backend-spring/.factorypath
+backend-spring/bin/
 
 # Frontend - Vue
 # 하위 폴더 .gitignore에서 관리

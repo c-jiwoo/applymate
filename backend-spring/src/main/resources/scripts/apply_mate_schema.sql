@@ -78,13 +78,21 @@ CREATE TABLE jobs (
     preference_text TEXT NULL,
     process_text TEXT NULL,
     approval_status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    ai_status VARCHAR(20) NOT NULL DEFAULT 'NOT_STARTED',
+    rejection_reason VARCHAR(500) NULL,
+    reviewed_by BIGINT NULL,
+    reviewed_at DATETIME NULL,
+    deletion_reason VARCHAR(500) NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     deleted_at DATETIME NULL,
     
     INDEX idx_jobs_approval_status (approval_status),
+    INDEX idx_jobs_ai_status (ai_status),
     INDEX idx_jobs_end_date (end_date),
-    UNIQUE KEY uk_jobs_source_external_id (source_site, external_job_id)
+    UNIQUE KEY uk_jobs_source_external_id (source_site, external_job_id),
+    CONSTRAINT fk_jobs_reviewed_by
+        FOREIGN KEY (reviewed_by) REFERENCES users(user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE job_ai_results (
@@ -99,6 +107,30 @@ CREATE TABLE job_ai_results (
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     deleted_at DATETIME NULL,
     CONSTRAINT fk_job_ai_results_job
+        FOREIGN KEY (job_id) REFERENCES jobs(job_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE job_sync_changes (
+    sync_change_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    job_id BIGINT NOT NULL,
+    company_name VARCHAR(100) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    position VARCHAR(100) NULL,
+    employment_type VARCHAR(50) NULL,
+    career_level VARCHAR(50) NULL,
+    location VARCHAR(100) NULL,
+    start_date DATETIME NULL,
+    end_date DATETIME NULL,
+    original_url VARCHAR(500) NULL,
+    raw_content LONGTEXT NULL,
+    qualification_text TEXT NULL,
+    preference_text TEXT NULL,
+    process_text TEXT NULL,
+    changed_fields JSON NOT NULL,
+    detected_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    applied_at DATETIME NULL,
+    INDEX idx_job_sync_changes_job_detected (job_id, detected_at),
+    CONSTRAINT fk_job_sync_changes_job
         FOREIGN KEY (job_id) REFERENCES jobs(job_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -459,8 +491,6 @@ CREATE TABLE cover_letter_files (
     cover_letter_id BIGINT NOT NULL,
     file_id BIGINT NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    deleted_at DATETIME NULL,
     PRIMARY KEY (cover_letter_id, file_id),
     CONSTRAINT fk_cover_letter_files_cover_letter
         FOREIGN KEY (cover_letter_id) REFERENCES cover_letters(cover_letter_id),
@@ -503,8 +533,6 @@ CREATE TABLE application_files (
     application_id BIGINT NOT NULL,
     file_id BIGINT NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    deleted_at DATETIME NULL,
     PRIMARY KEY (application_id, file_id),
     CONSTRAINT fk_application_files_application
         FOREIGN KEY (application_id) REFERENCES applications(application_id),

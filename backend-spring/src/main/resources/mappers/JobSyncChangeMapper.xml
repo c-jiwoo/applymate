@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ssafy.applymate.domain.job.mapper.JobSyncChangeMapper">
+
+    <sql id="columns">
+        sync_change_id, job_id, company_name, title, position,
+        employment_type, career_level, location, start_date, end_date,
+        original_url, raw_content, qualification_text, preference_text,
+        process_text, changed_fields, detected_at, applied_at
+    </sql>
+
+    <select id="findLatestByJobId" resultType="JobSyncChange">
+        SELECT <include refid="columns"/>
+        FROM job_sync_changes
+        WHERE job_id = #{jobId}
+        ORDER BY detected_at DESC, sync_change_id DESC
+        LIMIT 1
+    </select>
+
+    <select id="findAllByJobId" resultType="JobSyncChange">
+        SELECT <include refid="columns"/>
+        FROM job_sync_changes
+        WHERE job_id = #{jobId}
+        ORDER BY detected_at DESC, sync_change_id DESC
+    </select>
+
+    <insert id="insert" parameterType="JobSyncChange"
+            useGeneratedKeys="true" keyProperty="syncChangeId">
+        INSERT INTO job_sync_changes (
+            job_id, company_name, title, position, employment_type,
+            career_level, location, start_date, end_date, original_url,
+            raw_content, qualification_text, preference_text, process_text,
+            changed_fields
+        ) VALUES (
+            #{jobId}, #{companyName}, #{title}, #{position}, #{employmentType},
+            #{careerLevel}, #{location}, #{startDate}, #{endDate}, #{originalUrl},
+            #{rawContent}, #{qualificationText}, #{preferenceText}, #{processText},
+            #{changedFields}
+        )
+    </insert>
+
+    <update id="markApplied">
+        UPDATE job_sync_changes
+        SET applied_at = NOW()
+        WHERE sync_change_id = #{syncChangeId}
+          AND applied_at IS NULL
+    </update>
+
+</mapper>

@@ -2,6 +2,9 @@ package com.ssafy.applymate.domain.resume.service;
 
 import java.util.List;
 
+import org.springframework.web.multipart.MultipartFile;
+
+import com.ssafy.applymate.domain.file.dto.response.FileResponse;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeActivityRequest;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeAwardRequest;
 import com.ssafy.applymate.domain.resume.dto.request.ResumeCareerRequest;
@@ -22,6 +25,9 @@ public interface ResumeService {
     int addEducation(Long userId, ResumeEducationRequest education);
     int updateEducation(Long userId, Long educationId, ResumeEducationRequest education);
     int deleteEducation(Long userId, Long educationId);
+    FileResponse uploadAndLinkEducationFile(Long userId, Long educationId, MultipartFile file);
+    void linkEducationFile(Long userId, Long educationId, Long fileId);
+    void unlinkEducationFile(Long userId, Long educationId, Long fileId);
 
     int addTraining(Long userId, ResumeTrainingRequest training);
     int updateTraining(Long userId, Long trainingId, ResumeTrainingRequest training);
@@ -30,6 +36,9 @@ public interface ResumeService {
     int addCareer(Long userId, ResumeCareerRequest career);
     int updateCareer(Long userId, Long careerId, ResumeCareerRequest career);
     int deleteCareer(Long userId, Long careerId);
+    FileResponse uploadAndLinkCareerFile(Long userId, Long careerId, MultipartFile file);
+    void linkCareerFile(Long userId, Long careerId, Long fileId);
+    void unlinkCareerFile(Long userId, Long careerId, Long fileId);
 
     int addActivity(Long userId, ResumeActivityRequest activity);
     int updateActivity(Long userId, Long activityId, ResumeActivityRequest activity);
@@ -42,6 +51,9 @@ public interface ResumeService {
     int addCertification(Long userId, ResumeCertificationRequest certification);
     int updateCertification(Long userId, Long certificationId, ResumeCertificationRequest certification);
     int deleteCertification(Long userId, Long certificationId);
+    FileResponse uploadAndLinkCertificationFile(Long userId, Long certificationId, MultipartFile file);
+    void linkCertificationFile(Long userId, Long certificationId, Long fileId);
+    void unlinkCertificationFile(Long userId, Long certificationId, Long fileId);
 
     int addLanguageScore(Long userId, ResumeLanguageScoreRequest languageScore);
     int updateLanguageScore(Long userId, Long languageScoreId, ResumeLanguageScoreRequest languageScore);

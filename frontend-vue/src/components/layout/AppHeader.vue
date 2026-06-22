@@ -1,9 +1,16 @@
 <script setup>
+import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
 const authStore = useAuthStore()
+const isAdmin = computed(() => authStore.role === 'ADMIN')
+
+const handleLogout = async () => {
+  await authStore.logout()
+  router.replace('/login')
+}
 </script>
 
 <template>
@@ -13,12 +20,17 @@ const authStore = useAuthStore()
     <nav class="nav">
       <RouterLink to="/jobs">채용공고</RouterLink>
       <RouterLink to="/experiences">경험관리</RouterLink>
+      <RouterLink to="/cover-letters">자기소개서</RouterLink>
+      <RouterLink to="/resumes">이력관리</RouterLink>
       <RouterLink to="/mypage">마이페이지</RouterLink>
     </nav>
 
     <div class="auth-area">
       <template v-if="authStore.isLoggedIn">
-        <span>{{ authStore.user.name }}님</span>
+        <RouterLink v-if="isAdmin" class="admin-link" to="/admin/users">
+          관리자
+        </RouterLink>
+        <span>{{ authStore.user?.name || '사용자' }}님</span>
         <button type="button" @click="handleLogout">로그아웃</button>
       </template>
 
@@ -35,11 +47,13 @@ const authStore = useAuthStore()
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 24px;
   padding: 20px 40px;
   border-bottom: 1px solid #e5e5e5;
 }
 
 .logo {
+  flex: 0 0 auto;
   font-size: 24px;
   font-weight: 700;
   text-decoration: none;
@@ -48,6 +62,7 @@ const authStore = useAuthStore()
 
 .nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 20px;
 }
 
@@ -57,13 +72,34 @@ const authStore = useAuthStore()
   color: #333;
 }
 
+.nav a.router-link-active {
+  color: #2563eb;
+  font-weight: 800;
+}
+
 .auth-area {
   display: flex;
   align-items: center;
+  flex: 0 0 auto;
   gap: 12px;
+}
+
+.admin-link {
+  border-radius: 6px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  padding: 7px 10px;
+  font-weight: 800;
 }
 
 button {
   cursor: pointer;
+}
+
+@media (max-width: 860px) {
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }
 </style>

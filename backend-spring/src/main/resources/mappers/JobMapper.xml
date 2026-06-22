@@ -25,23 +25,54 @@
             preference_text,
             process_text,
     		approval_status,
+            ai_status,
+            rejection_reason,
+            reviewed_by,
+            reviewed_at,
+            deletion_reason,
             created_at,
             updated_at,
             deleted_at
         FROM jobs
         WHERE deleted_at IS NULL
           AND approval_status = 'APPROVED'
-          <if test="recruitmentStatus == 'OPEN'">
-          	AND (end_date IS NULL OR end_date &gt;= NOW())
+          <if test="recruitmentStatus != null and recruitmentStatus.name() == 'OPEN'">
+            AND end_date &gt;= NOW()
           </if>
 	
-	      <if test="recruitmentStatus == 'CLOSED'">
+	      <if test="recruitmentStatus != null and recruitmentStatus.name() == 'CLOSED'">
 	        AND end_date &lt; NOW()
 	      </if>
 	
-	      <if test="recruitmentStatus == 'UNKNOWN'">
+	      <if test="recruitmentStatus != null and recruitmentStatus.name() == 'UNKNOWN'">
 	        AND end_date is NULL
-	      </if>		
+	      </if>
+          <if test="keyword != null and keyword != ''">
+            AND (company_name LIKE CONCAT('%', #{keyword}, '%')
+                OR title LIKE CONCAT('%', #{keyword}, '%')
+                OR position LIKE CONCAT('%', #{keyword}, '%')
+                OR location LIKE CONCAT('%', #{keyword}, '%')
+                OR qualification_text LIKE CONCAT('%', #{keyword}, '%')
+                OR preference_text LIKE CONCAT('%', #{keyword}, '%'))
+          </if>
+          <if test="position != null and position != ''">
+            AND position LIKE CONCAT('%', #{position}, '%')
+          </if>
+          <if test="location != null and location != ''">
+            AND location LIKE CONCAT('%', #{location}, '%')
+          </if>
+          <if test="careerLevel != null and careerLevel != ''">
+            AND career_level LIKE CONCAT('%', #{careerLevel}, '%')
+          </if>
+          <if test="employmentType != null and employmentType != ''">
+            AND employment_type LIKE CONCAT('%', #{employmentType}, '%')
+          </if>
+          <if test="qualification != null and qualification != ''">
+            AND qualification_text LIKE CONCAT('%', #{qualification}, '%')
+          </if>
+          <if test="preference != null and preference != ''">
+            AND preference_text LIKE CONCAT('%', #{preference}, '%')
+          </if>
         ORDER BY end_date IS NULL, end_date ASC, job_id DESC
     </select>
 
@@ -65,6 +96,11 @@
             preference_text,
             process_text,
     		approval_status,
+            ai_status,
+            rejection_reason,
+            reviewed_by,
+            reviewed_at,
+            deletion_reason,
             created_at,
             updated_at,
             deleted_at
@@ -111,6 +147,19 @@
 	          #{jobId}
 	      </foreach>
 	</select>
+
+    <select id="findJobIdsForAiAnalysis" resultType="long">
+        SELECT job_id
+        FROM jobs
+        WHERE deleted_at IS NULL
+          AND approval_status = 'PENDING'
+          AND ai_status IN ('NOT_STARTED', 'FAILED')
+        ORDER BY
+            CASE WHEN ai_status = 'NOT_STARTED' THEN 0 ELSE 1 END,
+            created_at ASC,
+            job_id ASC
+        LIMIT #{limit}
+    </select>
 	
 	<!-- 공고 이미 존재하는지 조회 -->
 	<select id="findBySourceSiteAndExternalJobId" resultType="Job">
@@ -132,13 +181,17 @@
 	        preference_text,
 	        process_text,
 	        approval_status,
+            ai_status,
+            rejection_reason,
+            reviewed_by,
+            reviewed_at,
+            deletion_reason,
 	        created_at,
 	        updated_at,
 	        deleted_at
 	    FROM jobs
 	    WHERE source_site = #{sourceSite}
 	      AND external_job_id = #{externalJobId}
-	      AND deleted_at IS NULL
 	</select>
 	
 	<insert id="insertJob" parameterType="Job" useGeneratedKeys="true" keyProperty="jobId">
@@ -158,7 +211,8 @@
 	        qualification_text,
 	        preference_text,
 	        process_text,
-	        approval_status
+	        approval_status,
+            ai_status
 	    ) VALUES (
 	        #{externalJobId},
 	        #{companyName},
@@ -175,7 +229,8 @@
 	        #{qualificationText},
 	        #{preferenceText},
 	        #{processText},
-	        #{approvalStatus}
+	        #{approvalStatus},
+            #{aiStatus}
 	    )
 	</insert>
 	
@@ -200,5 +255,192 @@
 	      AND external_job_id = #{externalJobId}
 	      AND deleted_at IS NULL
 	</update>
+
+    <sql id="adminJobFilters">
+        <choose>
+            <when test="archived">
+                deleted_at IS NOT NULL
+            </when>
+            <otherwise>
+                deleted_at IS NULL
+            </otherwise>
+        </choose>
+        <if test="approvalStatus != null">
+            AND approval_status = #{approvalStatus}
+        </if>
+        <if test="recruitmentStatus == 'OPEN'">
+            AND end_date &gt;= NOW()
+        </if>
+        <if test="recruitmentStatus == 'CLOSED'">
+            AND end_date &lt; NOW()
+        </if>
+        <if test="recruitmentStatus == 'UNKNOWN'">
+            AND end_date IS NULL
+        </if>
+        <if test="sourceSite != null and sourceSite != ''">
+            AND source_site = #{sourceSite}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (company_name LIKE CONCAT('%', #{keyword}, '%')
+                OR title LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+    </sql>
+
+    <select id="findJobsForAdmin" resultType="Job">
+        SELECT
+            job_id, external_job_id, company_name, title, position,
+            employment_type, career_level, location, start_date, end_date,
+            original_url, source_site, raw_content, qualification_text,
+            preference_text, process_text, approval_status, ai_status,
+            rejection_reason, reviewed_by, reviewed_at, deletion_reason,
+            created_at, updated_at, deleted_at
+        FROM jobs
+        WHERE <include refid="adminJobFilters"/>
+        ORDER BY created_at DESC, job_id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countJobsForAdmin" resultType="long">
+        SELECT COUNT(*)
+        FROM jobs
+        WHERE <include refid="adminJobFilters"/>
+    </select>
+
+    <select id="findJobByIdForAdmin" resultType="Job">
+        SELECT
+            job_id, external_job_id, company_name, title, position,
+            employment_type, career_level, location, start_date, end_date,
+            original_url, source_site, raw_content, qualification_text,
+            preference_text, process_text, approval_status, ai_status,
+            rejection_reason, reviewed_by, reviewed_at, deletion_reason,
+            created_at, updated_at, deleted_at
+        FROM jobs
+        WHERE job_id = #{jobId}
+    </select>
+
+    <update id="updateJob" parameterType="Job">
+        UPDATE jobs
+        <set>
+            <if test="companyName != null">company_name = #{companyName},</if>
+            <if test="title != null">title = #{title},</if>
+            <if test="position != null">position = #{position},</if>
+            <if test="employmentType != null">employment_type = #{employmentType},</if>
+            <if test="careerLevel != null">career_level = #{careerLevel},</if>
+            <if test="location != null">location = #{location},</if>
+            <if test="startDate != null">start_date = #{startDate},</if>
+            <if test="endDate != null">end_date = #{endDate},</if>
+            <if test="originalUrl != null">original_url = #{originalUrl},</if>
+            <if test="sourceSite != null">source_site = #{sourceSite},</if>
+            <if test="rawContent != null">raw_content = #{rawContent},</if>
+            <if test="qualificationText != null">qualification_text = #{qualificationText},</if>
+            <if test="preferenceText != null">preference_text = #{preferenceText},</if>
+            <if test="processText != null">process_text = #{processText},</if>
+            updated_at = NOW()
+        </set>
+        WHERE job_id = #{jobId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="updateApproval">
+        UPDATE jobs
+        SET approval_status = #{approvalStatus},
+            rejection_reason = #{rejectionReason},
+            reviewed_by = #{reviewedBy},
+            reviewed_at = NOW(),
+            updated_at = NOW()
+        WHERE job_id = #{jobId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="updateAiStatus">
+        UPDATE jobs
+        SET ai_status = #{aiStatus},
+            updated_at = NOW()
+        WHERE job_id = #{jobId}
+          AND deleted_at IS NULL
+    </update>
+
+    <insert id="upsertAiResult" parameterType="JobAiResult">
+        INSERT INTO job_ai_results (
+            job_id, qualification_summary, preference_summary, process_summary,
+            qualification_keywords, preference_keywords
+        ) VALUES (
+            #{jobId}, #{qualificationSummary}, #{preferenceSummary}, #{processSummary},
+            #{qualificationKeywords}, #{preferenceKeywords}
+        )
+        ON DUPLICATE KEY UPDATE
+            qualification_summary = VALUES(qualification_summary),
+            preference_summary = VALUES(preference_summary),
+            process_summary = VALUES(process_summary),
+            qualification_keywords = VALUES(qualification_keywords),
+            preference_keywords = VALUES(preference_keywords),
+            deleted_at = NULL,
+            updated_at = NOW()
+    </insert>
+
+    <update id="invalidateAiResult">
+        UPDATE job_ai_results
+        SET deleted_at = NOW(),
+            updated_at = NOW()
+        WHERE job_id = #{jobId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="resetReviewState">
+        UPDATE jobs
+        SET approval_status = 'PENDING',
+            ai_status = 'NOT_STARTED',
+            rejection_reason = NULL,
+            reviewed_by = NULL,
+            reviewed_at = NULL,
+            updated_at = NOW()
+        WHERE job_id = #{jobId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="archiveJob">
+        UPDATE jobs
+        SET deleted_at = NOW(),
+            deletion_reason = #{deletionReason},
+            updated_at = NOW()
+        WHERE job_id = #{jobId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="applySyncChange" parameterType="Job">
+        UPDATE jobs
+        SET company_name = #{companyName},
+            title = #{title},
+            position = #{position},
+            employment_type = #{employmentType},
+            career_level = #{careerLevel},
+            location = #{location},
+            start_date = #{startDate},
+            end_date = #{endDate},
+            original_url = #{originalUrl},
+            raw_content = #{rawContent},
+            qualification_text = #{qualificationText},
+            preference_text = #{preferenceText},
+            process_text = #{processText},
+            updated_at = NOW()
+        WHERE job_id = #{jobId}
+          AND deleted_at IS NOT NULL
+    </update>
+
+    <update id="restoreJob">
+        UPDATE jobs
+        SET deleted_at = NULL,
+            deletion_reason = NULL,
+            approval_status = 'PENDING',
+            <if test="resetAiStatus">
+                ai_status = 'NOT_STARTED',
+            </if>
+            rejection_reason = NULL,
+            reviewed_by = NULL,
+            reviewed_at = NULL,
+            updated_at = NOW()
+        WHERE job_id = #{jobId}
+          AND deleted_at IS NOT NULL
+    </update>
 
 </mapper>

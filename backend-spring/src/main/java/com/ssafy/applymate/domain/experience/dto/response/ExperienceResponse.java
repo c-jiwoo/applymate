@@ -3,6 +3,7 @@ package com.ssafy.applymate.domain.experience.dto.response;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.ssafy.applymate.domain.file.dto.response.FileResponse;
 import com.ssafy.applymate.domain.experience.entity.Experience;
 import com.ssafy.applymate.domain.experience.entity.ExperienceType;
 import com.ssafy.applymate.domain.experience.entity.Tag;
@@ -26,8 +27,13 @@ public class ExperienceResponse {
 	private String achievement;
 	private String techStack;
 	private List<TagResponse> tags;
+	private List<FileResponse> files;
 	
 	public static ExperienceResponse from(Experience experience, List<Tag> tags) {
+        return from(experience, tags, List.of());
+    }
+
+	public static ExperienceResponse from(Experience experience, List<Tag> tags, List<FileResponse> files) {
         return ExperienceResponse.builder()
                 .experienceId(experience.getExperienceId())
                 .title(experience.getTitle())
@@ -43,6 +49,7 @@ public class ExperienceResponse {
                 .tags(tags.stream()
                         .map(TagResponse::from)
                         .toList())
+                .files(files)
                 .build();
     }
 }

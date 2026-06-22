@@ -6,7 +6,10 @@ import SignupView from '@/views/auth/SignupView.vue'
 import JobListView from '@/views/job/JobListView.vue'
 import JobDetailView from '@/views/job/JobDetailView.vue'
 import ExperienceListView from '@/views/experience/ExperienceListView.vue'
+import CoverLetterView from '@/views/coverLetter/CoverLetterView.vue'
+import ResumeView from '@/views/resume/ResumeView.vue'
 import MyPageView from '@/views/user/MyPageView.vue'
+import AdminUserView from '@/views/admin/AdminUserView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -44,10 +47,28 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/cover-letters',
+      name: 'cover-letter',
+      component: CoverLetterView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/resumes',
+      name: 'resume',
+      component: ResumeView,
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/mypage',
       name: 'mypage',
       component: MyPageView,
       meta: { requiresAuth: true },
+    },
+    {
+      path: '/admin/users',
+      name: 'admin-users',
+      component: AdminUserView,
+      meta: { requiresAuth: true, requiresAdmin: true },
     },
   ],
 })
@@ -60,6 +81,17 @@ router.beforeEach((to) => {
       name: 'login',
       query: { redirect: to.fullPath },
     }
+  }
+
+  if (to.meta.requiresAdmin && authStore.role !== 'ADMIN') {
+    return { name: 'home' }
+  }
+
+  if (
+    authStore.isLoggedIn &&
+    (to.name === 'login' || to.name === 'signup')
+  ) {
+    return { name: 'home' }
   }
 })
 

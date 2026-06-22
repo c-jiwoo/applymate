@@ -22,4 +22,5 @@ public interface UserMapper {
 	
 	User findByLoginId(String loginId);
 	
+	String selectPasswordByUserId(Long userId);
 }
