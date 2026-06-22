@@ -23,7 +23,7 @@ const handleLogout = async () => {
 
     <div class="auth-area">
       <template v-if="authStore.isLoggedIn">
-        <span>사용자님</span>
+        <span>{{ authStore.user?.name || '사용자' }}님</span>
         <button type="button" @click="handleLogout">로그아웃</button>
       </template>
 

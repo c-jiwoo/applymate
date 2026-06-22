@@ -5,11 +5,20 @@ import api from '@/api/axios'
 export const useAuthStore = defineStore('auth', () => {
   const accessToken = ref(null)
   const role = ref(null)
+  const user = ref(null)
 
   const isLoggedIn = computed(() => Boolean(accessToken.value))
 
   const signup = async (signupData) => {
     await api.post('/auth/signup', signupData)
+  }
+
+  const checkEmailDuplicate = async (email) => {
+    const response = await api.get('/users/check-email', {
+      params: { email },
+    })
+
+    return response.data
   }
 
   const login = async ({ loginId, password }) => {
@@ -20,6 +29,8 @@ export const useAuthStore = defineStore('auth', () => {
 
     accessToken.value = response.data.accessToken
     role.value = response.data.role
+
+    await fetchMyInfo()
   }
 
   const reissue = async () => {
@@ -42,9 +53,35 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  const fetchMyInfo = async () => {
+    const response = await api.get('/users/me')
+    user.value = response.data
+  }
+
+  const updateMyInfo = async (userData) => {
+    await api.patch('/users/me', userData)
+    await fetchMyInfo()
+  }
+
+  const updateMyPassword = async ({ currentPassword, newPassword }) => {
+    await api.patch('/users/me/password', {
+      currentPassword,
+      newPassword,
+    })
+  }
+
+  const deleteMyAccount = async () => {
+    try {
+      await api.delete('/users/me')
+    } finally {
+      clearAuth()
+    }
+  }
+
   const clearAuth = () => {
     accessToken.value = null
     role.value = null
+    user.value = null
   }
 
   const setAccessToken = (token) => {
@@ -54,11 +91,17 @@ export const useAuthStore = defineStore('auth', () => {
   return {
     accessToken,
     role,
+    user,
     isLoggedIn,
     signup,
+    checkEmailDuplicate,
     login,
     reissue,
     logout,
+    fetchMyInfo,
+    updateMyInfo,
+    updateMyPassword,
+    deleteMyAccount,
     clearAuth,
     setAccessToken,
   }
