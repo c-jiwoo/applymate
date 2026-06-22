@@ -21,6 +21,14 @@ export const useAuthStore = defineStore('auth', () => {
     return response.data
   }
 
+  const checkLoginIdDuplicate = async (loginId) => {
+    const response = await api.get('/users/check-login-id', {
+      params: { loginId },
+    })
+
+    return response.data
+  }
+
   const login = async ({ loginId, password }) => {
     const response = await api.post('/auth/login', {
       loginId,
@@ -95,6 +103,7 @@ export const useAuthStore = defineStore('auth', () => {
     isLoggedIn,
     signup,
     checkEmailDuplicate,
+    checkLoginIdDuplicate,
     login,
     reissue,
     logout,
