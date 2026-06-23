@@ -142,6 +142,48 @@
 	    LIMIT 10
 	</select>
 	
+	<insert id="insertAiResult">
+	    INSERT INTO cover_letter_ai_results (
+	        question_id,
+	        result_type,
+	        result_status,
+	        result_json,
+	        created_at,
+	        updated_at
+	    )
+	    VALUES (
+	        #{questionId},
+	        #{resultType},
+	        #{resultStatus},
+	        #{resultJson},
+	        NOW(),
+	        NOW()
+	    )
+	</insert>
+	
+	<delete id="deleteAiResultByQuestionIdAndType">
+	    DELETE FROM cover_letter_ai_results
+	    WHERE question_id = #{questionId}
+	      AND result_type = #{resultType}
+	</delete>
+	
+	<select id="selectAiResultsByQuestionIds" resultType="CoverLetterAiResult">
+	    SELECT
+	        ai_result_id,
+	        question_id,
+	        result_type,
+	        result_status,
+	        result_json,
+	        created_at,
+	        updated_at
+	    FROM cover_letter_ai_results
+	    WHERE question_id IN
+	    <foreach collection="list" item="questionId" open="(" separator="," close=")">
+	        #{questionId}
+	    </foreach>
+	    ORDER BY question_id ASC, result_type ASC
+	</select>
+	
 	<select id="selectQuestionByCoverLetterId" resultType="CoverLetterQuestion">
 	    SELECT <include refid="questionColumns"/>
 	    FROM cover_letter_questions

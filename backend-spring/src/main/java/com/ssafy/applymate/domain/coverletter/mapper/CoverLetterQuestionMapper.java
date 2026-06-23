@@ -5,6 +5,8 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import com.ssafy.applymate.domain.coverletter.entity.CoverLetterAiResult;
+import com.ssafy.applymate.domain.coverletter.entity.CoverLetterAiResultType;
 import com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestion;
 import com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestionType;
 
@@ -27,6 +29,13 @@ public interface CoverLetterQuestionMapper {
 	        @Param("questionType") CoverLetterQuestionType questionType,
 	        @Param("userId") Long userId
 	);
+	
+	int insertAiResult(CoverLetterAiResult aiResult);
+	int deleteAiResultByQuestionIdAndType(
+			@Param("questionId") Long questionId,
+			@Param("resultType") CoverLetterAiResultType resultType
+	);
+	List<CoverLetterAiResult> selectAiResultsByQuestionIds(List<Long> questionIds);
 	
 	CoverLetterQuestion selectQuestionByCoverLetterId(
 	        @Param("coverLetterId") Long coverLetterId,

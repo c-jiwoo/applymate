@@ -1,6 +1,7 @@
 package com.ssafy.applymate.domain.coverletter.service;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -9,12 +10,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.applymate.domain.application.mapper.ApplicationMapper;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterCreateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterQuestionCreateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterQuestionUpdateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterUpdateRequest;
+import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterAiResultResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterDetailResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterExperienceRecommendationResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterQuestionAnalyzeResponse;
@@ -22,6 +25,9 @@ import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterQuestionRe
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterSimilarQuestionResponse;
 import com.ssafy.applymate.domain.coverletter.entity.CoverLetter;
+import com.ssafy.applymate.domain.coverletter.entity.CoverLetterAiResult;
+import com.ssafy.applymate.domain.coverletter.entity.CoverLetterAiResultStatus;
+import com.ssafy.applymate.domain.coverletter.entity.CoverLetterAiResultType;
 import com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestion;
 import com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestionType;
 import com.ssafy.applymate.domain.coverletter.mapper.CoverLetterFileMapper;
@@ -61,17 +67,17 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		
 		coverLetterMapper.insertCoverLetter(coverLetter);
 		
-		if (applicationId != null) {
-	        int result = applicationMapper.updateApplicationCoverLetter(
-	                userId,
-	                applicationId,
-	                coverLetter.getCoverLetterId()
-	        );
+		if(applicationId != null) {
+			int result = applicationMapper.updateApplicationCoverLetter(
+					userId,
+					applicationId,
+					coverLetter.getCoverLetterId()
+			);
 
-	        if (result == 0) {
-	            throw new ApplyMateException(ErrorCode.APPLICATION_NOT_FOUND);
-	        }
-	    }
+			if(result == 0) {
+				throw new ApplyMateException(ErrorCode.APPLICATION_NOT_FOUND);
+			}
+		}
 		
 		return coverLetter.getCoverLetterId();
 	}
@@ -99,8 +105,21 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		
 		List<CoverLetterQuestion> questions = questionMapper.selectQuestionList(coverLetterId);
 		
+		List<Long> questionIds = questions.stream()
+				.map(CoverLetterQuestion::getQuestionId)
+				.toList();
+		
+		List<CoverLetterAiResult> aiResults = questionIds.isEmpty()
+				? List.of()
+				: questionMapper.selectAiResultsByQuestionIds(questionIds);
+		
+		Map<Long, List<CoverLetterAiResultResponse>> aiResultMap = createAiResultResponseMap(aiResults);
+		
 		List<CoverLetterQuestionResponse> questionResponses = questions.stream()
-				.map(CoverLetterQuestionResponse::from)
+				.map(question -> CoverLetterQuestionResponse.from(
+						question,
+						aiResultMap.getOrDefault(question.getQuestionId(), List.of())
+				))
 				.toList();
 		
 		return CoverLetterDetailResponse.of(coverLetter, questionResponses);
@@ -112,9 +131,9 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
-	    if (coverLetter == null) {
-	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
-	    }
+		if(coverLetter == null) {
+			throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
+		}
 		
 		CoverLetter updateCoverLetter = request.toEntity(coverLetterId);
 		
@@ -127,9 +146,9 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
-	    if (coverLetter == null) {
-	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
-	    }
+		if(coverLetter == null) {
+			throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
+		}
 		
 		questionMapper.deleteQuestionsByCoverLetterId(coverLetterId);
 		
@@ -142,13 +161,28 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
-	    if (coverLetter == null) {
-	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
-	    }
+		if(coverLetter == null) {
+			throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
+		}
 		
 		CoverLetterQuestion question = request.toEntity(coverLetterId);
 		
 		questionMapper.insertQuestion(question);
+		
+		CoverLetterQuestionAnalyzeResponse analyzeResult =
+				analyzeQuestionAndSaveResult(userId, coverLetterId, question.getQuestionId(), false);
+		
+		if(analyzeResult == null) {
+			saveFailedAiResult(
+					question.getQuestionId(),
+					CoverLetterAiResultType.SIMILAR_QUESTIONS,
+					"문항 유형 분석 실패로 유사 문항 추천을 실행하지 못했습니다."
+			);
+			
+			return question.getQuestionId();
+		}
+		
+		saveSimilarQuestionsResult(userId, coverLetterId, question.getQuestionId(), false);
 		
 		return question.getQuestionId();
 	}
@@ -159,9 +193,9 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
-	    if (coverLetter == null) {
-	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
-	    }
+		if(coverLetter == null) {
+			throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
+		}
 		
 		List<CoverLetterQuestion> questions = questionMapper.selectQuestionList(coverLetterId);
 		
@@ -176,15 +210,15 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
-	    if (coverLetter == null) {
-	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
-	    }
+		if(coverLetter == null) {
+			throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
+		}
 
-	    CoverLetterQuestion originQuestion = questionMapper.selectQuestionByCoverLetterId(coverLetterId, questionId);
+		CoverLetterQuestion originQuestion = questionMapper.selectQuestionByCoverLetterId(coverLetterId, questionId);
 
-	    if (originQuestion == null) {
-	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_QUESTION_NOT_FOUND);
-	    }
+		if(originQuestion == null) {
+			throw new ApplyMateException(ErrorCode.COVER_LETTER_QUESTION_NOT_FOUND);
+		}
 		
 		CoverLetterQuestion question = request.toEntity(questionId);
 		
@@ -197,15 +231,15 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
-	    if (coverLetter == null) {
-	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
-	    }
+		if(coverLetter == null) {
+			throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
+		}
 
-	    CoverLetterQuestion question = questionMapper.selectQuestionByCoverLetterId(coverLetterId, questionId);
+		CoverLetterQuestion question = questionMapper.selectQuestionByCoverLetterId(coverLetterId, questionId);
 
-	    if (question == null) {
-	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_QUESTION_NOT_FOUND);
-	    }
+		if(question == null) {
+			throw new ApplyMateException(ErrorCode.COVER_LETTER_QUESTION_NOT_FOUND);
+		}
 		
 		questionMapper.deleteQuestion(questionId);
 	}
@@ -214,213 +248,283 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	@Transactional
 	public CoverLetterQuestionAnalyzeResponse analyzeQuestion(Long userId, Long coverLetterId, Long questionId) {
 
-		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
-
-	    if (coverLetter == null) {
-	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
-	    }
-
-	    CoverLetterQuestion question = questionMapper.selectQuestionByCoverLetterId(coverLetterId, questionId);
-
-	    if (question == null) {
-	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_QUESTION_NOT_FOUND);
-	    }
-
-	    String developerMessage = "당신은 자기소개서 문항을 분석하는 전문가입니다. 반드시 JSON만 반환하세요.";
-
-	    String userMessage = """
-	            다음 자기소개서 문항의 유형을 분석하세요.
-
-	            반환은 반드시 JSON만 하세요.
-	            설명 문장, 마크다운, 코드블록은 쓰지 마세요.
-
-	            가능한 questionType:
-	            MOTIVATION, CAREER_PLAN, EXPERIENCE, STRENGTH, WEAKNESS,
-	            COLLABORATION, PROBLEM_SOLVING, CHALLENGE, GROWTH,
-	            PERSONALITY, JOB_FIT, COMPANY_FIT, OTHER
-
-	            각 유형의 의미:
-	            MOTIVATION: 지원동기
-	            CAREER_PLAN: 입사 후 포부, 향후 계획
-	            EXPERIENCE: 프로젝트, 활동, 경험 설명
-	            STRENGTH: 강점, 역량
-	            WEAKNESS: 약점, 단점
-	            COLLABORATION: 협업, 팀워크, 갈등 해결
-	            PROBLEM_SOLVING: 문제 해결 과정
-	            CHALLENGE: 도전, 실패 극복
-	            GROWTH: 성장 과정, 가치관 형성
-	            PERSONALITY: 성격, 장단점
-	            JOB_FIT: 직무 적합성
-	            COMPANY_FIT: 회사 이해도, 인재상 적합성
-	            OTHER: 위 유형에 명확히 속하지 않는 문항
-
-	            복합 문항일 경우 가장 중심이 되는 대표 유형 하나만 questionType으로 선택하세요.
-	            나머지 보조 의도는 keywords에 포함하세요.
-
-	            반환 형식:
-	            {
-	              "questionType": "MOTIVATION",
-	              "keywords": ["지원동기", "직무", "강점"],
-	              "reason": "지원 직무 선택 이유와 강점을 함께 묻지만, 중심 의도는 지원동기에 가깝습니다."
-	            }
-
-	            문항:
-	            %s
-	            """.formatted(question.getQuestionText());
-
-	    String aiResult = gmsClient.chat(developerMessage, userMessage);
-
-	    if (aiResult == null || aiResult.isBlank()) {
-	    	throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
-	    }
-
-	    try {
-	        ObjectMapper objectMapper = new ObjectMapper();
-
-	        Map<String, Object> resultMap = objectMapper.readValue(aiResult, Map.class);
-
-	        String questionTypeValue = (String) resultMap.get("questionType");
-	        CoverLetterQuestionType questionType = CoverLetterQuestionType.valueOf(questionTypeValue);
-	        
-	        List<String> keywords = (List<String>) resultMap.get("keywords");
-	        String reason = (String) resultMap.get("reason");
-
-	        question.setQuestionType(questionType);
-	        questionMapper.updateQuestionType(question);
-
-	        return CoverLetterQuestionAnalyzeResponse.builder()
-	                .questionId(questionId)
-	                .questionType(questionType)
-	                .keywords(keywords)
-	                .reason(reason)
-	                .build();
-
-	    } catch (Exception e) {
-	    	throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
-	    }
+		return analyzeQuestionAndSaveResult(userId, coverLetterId, questionId, true);
 	}
 	
 	@Override
-	@Transactional(readOnly = true)
+	@Transactional
 	public List<CoverLetterSimilarQuestionResponse> getSimilarQuestions(Long userId, Long coverLetterId, Long questionId) {
 
+		return saveSimilarQuestionsResult(userId, coverLetterId, questionId, true);
+	}
+
+	private CoverLetterQuestionAnalyzeResponse analyzeQuestionAndSaveResult(
+			Long userId,
+			Long coverLetterId,
+			Long questionId,
+			boolean throwOnFail
+	) {
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
-	    if (coverLetter == null) {
-	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
-	    }
+		if(coverLetter == null) {
+			throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
+		}
 
-	    CoverLetterQuestion baseQuestion = questionMapper.selectQuestionByCoverLetterId(coverLetterId, questionId);
+		CoverLetterQuestion question = questionMapper.selectQuestionByCoverLetterId(coverLetterId, questionId);
 
-	    if (baseQuestion == null) {
-	    	throw new ApplyMateException(ErrorCode.COVER_LETTER_QUESTION_NOT_FOUND);
-	    }
+		if(question == null) {
+			throw new ApplyMateException(ErrorCode.COVER_LETTER_QUESTION_NOT_FOUND);
+		}
 
-	    if (baseQuestion.getQuestionType() == null) {
-	        return List.of();
-	    }
+		String developerMessage = "당신은 자기소개서 문항을 분석하는 전문가입니다. 반드시 JSON만 반환하세요.";
 
-	    List<CoverLetterQuestion> candidates =
-	            questionMapper.selectSimilarQuestionCandidates(
-	            		baseQuestion.getQuestionId(),
-	            		baseQuestion.getQuestionType(),
-	            		userId
-	            );
+		String userMessage = """
+				다음 자기소개서 문항의 유형을 분석하세요.
 
-	    if (candidates.isEmpty()) {
-	        return List.of();
-	    }
+				반환은 반드시 JSON만 하세요.
+				설명 문장, 마크다운, 코드블록은 쓰지 마세요.
 
-	    String developerMessage =
-	            "당신은 자기소개서 문항 간 유사도를 판단하는 전문가입니다. 반드시 JSON 배열만 반환하세요.";
+				가능한 questionType:
+				MOTIVATION, CAREER_PLAN, EXPERIENCE, STRENGTH, WEAKNESS,
+				COLLABORATION, PROBLEM_SOLVING, CHALLENGE, GROWTH,
+				PERSONALITY, JOB_FIT, COMPANY_FIT, OTHER
 
-	    String userMessage =
-	            createSimilarQuestionPrompt(baseQuestion, candidates);
+				각 유형의 의미:
+				MOTIVATION: 지원동기
+				CAREER_PLAN: 입사 후 포부, 향후 계획
+				EXPERIENCE: 프로젝트, 활동, 경험 설명
+				STRENGTH: 강점, 역량
+				WEAKNESS: 약점, 단점
+				COLLABORATION: 협업, 팀워크, 갈등 해결
+				PROBLEM_SOLVING: 문제 해결 과정
+				CHALLENGE: 도전, 실패 극복
+				GROWTH: 성장 과정, 가치관 형성
+				PERSONALITY: 성격, 장단점
+				JOB_FIT: 직무 적합성
+				COMPANY_FIT: 회사 이해도, 인재상 적합성
+				OTHER: 위 유형에 명확히 속하지 않는 문항
 
-	    // TODO: 유사 문항 조회는 추후 LLM 판단 방식에서 embedding + cosine similarity 방식으로 개선 고려
-	    String aiResult = gmsClient.chat(developerMessage, userMessage);
+				복합 문항일 경우 가장 중심이 되는 대표 유형 하나만 questionType으로 선택하세요.
 
-	    if (aiResult == null || aiResult.isBlank()) {
-	    	throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
-	    }
+				반환 형식:
+				{
+				  "questionType": "MOTIVATION"
+				}
 
-	    try {
-	        ObjectMapper objectMapper = new ObjectMapper();
+				문항:
+				%s
+				""".formatted(question.getQuestionText());
 
-	        CoverLetterSimilarQuestionResponse[] responses =
-	                objectMapper.readValue(aiResult, CoverLetterSimilarQuestionResponse[].class);
+		try {
+			String aiResult = gmsClient.chat(developerMessage, userMessage);
 
-	        return Arrays.asList(responses);
+			if(aiResult == null || aiResult.isBlank()) {
+				throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
+			}
 
-	    } catch (Exception e) {
-	    	throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
-	    }
+			ObjectMapper objectMapper = new ObjectMapper();
+
+			Map<String, Object> resultMap = objectMapper.readValue(aiResult, Map.class);
+
+			String questionTypeValue = (String) resultMap.get("questionType");
+			CoverLetterQuestionType questionType = CoverLetterQuestionType.valueOf(questionTypeValue);
+
+			question.setQuestionType(questionType);
+			questionMapper.updateQuestionType(question);
+
+			saveAiResult(
+					questionId,
+					CoverLetterAiResultType.QUESTION_ANALYSIS,
+					CoverLetterAiResultStatus.SUCCESS,
+					createQuestionAnalysisSuccessJson(questionType)
+			);
+
+			return CoverLetterQuestionAnalyzeResponse.builder()
+					.questionId(questionId)
+					.questionType(questionType)
+					.keywords(List.of())
+					.reason(null)
+					.build();
+
+		} catch (Exception e) {
+			saveFailedAiResult(
+					questionId,
+					CoverLetterAiResultType.QUESTION_ANALYSIS,
+					"문항 유형 분석에 실패했습니다."
+			);
+
+			if(throwOnFail) {
+				throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
+			}
+
+			return null;
+		}
+	}
+	
+	private List<CoverLetterSimilarQuestionResponse> saveSimilarQuestionsResult(
+			Long userId,
+			Long coverLetterId,
+			Long questionId,
+			boolean throwOnFail
+	) {
+		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
+
+		if(coverLetter == null) {
+			throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
+		}
+
+		CoverLetterQuestion baseQuestion = questionMapper.selectQuestionByCoverLetterId(coverLetterId, questionId);
+
+		if(baseQuestion == null) {
+			throw new ApplyMateException(ErrorCode.COVER_LETTER_QUESTION_NOT_FOUND);
+		}
+
+		if(baseQuestion.getQuestionType() == null) {
+			saveAiResult(
+					questionId,
+					CoverLetterAiResultType.SIMILAR_QUESTIONS,
+					CoverLetterAiResultStatus.EMPTY,
+					createSimilarQuestionsEmptyJson()
+			);
+
+			return List.of();
+		}
+
+		List<CoverLetterQuestion> candidates =
+				questionMapper.selectSimilarQuestionCandidates(
+						baseQuestion.getQuestionId(),
+						baseQuestion.getQuestionType(),
+						userId
+				);
+
+		if(candidates.isEmpty()) {
+			saveAiResult(
+					questionId,
+					CoverLetterAiResultType.SIMILAR_QUESTIONS,
+					CoverLetterAiResultStatus.EMPTY,
+					createSimilarQuestionsEmptyJson()
+			);
+
+			return List.of();
+		}
+
+		String developerMessage =
+				"당신은 자기소개서 문항 간 유사도를 판단하는 전문가입니다. 반드시 JSON 배열만 반환하세요.";
+
+		String userMessage =
+				createSimilarQuestionPrompt(baseQuestion, candidates);
+
+		try {
+			String aiResult = gmsClient.chat(developerMessage, userMessage);
+
+			if(aiResult == null || aiResult.isBlank()) {
+				throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
+			}
+
+			ObjectMapper objectMapper = new ObjectMapper();
+
+			CoverLetterSimilarQuestionResponse[] responses =
+					objectMapper.readValue(aiResult, CoverLetterSimilarQuestionResponse[].class);
+
+			List<CoverLetterSimilarQuestionResponse> similarQuestions = Arrays.asList(responses);
+
+			CoverLetterAiResultStatus status = similarQuestions.isEmpty()
+					? CoverLetterAiResultStatus.EMPTY
+					: CoverLetterAiResultStatus.SUCCESS;
+
+			String resultJson = similarQuestions.isEmpty()
+					? createSimilarQuestionsEmptyJson()
+					: createSimilarQuestionsSuccessJson(similarQuestions);
+
+			saveAiResult(
+					questionId,
+					CoverLetterAiResultType.SIMILAR_QUESTIONS,
+					status,
+					resultJson
+			);
+
+			return similarQuestions;
+
+		} catch (Exception e) {
+			saveFailedAiResult(
+					questionId,
+					CoverLetterAiResultType.SIMILAR_QUESTIONS,
+					"유사 문항 추천에 실패했습니다."
+			);
+
+			if(throwOnFail) {
+				throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
+			}
+
+			return List.of();
+		}
 	}
 	
 	private String createSimilarQuestionPrompt(
-	        CoverLetterQuestion baseQuestion,
-	        List<CoverLetterQuestion> candidates) {
+			CoverLetterQuestion baseQuestion,
+			List<CoverLetterQuestion> candidates
+	) {
 
-	    String candidateText = candidates.stream()
-	            .map(question -> """
-	                    {
-	                      "questionId": %d,
-	                      "coverLetterId": %d,
-	                      "questionText": "%s",
-	                      "answerText": "%s",
-	                      "questionType": "%s"
-	                    }
-	                    """.formatted(
-	                    question.getQuestionId(),
-	                    question.getCoverLetterId(),
-	                    question.getQuestionText(),
-	                    question.getAnswerText(),
-	                    question.getQuestionType()
-	            ))
-	            .collect(Collectors.joining(",\n"));
+		String candidateText = candidates.stream()
+				.map(question -> """
+						{
+						  "questionId": %d,
+						  "coverLetterId": %d,
+						  "questionText": "%s",
+						  "answerText": "%s",
+						  "questionType": "%s"
+						}
+						""".formatted(
+						question.getQuestionId(),
+						question.getCoverLetterId(),
+						question.getQuestionText(),
+						question.getAnswerText(),
+						question.getQuestionType()
+				))
+				.collect(Collectors.joining(",\n"));
 
-	    return """
-	            다음 기준 문항과 후보 문항들의 유사도를 판단하세요.
+		return """
+				다음 기준 문항과 후보 문항들의 유사도를 판단하세요.
 
-	            반환은 반드시 JSON 배열만 하세요.
-	            설명 문장, 마크다운, 코드블록은 쓰지 마세요.
+				반환은 반드시 JSON 배열만 하세요.
+				설명 문장, 마크다운, 코드블록은 쓰지 마세요.
 
-	            유사도 점수는 0부터 100 사이의 정수로 작성하세요.
-	            기준 문항과 의미적으로 유사한 문항만 반환하세요.
-	            유사도 점수가 60 미만인 문항은 제외하세요.
+				유사도 점수는 0부터 100 사이의 정수로 작성하세요.
+				기준 문항과 의미적으로 유사한 문항만 반환하세요.
+				유사도 점수가 60 미만인 문항은 제외하세요.
 
-	            반환 형식:
-	            [
-	              {
-	                "questionId": 1,
-	                "coverLetterId": 2,
-	                "questionText": "지원동기와 입사 후 포부를 작성해주세요.",
-	                "answerText": "작성된 답변 내용",
-	                "questionType": "MOTIVATION",
-	                "similarityScore": 85,
-	                "reason": "지원동기와 입사 후 계획을 함께 묻는 복합 문항입니다."
-	              }
-	            ]
+				반환 형식:
+				[
+				  {
+				    "questionId": 1,
+				    "coverLetterId": 2,
+				    "questionText": "지원동기와 입사 후 포부를 작성해주세요.",
+				    "answerText": "작성된 답변 내용",
+				    "questionType": "MOTIVATION",
+				    "similarityScore": 85,
+				    "reason": "지원동기와 입사 후 계획을 함께 묻는 복합 문항입니다."
+				  }
+				]
 
-	            기준 문항:
-	            {
-	              "questionId": %d,
-	              "coverLetterId": %d,
-	              "questionType": "%s",
-	              "questionText": "%s"
-	            }
+				기준 문항:
+				{
+				  "questionId": %d,
+				  "coverLetterId": %d,
+				  "questionType": "%s",
+				  "questionText": "%s"
+				}
 
-	            후보 문항:
-	            [
-	            %s
-	            ]
-	            """.formatted(
-	            baseQuestion.getQuestionId(),
-	            baseQuestion.getCoverLetterId(),
-	            baseQuestion.getQuestionType(),
-	            baseQuestion.getQuestionText(),
-	            candidateText
-	    );
+				후보 문항:
+				[
+				%s
+				]
+				""".formatted(
+				baseQuestion.getQuestionId(),
+				baseQuestion.getCoverLetterId(),
+				baseQuestion.getQuestionType(),
+				baseQuestion.getQuestionText(),
+				candidateText
+		);
 	}
 	
 	@Override
@@ -432,19 +536,19 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	) {
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
-		if (coverLetter == null) {
+		if(coverLetter == null) {
 			throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
 		}
 
 		CoverLetterQuestion question = questionMapper.selectQuestionByCoverLetterId(coverLetterId, questionId);
 
-		if (question == null) {
+		if(question == null) {
 			throw new ApplyMateException(ErrorCode.COVER_LETTER_QUESTION_NOT_FOUND);
 		}
 
 		List<Experience> experiences = experienceMapper.findAllByUserId(userId);
 
-		if (experiences.isEmpty()) {
+		if(experiences.isEmpty()) {
 			return List.of();
 		}
 
@@ -455,7 +559,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 
 		String aiResult = gmsClient.chat(developerMessage, userMessage);
 
-		if (aiResult == null || aiResult.isBlank()) {
+		if(aiResult == null || aiResult.isBlank()) {
 			throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
 		}
 
@@ -548,7 +652,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
-		if (coverLetter == null) {
+		if(coverLetter == null) {
 			throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
 		}
 
@@ -556,7 +660,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		
 		Long fileId = uploadedFile.getFileId();
 
-		if (coverLetterFileMapper.existsCoverLetterFile(coverLetterId, fileId)) {
+		if(coverLetterFileMapper.existsCoverLetterFile(coverLetterId, fileId)) {
 			throw new ApplyMateException(ErrorCode.COVER_LETTER_FILE_ALREADY_EXISTS);
 		}
 
@@ -571,17 +675,17 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
-		if (coverLetter == null) {
+		if(coverLetter == null) {
 			throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
 		}
 
 		File file = fileMapper.selectFile(userId, fileId);
 
-		if (file == null) {
+		if(file == null) {
 			throw new ApplyMateException(ErrorCode.FILE_NOT_FOUND);
 		}
 
-		if (coverLetterFileMapper.existsCoverLetterFile(coverLetterId, fileId)) {
+		if(coverLetterFileMapper.existsCoverLetterFile(coverLetterId, fileId)) {
 			throw new ApplyMateException(ErrorCode.COVER_LETTER_FILE_ALREADY_EXISTS);
 		}
 
@@ -594,20 +698,141 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 
 		CoverLetter coverLetter = coverLetterMapper.selectCoverLetterByUserId(userId, coverLetterId);
 
-		if (coverLetter == null) {
+		if(coverLetter == null) {
 			throw new ApplyMateException(ErrorCode.COVER_LETTER_NOT_FOUND);
 		}
 
 		File file = fileMapper.selectFile(userId, fileId);
 
-		if (file == null) {
+		if(file == null) {
 			throw new ApplyMateException(ErrorCode.FILE_NOT_FOUND);
 		}
 
 		int result = coverLetterFileMapper.deleteCoverLetterFile(coverLetterId, fileId);
 
-		if (result == 0) {
+		if(result == 0) {
 			throw new ApplyMateException(ErrorCode.COVER_LETTER_FILE_NOT_FOUND);
+		}
+	}
+
+	private void saveAiResult(
+			Long questionId,
+			CoverLetterAiResultType resultType,
+			CoverLetterAiResultStatus resultStatus,
+			String resultJson
+	) {
+		questionMapper.deleteAiResultByQuestionIdAndType(questionId, resultType);
+
+		CoverLetterAiResult aiResult = new CoverLetterAiResult();
+		aiResult.setQuestionId(questionId);
+		aiResult.setResultType(resultType);
+		aiResult.setResultStatus(resultStatus);
+		aiResult.setResultJson(resultJson);
+
+		int result = questionMapper.insertAiResult(aiResult);
+
+		if(result == 0) {
+			throw new ApplyMateException(ErrorCode.INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	private void saveFailedAiResult(
+			Long questionId,
+			CoverLetterAiResultType resultType,
+			String errorMessage
+	) {
+		saveAiResult(
+				questionId,
+				resultType,
+				CoverLetterAiResultStatus.FAILED,
+				createFailedJson(resultType, errorMessage)
+		);
+	}
+
+	private String createQuestionAnalysisSuccessJson(CoverLetterQuestionType questionType) {
+		try {
+			ObjectMapper objectMapper = new ObjectMapper();
+
+			Map<String, Object> result = new HashMap<>();
+			result.put("questionType", questionType.name());
+
+			return objectMapper.writeValueAsString(result);
+
+		} catch (Exception e) {
+			throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
+		}
+	}
+
+	private String createSimilarQuestionsEmptyJson() {
+		try {
+			ObjectMapper objectMapper = new ObjectMapper();
+
+			Map<String, Object> result = new HashMap<>();
+			result.put("items", List.of());
+
+			return objectMapper.writeValueAsString(result);
+
+		} catch (Exception e) {
+			throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
+		}
+	}
+
+	private String createSimilarQuestionsSuccessJson(List<CoverLetterSimilarQuestionResponse> similarQuestions) {
+		try {
+			ObjectMapper objectMapper = new ObjectMapper();
+
+			Map<String, Object> result = new HashMap<>();
+			result.put("items", similarQuestions);
+
+			return objectMapper.writeValueAsString(result);
+
+		} catch (Exception e) {
+			throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
+		}
+	}
+
+	private String createFailedJson(
+			CoverLetterAiResultType resultType,
+			String errorMessage
+	) {
+		try {
+			ObjectMapper objectMapper = new ObjectMapper();
+
+			Map<String, Object> result = new HashMap<>();
+			result.put("errorMessage", errorMessage);
+
+			return objectMapper.writeValueAsString(result);
+
+		} catch (Exception e) {
+			throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
+		}
+	}
+
+	private Map<Long, List<CoverLetterAiResultResponse>> createAiResultResponseMap(
+			List<CoverLetterAiResult> aiResults
+	) {
+		return aiResults.stream()
+				.collect(Collectors.groupingBy(
+						CoverLetterAiResult::getQuestionId,
+						Collectors.mapping(this::toAiResultResponse, Collectors.toList())
+				));
+	}
+
+	private CoverLetterAiResultResponse toAiResultResponse(CoverLetterAiResult aiResult) {
+		try {
+			ObjectMapper objectMapper = new ObjectMapper();
+
+			Map<String, Object> result = aiResult.getResultJson() == null
+					? Map.of()
+					: objectMapper.readValue(
+							aiResult.getResultJson(),
+							new TypeReference<Map<String, Object>>() {}
+					);
+
+			return CoverLetterAiResultResponse.of(aiResult, result);
+
+		} catch (Exception e) {
+			throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
 		}
 	}
 
