@@ -28,16 +28,9 @@ public class CoverLetterQuestionResponse {
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-    
-    private List<CoverLetterAiResultResponse> aiResults;
-    
-    public static CoverLetterQuestionResponse from(CoverLetterQuestion question) {
-		return from(question, List.of());
-	}
 
 	public static CoverLetterQuestionResponse from(
-			CoverLetterQuestion question,
-			List<CoverLetterAiResultResponse> aiResults) {
+			CoverLetterQuestion question) {
 		
 		return CoverLetterQuestionResponse.builder()
 				.questionId(question.getQuestionId())
@@ -51,7 +44,6 @@ public class CoverLetterQuestionResponse {
 				.questionType(question.getQuestionType())
 				.createdAt(question.getCreatedAt())
 				.updatedAt(question.getUpdatedAt())
-				.aiResults(aiResults)
 				.build();
 	}
     
