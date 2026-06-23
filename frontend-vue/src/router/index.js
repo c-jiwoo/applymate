@@ -9,6 +9,7 @@ import ExperienceListView from '@/views/experience/ExperienceListView.vue'
 import CoverLetterView from '@/views/coverLetter/CoverLetterView.vue'
 import ResumeView from '@/views/resume/ResumeView.vue'
 import MyPageView from '@/views/user/MyPageView.vue'
+import FileView from '@/views/file/FileView.vue'
 import AdminUserView from '@/views/admin/AdminUserView.vue'
 
 const router = createRouter({
@@ -56,6 +57,12 @@ const router = createRouter({
       path: '/resumes',
       name: 'resume',
       component: ResumeView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/files',
+      name: 'file',
+      component: FileView,
       meta: { requiresAuth: true },
     },
     {
