@@ -1,8 +1,11 @@
 package com.ssafy.applymate.domain.resume.dto.response;
 
 import java.time.LocalDate;
+import java.util.List;
 
+import com.ssafy.applymate.domain.file.dto.response.FileResponse;
 import com.ssafy.applymate.domain.resume.entity.ResumeActivity;
+import com.ssafy.applymate.domain.resume.entity.ResumeActivityType;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -12,7 +15,7 @@ import lombok.Setter;
 public class ResumeActivityResponse {
 
     private Long activityId;
-    private String activityType;
+    private ResumeActivityType activityType;
     private String title;
     private String organization;
     private String role;
@@ -20,6 +23,7 @@ public class ResumeActivityResponse {
     private LocalDate endDate;
     private String description;
     private String achievement;
+    private List<FileResponse> files;
 
     public static ResumeActivityResponse from(ResumeActivity activity) {
         ResumeActivityResponse response = new ResumeActivityResponse();

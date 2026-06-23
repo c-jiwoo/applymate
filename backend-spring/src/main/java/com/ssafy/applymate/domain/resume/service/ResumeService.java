@@ -32,6 +32,9 @@ public interface ResumeService {
     int addTraining(Long userId, ResumeTrainingRequest training);
     int updateTraining(Long userId, Long trainingId, ResumeTrainingRequest training);
     int deleteTraining(Long userId, Long trainingId);
+    FileResponse uploadAndLinkTrainingFile(Long userId, Long trainingId, MultipartFile file);
+    void linkTrainingFile(Long userId, Long trainingId, Long fileId);
+    void unlinkTrainingFile(Long userId, Long trainingId, Long fileId);
 
     int addCareer(Long userId, ResumeCareerRequest career);
     int updateCareer(Long userId, Long careerId, ResumeCareerRequest career);
@@ -43,10 +46,16 @@ public interface ResumeService {
     int addActivity(Long userId, ResumeActivityRequest activity);
     int updateActivity(Long userId, Long activityId, ResumeActivityRequest activity);
     int deleteActivity(Long userId, Long activityId);
+    FileResponse uploadAndLinkActivityFile(Long userId, Long activityId, MultipartFile file);
+    void linkActivityFile(Long userId, Long activityId, Long fileId);
+    void unlinkActivityFile(Long userId, Long activityId, Long fileId);
 
     int addAward(Long userId, ResumeAwardRequest award);
     int updateAward(Long userId, Long awardId, ResumeAwardRequest award);
     int deleteAward(Long userId, Long awardId);
+    FileResponse uploadAndLinkAwardFile(Long userId, Long awardId, MultipartFile file);
+    void linkAwardFile(Long userId, Long awardId, Long fileId);
+    void unlinkAwardFile(Long userId, Long awardId, Long fileId);
 
     int addCertification(Long userId, ResumeCertificationRequest certification);
     int updateCertification(Long userId, Long certificationId, ResumeCertificationRequest certification);
@@ -58,6 +67,9 @@ public interface ResumeService {
     int addLanguageScore(Long userId, ResumeLanguageScoreRequest languageScore);
     int updateLanguageScore(Long userId, Long languageScoreId, ResumeLanguageScoreRequest languageScore);
     int deleteLanguageScore(Long userId, Long languageScoreId);
+    FileResponse uploadAndLinkLanguageScoreFile(Long userId, Long languageScoreId, MultipartFile file);
+    void linkLanguageScoreFile(Long userId, Long languageScoreId, Long fileId);
+    void unlinkLanguageScoreFile(Long userId, Long languageScoreId, Long fileId);
 
     int addUserSkill(Long userId, ResumeUserSkillRequest userSkill);
     int updateUserSkill(Long userId, Long skillId, ResumeUserSkillRequest userSkill);

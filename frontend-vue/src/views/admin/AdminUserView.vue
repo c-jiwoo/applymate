@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   deleteAdminUser,
   fetchAdminUser,
@@ -7,6 +7,8 @@ import {
   updateAdminUser,
   updateAdminUserPassword,
 } from '@/api/adminUser'
+import NotificationModal from '@/components/common/NotificationModal.vue'
+import { useNotification } from '@/composables/useNotification'
 
 const users = ref([])
 const selectedUser = ref(null)
@@ -22,6 +24,7 @@ const formErrorMessage = ref('')
 const passwordErrorMessage = ref('')
 const isEditOpen = ref(false)
 const isPasswordOpen = ref(false)
+const { notification, notify, closeNotification } = useNotification()
 
 const editForm = reactive({
   email: '',
@@ -230,6 +233,10 @@ const removeUser = async () => {
 }
 
 onMounted(loadUsers)
+
+watch(successMessage, (message) => {
+  if (message) notify(message)
+})
 </script>
 
 <template>
@@ -260,7 +267,6 @@ onMounted(loadUsers)
     </div>
 
     <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
-    <p v-if="successMessage" class="success-message">{{ successMessage }}</p>
 
     <div class="admin-layout">
       <section class="list-panel">
@@ -482,6 +488,13 @@ onMounted(loadUsers)
         </div>
       </form>
     </div>
+
+    <NotificationModal
+      :open="notification.open"
+      :title="notification.title"
+      :message="notification.message"
+      @close="closeNotification"
+    />
   </section>
 </template>
 

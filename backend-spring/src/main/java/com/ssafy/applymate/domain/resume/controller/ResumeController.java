@@ -188,6 +188,39 @@ public class ResumeController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "교육 이수 증빙자료 업로드 및 연결")
+    @PostMapping(value = "/trainings/{trainingId}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<FileResponse> uploadAndLinkTrainingFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long trainingId,
+            @RequestParam("file") MultipartFile file
+    ) {
+        FileResponse response = resumeService.uploadAndLinkTrainingFile(userDetails.getUserId(), trainingId, file);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @Operation(summary = "교육 이수 증빙자료 연결")
+    @PostMapping("/trainings/{trainingId}/files/{fileId}")
+    public ResponseEntity<Void> linkTrainingFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long trainingId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.linkTrainingFile(userDetails.getUserId(), trainingId, fileId);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @Operation(summary = "교육 이수 증빙자료 연결 해제")
+    @DeleteMapping("/trainings/{trainingId}/files/{fileId}")
+    public ResponseEntity<Void> unlinkTrainingFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long trainingId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.unlinkTrainingFile(userDetails.getUserId(), trainingId, fileId);
+        return ResponseEntity.noContent().build();
+    }
+
     // =========================
     // 경력
     // =========================
@@ -315,6 +348,39 @@ public class ResumeController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "활동 증빙자료 업로드 및 연결")
+    @PostMapping(value = "/activities/{activityId}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<FileResponse> uploadAndLinkActivityFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long activityId,
+            @RequestParam("file") MultipartFile file
+    ) {
+        FileResponse response = resumeService.uploadAndLinkActivityFile(userDetails.getUserId(), activityId, file);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @Operation(summary = "활동 증빙자료 연결")
+    @PostMapping("/activities/{activityId}/files/{fileId}")
+    public ResponseEntity<Void> linkActivityFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long activityId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.linkActivityFile(userDetails.getUserId(), activityId, fileId);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @Operation(summary = "활동 증빙자료 연결 해제")
+    @DeleteMapping("/activities/{activityId}/files/{fileId}")
+    public ResponseEntity<Void> unlinkActivityFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long activityId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.unlinkActivityFile(userDetails.getUserId(), activityId, fileId);
+        return ResponseEntity.noContent().build();
+    }
+
     // =========================
     // 수상
     // =========================
@@ -359,6 +425,39 @@ public class ResumeController {
 
         if (cnt == 0) return ResponseEntity.notFound().build();
 
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "수상 증빙자료 업로드 및 연결")
+    @PostMapping(value = "/awards/{awardId}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<FileResponse> uploadAndLinkAwardFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long awardId,
+            @RequestParam("file") MultipartFile file
+    ) {
+        FileResponse response = resumeService.uploadAndLinkAwardFile(userDetails.getUserId(), awardId, file);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @Operation(summary = "수상 증빙자료 연결")
+    @PostMapping("/awards/{awardId}/files/{fileId}")
+    public ResponseEntity<Void> linkAwardFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long awardId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.linkAwardFile(userDetails.getUserId(), awardId, fileId);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @Operation(summary = "수상 증빙자료 연결 해제")
+    @DeleteMapping("/awards/{awardId}/files/{fileId}")
+    public ResponseEntity<Void> unlinkAwardFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long awardId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.unlinkAwardFile(userDetails.getUserId(), awardId, fileId);
         return ResponseEntity.noContent().build();
     }
 
@@ -486,6 +585,39 @@ public class ResumeController {
 
         if (cnt == 0) return ResponseEntity.notFound().build();
 
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "어학 점수 증빙자료 업로드 및 연결")
+    @PostMapping(value = "/language-scores/{languageScoreId}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<FileResponse> uploadAndLinkLanguageScoreFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long languageScoreId,
+            @RequestParam("file") MultipartFile file
+    ) {
+        FileResponse response = resumeService.uploadAndLinkLanguageScoreFile(userDetails.getUserId(), languageScoreId, file);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @Operation(summary = "어학 점수 증빙자료 연결")
+    @PostMapping("/language-scores/{languageScoreId}/files/{fileId}")
+    public ResponseEntity<Void> linkLanguageScoreFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long languageScoreId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.linkLanguageScoreFile(userDetails.getUserId(), languageScoreId, fileId);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @Operation(summary = "어학 점수 증빙자료 연결 해제")
+    @DeleteMapping("/language-scores/{languageScoreId}/files/{fileId}")
+    public ResponseEntity<Void> unlinkLanguageScoreFile(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long languageScoreId,
+            @PathVariable Long fileId
+    ) {
+        resumeService.unlinkLanguageScoreFile(userDetails.getUserId(), languageScoreId, fileId);
         return ResponseEntity.noContent().build();
     }
 

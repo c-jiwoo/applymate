@@ -1,6 +1,7 @@
 package com.ssafy.applymate.domain.coverletter.dto.response;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestion;
 import com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestionType;
@@ -28,21 +29,30 @@ public class CoverLetterQuestionResponse {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     
+    private List<CoverLetterAiResultResponse> aiResults;
+    
     public static CoverLetterQuestionResponse from(CoverLetterQuestion question) {
+		return from(question, List.of());
+	}
 
-        return CoverLetterQuestionResponse.builder()
-                .questionId(question.getQuestionId())
-                .coverLetterId(question.getCoverLetterId())
-                .questionOrder(question.getQuestionOrder())
-                .questionText(question.getQuestionText())
-                .answerText(question.getAnswerText())
-                .maxLength(question.getMaxLength())
-                .lengthUnit(question.getLengthUnit())
-                .isSpaceIncluded(question.getIsSpaceIncluded())
-                .questionType(question.getQuestionType())
-                .createdAt(question.getCreatedAt())
-                .updatedAt(question.getUpdatedAt())
-                .build();
-    }
+	public static CoverLetterQuestionResponse from(
+			CoverLetterQuestion question,
+			List<CoverLetterAiResultResponse> aiResults) {
+		
+		return CoverLetterQuestionResponse.builder()
+				.questionId(question.getQuestionId())
+				.coverLetterId(question.getCoverLetterId())
+				.questionText(question.getQuestionText())
+				.answerText(question.getAnswerText())
+				.questionOrder(question.getQuestionOrder())
+				.maxLength(question.getMaxLength())
+				.lengthUnit(question.getLengthUnit())
+				.isSpaceIncluded(question.getIsSpaceIncluded())
+				.questionType(question.getQuestionType())
+				.createdAt(question.getCreatedAt())
+				.updatedAt(question.getUpdatedAt())
+				.aiResults(aiResults)
+				.build();
+	}
     
 }

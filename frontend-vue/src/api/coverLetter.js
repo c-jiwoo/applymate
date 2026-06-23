@@ -67,3 +67,29 @@ export const fetchSimilarCoverLetterQuestions = async (
   )
   return response.data
 }
+
+export const uploadCoverLetterFile = async (
+  coverLetterId,
+  file,
+  fileType = 'COVER_LETTER',
+) => {
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('fileType', fileType)
+
+  const response = await api.post(`/cover-letters/${coverLetterId}/files`, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  })
+
+  return response.data
+}
+
+export const connectCoverLetterFile = async (coverLetterId, fileId) => {
+  await api.post(`/cover-letters/${coverLetterId}/files/${fileId}`)
+}
+
+export const deleteCoverLetterFile = async (coverLetterId, fileId) => {
+  await api.delete(`/cover-letters/${coverLetterId}/files/${fileId}`)
+}
