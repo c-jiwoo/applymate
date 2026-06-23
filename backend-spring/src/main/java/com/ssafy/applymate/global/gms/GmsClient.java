@@ -13,6 +13,8 @@ import com.ssafy.applymate.global.exception.ApplyMateException;
 import com.ssafy.applymate.global.exception.ErrorCode;
 import com.ssafy.applymate.global.gms.dto.GmsChatRequest;
 import com.ssafy.applymate.global.gms.dto.GmsChatResponse;
+import com.ssafy.applymate.global.gms.dto.GmsEmbeddingRequest;
+import com.ssafy.applymate.global.gms.dto.GmsEmbeddingResponse;
 
 @Component
 public class GmsClient {
@@ -22,11 +24,14 @@ public class GmsClient {
     @Value("${gms.api.key}")
     private String apiKey;
 
-    @Value("${gms.api.url}")
-    private String apiUrl;
+    @Value("${gms.api.base-url}")
+    private String baseUrl;
 
-    @Value("${gms.model}")
-    private String model;
+    @Value("${gms.chat.model}")
+    private String chatModel;
+    
+    @Value("${gms.embedding.model}")
+    private String embeddingModel;
 
     public GmsClient(RestClient.Builder restClientBuilder) {
         this.restClient = restClientBuilder.build();
@@ -34,7 +39,7 @@ public class GmsClient {
 
     public String chat(String developerMessage, String userMessage) {
         GmsChatRequest request = new GmsChatRequest(
-                model,
+                chatModel,
                 List.of(
                         new GmsChatRequest.Message("developer", developerMessage),
                         new GmsChatRequest.Message("user", userMessage)
@@ -43,7 +48,7 @@ public class GmsClient {
 
         try {
             GmsChatResponse response = restClient.post()
-                    .uri(apiUrl)
+                    .uri(baseUrl + "/chat/completions")
                     .header(HttpHeaders.CONTENT_TYPE, "application/json")
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey)
                     .body(request)
@@ -58,6 +63,38 @@ public class GmsClient {
             }
 
             return response.getChoices().get(0).getMessage().getContent();
+
+        } catch (HttpClientErrorException.Unauthorized e) {
+            throw new ApplyMateException(ErrorCode.GMS_UNAUTHORIZED);
+
+        } catch (RestClientException e) {
+            throw new ApplyMateException(ErrorCode.GMS_REQUEST_FAILED);
+        }
+    }
+    
+    public List<Double> createEmbedding(String input) {
+        GmsEmbeddingRequest request = new GmsEmbeddingRequest(
+                embeddingModel,
+                input
+        );
+
+        try {
+            GmsEmbeddingResponse response = restClient.post()
+                    .uri(baseUrl + "/embeddings")
+                    .header(HttpHeaders.CONTENT_TYPE, "application/json")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey)
+                    .body(request)
+                    .retrieve()
+                    .body(GmsEmbeddingResponse.class);
+
+            if (response == null ||
+                    response.getData() == null ||
+                    response.getData().isEmpty() ||
+                    response.getData().get(0).getEmbedding() == null) {
+                return null;
+            }
+
+            return response.getData().get(0).getEmbedding();
 
         } catch (HttpClientErrorException.Unauthorized e) {
             throw new ApplyMateException(ErrorCode.GMS_UNAUTHORIZED);

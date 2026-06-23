@@ -1,11 +1,13 @@
 package com.ssafy.applymate.domain.coverletter.service;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -58,6 +60,10 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	private final FileMapper fileMapper;
 	private final FileService fileService;
 	private final ExperienceMapper experienceMapper;
+	private final ObjectMapper objectMapper;
+	
+	@Value("${gms.embedding.model}")
+	private String embeddingModel;
 	
 	@Override
 	@Transactional
@@ -182,6 +188,8 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 			return question.getQuestionId();
 		}
 		
+		updateQuestionEmbedding(coverLetterId, question.getQuestionId());
+		
 		saveSimilarQuestionsResult(userId, coverLetterId, question.getQuestionId(), false);
 		
 		return question.getQuestionId();
@@ -223,6 +231,24 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		CoverLetterQuestion question = request.toEntity(questionId);
 		
 		questionMapper.updateQuestion(question);
+		
+		CoverLetterQuestionAnalyzeResponse analyzeResult =
+				analyzeQuestionAndSaveResult(userId, coverLetterId, questionId, false);
+		
+		if(analyzeResult == null) {
+	        saveFailedAiResult(
+	                questionId,
+	                CoverLetterAiResultType.SIMILAR_QUESTIONS,
+	                "문항 유형 분석 실패로 유사 문항 추천을 실행하지 못했습니다."
+	        );
+
+	        return;
+	    }
+		
+		updateQuestionEmbedding(coverLetterId, questionId);
+		
+		saveSimilarQuestionsResult(userId, coverLetterId, questionId, false);
+
 	}
 
 	@Override
@@ -396,135 +422,177 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 						baseQuestion.getQuestionType(),
 						userId
 				);
-
+		
 		if(candidates.isEmpty()) {
-			saveAiResult(
-					questionId,
-					CoverLetterAiResultType.SIMILAR_QUESTIONS,
-					CoverLetterAiResultStatus.EMPTY,
-					createSimilarQuestionsEmptyJson()
-			);
+		    saveAiResult(
+		            questionId,
+		            CoverLetterAiResultType.SIMILAR_QUESTIONS,
+		            CoverLetterAiResultStatus.EMPTY,
+		            createSimilarQuestionsEmptyJson()
+		    );
 
-			return List.of();
+		    return List.of();
 		}
 
-		String developerMessage =
-				"당신은 자기소개서 문항 간 유사도를 판단하는 전문가입니다. 반드시 JSON 배열만 반환하세요.";
-
-		String userMessage =
-				createSimilarQuestionPrompt(baseQuestion, candidates);
-
 		try {
-			String aiResult = gmsClient.chat(developerMessage, userMessage);
+			
+		    ensureQuestionEmbedding(coverLetterId, baseQuestion);
 
-			if(aiResult == null || aiResult.isBlank()) {
-				throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
-			}
+		    List<Double> baseEmbedding = parseEmbedding(baseQuestion.getEmbeddingJson());
 
-			ObjectMapper objectMapper = new ObjectMapper();
+		    List<CoverLetterSimilarQuestionResponse> similarQuestions = new ArrayList<>();
 
-			CoverLetterSimilarQuestionResponse[] responses =
-					objectMapper.readValue(aiResult, CoverLetterSimilarQuestionResponse[].class);
+		    for (CoverLetterQuestion candidate : candidates) {
+		        ensureQuestionEmbedding(candidate.getCoverLetterId(), candidate);
 
-			List<CoverLetterSimilarQuestionResponse> similarQuestions = Arrays.asList(responses);
+		        List<Double> candidateEmbedding = parseEmbedding(candidate.getEmbeddingJson());
 
-			CoverLetterAiResultStatus status = similarQuestions.isEmpty()
-					? CoverLetterAiResultStatus.EMPTY
-					: CoverLetterAiResultStatus.SUCCESS;
+		        double similarity = cosineSimilarity(baseEmbedding, candidateEmbedding);
+		        int similarityScore = (int) Math.round(similarity * 100);
 
-			String resultJson = similarQuestions.isEmpty()
-					? createSimilarQuestionsEmptyJson()
-					: createSimilarQuestionsSuccessJson(similarQuestions);
+		        if (similarityScore < 60) {
+		            continue;
+		        }
 
-			saveAiResult(
-					questionId,
-					CoverLetterAiResultType.SIMILAR_QUESTIONS,
-					status,
-					resultJson
-			);
+		        CoverLetterSimilarQuestionResponse response =
+		                CoverLetterSimilarQuestionResponse.builder()
+		                        .questionId(candidate.getQuestionId())
+		                        .coverLetterId(candidate.getCoverLetterId())
+		                        .questionText(candidate.getQuestionText())
+		                        .answerText(candidate.getAnswerText())
+		                        .questionType(candidate.getQuestionType())
+		                        .similarityScore(similarityScore)
+		                        .reason(null)
+		                        .build();
 
-			return similarQuestions;
+		        similarQuestions.add(response);
+		    }
+
+		    similarQuestions.sort((a, b) ->
+		            Integer.compare(b.getSimilarityScore(), a.getSimilarityScore())
+		    );
+
+		    if (similarQuestions.size() > 5) {
+		        similarQuestions = similarQuestions.subList(0, 5);
+		    }
+
+		    CoverLetterAiResultStatus status = similarQuestions.isEmpty()
+		            ? CoverLetterAiResultStatus.EMPTY
+		            : CoverLetterAiResultStatus.SUCCESS;
+
+		    String resultJson = similarQuestions.isEmpty()
+		            ? createSimilarQuestionsEmptyJson()
+		            : createSimilarQuestionsSuccessJson(similarQuestions);
+
+		    saveAiResult(
+		            questionId,
+		            CoverLetterAiResultType.SIMILAR_QUESTIONS,
+		            status,
+		            resultJson
+		    );
+
+		    return similarQuestions;
 
 		} catch (Exception e) {
-			saveFailedAiResult(
-					questionId,
-					CoverLetterAiResultType.SIMILAR_QUESTIONS,
-					"유사 문항 추천에 실패했습니다."
-			);
+		    saveFailedAiResult(
+		            questionId,
+		            CoverLetterAiResultType.SIMILAR_QUESTIONS,
+		            "유사 문항 추천에 실패했습니다."
+		    );
 
-			if(throwOnFail) {
-				throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
-			}
+		    if(throwOnFail) {
+		        throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
+		    }
 
-			return List.of();
+		    return List.of();
 		}
 	}
 	
-	private String createSimilarQuestionPrompt(
-			CoverLetterQuestion baseQuestion,
-			List<CoverLetterQuestion> candidates
-	) {
+	private void ensureQuestionEmbedding(Long coverLetterId, CoverLetterQuestion question) {
+	    if(question.getEmbeddingJson() != null && !question.getEmbeddingJson().isBlank()) {
+	        return;
+	    }
 
-		String candidateText = candidates.stream()
-				.map(question -> """
-						{
-						  "questionId": %d,
-						  "coverLetterId": %d,
-						  "questionText": "%s",
-						  "answerText": "%s",
-						  "questionType": "%s"
-						}
-						""".formatted(
-						question.getQuestionId(),
-						question.getCoverLetterId(),
-						question.getQuestionText(),
-						question.getAnswerText(),
-						question.getQuestionType()
-				))
-				.collect(Collectors.joining(",\n"));
+	    updateQuestionEmbedding(coverLetterId, question.getQuestionId());
 
-		return """
-				다음 기준 문항과 후보 문항들의 유사도를 판단하세요.
+	    CoverLetterQuestion updatedQuestion =
+	            questionMapper.selectQuestionByCoverLetterId(coverLetterId, question.getQuestionId());
 
-				반환은 반드시 JSON 배열만 하세요.
-				설명 문장, 마크다운, 코드블록은 쓰지 마세요.
+	    question.setEmbeddingJson(updatedQuestion.getEmbeddingJson());
+	    question.setEmbeddingModel(updatedQuestion.getEmbeddingModel());
+	}
 
-				유사도 점수는 0부터 100 사이의 정수로 작성하세요.
-				기준 문항과 의미적으로 유사한 문항만 반환하세요.
-				유사도 점수가 60 미만인 문항은 제외하세요.
+	private List<Double> parseEmbedding(String embeddingJson) {
+	    try {
+	        return objectMapper.readValue(
+	                embeddingJson,
+	                new TypeReference<List<Double>>() {}
+	        );
+	    } catch (Exception e) {
+	        throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
+	    }
+	}
 
-				반환 형식:
-				[
-				  {
-				    "questionId": 1,
-				    "coverLetterId": 2,
-				    "questionText": "지원동기와 입사 후 포부를 작성해주세요.",
-				    "answerText": "작성된 답변 내용",
-				    "questionType": "MOTIVATION",
-				    "similarityScore": 85,
-				    "reason": "지원동기와 입사 후 계획을 함께 묻는 복합 문항입니다."
-				  }
-				]
+	private double cosineSimilarity(List<Double> a, List<Double> b) {
+	    if(a == null || b == null || a.isEmpty() || b.isEmpty() || a.size() != b.size()) {
+	        return 0.0;
+	    }
 
-				기준 문항:
-				{
-				  "questionId": %d,
-				  "coverLetterId": %d,
-				  "questionType": "%s",
-				  "questionText": "%s"
-				}
+	    double dot = 0.0;
+	    double normA = 0.0;
+	    double normB = 0.0;
 
-				후보 문항:
-				[
-				%s
-				]
-				""".formatted(
-				baseQuestion.getQuestionId(),
-				baseQuestion.getCoverLetterId(),
-				baseQuestion.getQuestionType(),
-				baseQuestion.getQuestionText(),
-				candidateText
-		);
+	    for(int i = 0; i < a.size(); i++) {
+	        dot += a.get(i) * b.get(i);
+	        normA += a.get(i) * a.get(i);
+	        normB += b.get(i) * b.get(i);
+	    }
+
+	    if(normA == 0.0 || normB == 0.0) {
+	        return 0.0;
+	    }
+
+	    return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+	}
+	
+	private void updateQuestionEmbedding(Long coverLetterId, Long questionId) {
+		
+	    CoverLetterQuestion question = questionMapper.selectQuestionByCoverLetterId(coverLetterId, questionId);
+
+	    if(question == null) {
+	        throw new ApplyMateException(ErrorCode.COVER_LETTER_QUESTION_NOT_FOUND);
+	    }
+
+	    String input = buildEmbeddingInput(question);
+
+	    List<Double> embedding = gmsClient.createEmbedding(input);
+
+	    if(embedding == null || embedding.isEmpty()) {
+	        throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
+	    }
+
+	    try {
+	        question.setEmbeddingJson(objectMapper.writeValueAsString(embedding));
+	        question.setEmbeddingModel(embeddingModel);
+
+	        questionMapper.updateQuestion(question);
+
+	    } catch (Exception e) {
+	        throw new ApplyMateException(ErrorCode.GMS_INVALID_RESPONSE);
+	    }
+	    
+	}
+
+	private String buildEmbeddingInput(CoverLetterQuestion question) {
+	    return """
+	            문항유형: %s
+	            문항: %s
+	            답변: %s
+	            """.formatted(
+	            question.getQuestionType(),
+	            question.getQuestionText(),
+	            question.getAnswerText() == null ? "" : question.getAnswerText()
+	    );
 	}
 	
 	@Override
