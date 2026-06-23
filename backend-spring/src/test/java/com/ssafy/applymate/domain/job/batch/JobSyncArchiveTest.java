@@ -20,6 +20,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.applymate.domain.job.dto.external.PublicRecruitmentItem;
 import com.ssafy.applymate.domain.job.dto.external.PublicRecruitmentListResponse;
 import com.ssafy.applymate.domain.job.entity.Job;
+import com.ssafy.applymate.domain.job.entity.JobSource;
 import com.ssafy.applymate.domain.job.entity.JobSyncChange;
 import com.ssafy.applymate.domain.job.mapper.JobMapper;
 import com.ssafy.applymate.domain.job.mapper.JobSyncChangeMapper;
@@ -59,7 +60,7 @@ class JobSyncArchiveTest {
 
         when(jobOpenApiClient.fetchList(1, 10)).thenReturn(response);
         when(converter.toJob(item)).thenReturn(incoming);
-        when(jobMapper.findBySourceSiteAndExternalJobId("PUBLIC", "100")).thenReturn(archived);
+        when(jobMapper.findBySourceSiteAndExternalJobId(JobSource.PUBLIC_DATA_RECRUITMENT, "100")).thenReturn(archived);
 
         JobSyncResult result = jobSyncService.syncJobsOnce(1, 10);
 
@@ -82,7 +83,7 @@ class JobSyncArchiveTest {
 
         when(jobOpenApiClient.fetchList(1, 10)).thenReturn(response(item));
         when(converter.toJob(item)).thenReturn(incoming);
-        when(jobMapper.findBySourceSiteAndExternalJobId("PUBLIC", "100")).thenReturn(archived);
+        when(jobMapper.findBySourceSiteAndExternalJobId(JobSource.PUBLIC_DATA_RECRUITMENT, "100")).thenReturn(archived);
         when(jobSyncChangeMapper.findLatestByJobId(1L)).thenReturn(latest);
 
         JobSyncResult result = jobSyncService.syncJobsOnce(1, 10);
@@ -108,7 +109,7 @@ class JobSyncArchiveTest {
     private Job job(String title) {
         Job job = new Job();
         job.setExternalJobId("100");
-        job.setSourceSite("PUBLIC");
+        job.setSourceSite(JobSource.PUBLIC_DATA_RECRUITMENT);
         job.setCompanyName("회사");
         job.setTitle(title);
         return job;

@@ -10,6 +10,7 @@ import com.ssafy.applymate.domain.job.dto.external.PublicRecruitmentItem;
 import com.ssafy.applymate.domain.job.entity.Job;
 import com.ssafy.applymate.domain.job.entity.JobAiStatus;
 import com.ssafy.applymate.domain.job.entity.JobApprovalStatus;
+import com.ssafy.applymate.domain.job.entity.JobSource;
 
 @Component
 public class PublicRecruitmentJobConverter {
@@ -18,7 +19,7 @@ public class PublicRecruitmentJobConverter {
         Job job = new Job();
 
         job.setExternalJobId(String.valueOf(item.getRecrutPblntSn()));
-        job.setSourceSite("PUBLIC_DATA_RECRUITMENT");
+        job.setSourceSite(JobSource.PUBLIC_DATA_RECRUITMENT);
 
         job.setCompanyName(item.getInstNm());
         job.setTitle(item.getRecrutPbancTtl());

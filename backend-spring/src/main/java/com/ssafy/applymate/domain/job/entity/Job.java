@@ -25,7 +25,7 @@ public class Job extends BaseTime {
 
     private String externalJobId;
     private String originalUrl;
-    private String sourceSite;
+    private JobSource sourceSite;
     
     private String rawContent;
     private String qualificationText;

@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import com.ssafy.applymate.domain.job.entity.Job;
 import com.ssafy.applymate.domain.job.entity.JobAiStatus;
 import com.ssafy.applymate.domain.job.entity.JobApprovalStatus;
+import com.ssafy.applymate.domain.job.entity.JobSource;
 
 import lombok.Builder;
 import lombok.Getter;
@@ -19,7 +20,7 @@ public class AdminJobListResponse {
     private String companyName;
     private String title;
     private String position;
-    private String sourceSite;
+    private JobSource sourceSite;
     private LocalDateTime startDate;
     private LocalDateTime endDate;
     private String recruitmentStatus;

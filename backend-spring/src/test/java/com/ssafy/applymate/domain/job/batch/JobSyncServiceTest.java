@@ -14,6 +14,7 @@ import com.ssafy.applymate.domain.job.dto.external.PublicRecruitmentItem;
 import com.ssafy.applymate.domain.job.dto.external.PublicRecruitmentListResponse;
 import com.ssafy.applymate.domain.job.entity.Job;
 import com.ssafy.applymate.domain.job.entity.JobApprovalStatus;
+import com.ssafy.applymate.domain.job.entity.JobSource;
 
 @SpringBootTest
 class JobSyncServiceTest {
@@ -55,7 +56,7 @@ class JobSyncServiceTest {
 	    assertThat(job.getTitle()).isEqualTo("2026년도 채용 공고");
 	    assertThat(job.getStartDate()).isEqualTo(LocalDateTime.of(2026, 6, 17, 0, 0));
 	    assertThat(job.getEndDate()).isEqualTo(LocalDateTime.of(2026, 7, 1, 23, 59, 59));
-	    assertThat(job.getSourceSite()).isEqualTo("PUBLIC_DATA_RECRUITMENT");
+	    assertThat(job.getSourceSite()).isEqualTo(JobSource.PUBLIC_DATA_RECRUITMENT);
 	    assertThat(job.getApprovalStatus()).isEqualTo(JobApprovalStatus.PENDING);
 	}
 	

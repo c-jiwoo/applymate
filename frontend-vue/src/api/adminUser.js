@@ -1,8 +1,11 @@
 import api from '@/api/axios'
 
-export const fetchAdminUsers = async (status) => {
+export const fetchAdminUsers = async (status, role) => {
   const response = await api.get('/admin/users', {
-    params: status ? { status } : {},
+    params: {
+      ...(status ? { status } : {}),
+      ...(role ? { role } : {}),
+    },
   })
 
   return response.data
@@ -25,4 +28,8 @@ export const updateAdminUserPassword = async (userId, password) => {
 
 export const deleteAdminUser = async (userId) => {
   await api.delete(`/admin/users/${userId}`)
+}
+
+export const restoreAdminUser = async (userId) => {
+  await api.patch(`/admin/users/${userId}/restore`)
 }

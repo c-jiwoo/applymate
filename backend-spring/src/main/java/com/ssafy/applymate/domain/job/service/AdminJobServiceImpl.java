@@ -17,11 +17,13 @@ import com.ssafy.applymate.domain.job.dto.response.AdminJobDetailResponse;
 import com.ssafy.applymate.domain.job.dto.response.AdminJobListResponse;
 import com.ssafy.applymate.domain.job.dto.response.AdminJobPageResponse;
 import com.ssafy.applymate.domain.job.dto.response.JobAiResultResponse;
+import com.ssafy.applymate.domain.job.dto.response.JobBatchApprovalResponse;
 import com.ssafy.applymate.domain.job.dto.response.JobSyncChangeResponse;
 import com.ssafy.applymate.domain.job.entity.Job;
 import com.ssafy.applymate.domain.job.entity.JobAiResult;
 import com.ssafy.applymate.domain.job.entity.JobAiStatus;
 import com.ssafy.applymate.domain.job.entity.JobApprovalStatus;
+import com.ssafy.applymate.domain.job.entity.JobSource;
 import com.ssafy.applymate.domain.job.entity.JobSyncChange;
 import com.ssafy.applymate.domain.job.entity.RecruitmentStatus;
 import com.ssafy.applymate.domain.job.mapper.JobMapper;
@@ -48,7 +50,7 @@ public class AdminJobServiceImpl implements AdminJobService {
     public AdminJobPageResponse getJobs(
             JobApprovalStatus approvalStatus,
             RecruitmentStatus recruitmentStatus,
-            String sourceSite,
+            JobSource sourceSite,
             String keyword,
             boolean archived,
             int page,
@@ -91,8 +93,8 @@ public class AdminJobServiceImpl implements AdminJobService {
         }
 
         Job job = request.toEntity();
-        if (isBlank(job.getSourceSite())) {
-            job.setSourceSite("ADMIN");
+        if (job.getSourceSite() == null) {
+            job.setSourceSite(JobSource.ADMIN);
         }
         jobMapper.insertJob(job);
         return job.getJobId();
@@ -182,6 +184,25 @@ public class AdminJobServiceImpl implements AdminJobService {
                 ? request.getRejectionReason()
                 : null;
         jobMapper.updateApproval(jobId, request.getApprovalStatus(), rejectionReason, adminId);
+    }
+
+    @Override
+    @Transactional
+    public JobBatchApprovalResponse approvePendingJobsWithAiResult(Long adminId, int limit) {
+        if (limit < 1 || limit > 100) {
+            throw new IllegalArgumentException("limit? 1 ?댁긽 100 ?댄븯?ъ빞 ?⑸땲??");
+        }
+
+        List<Long> jobIds = jobMapper.findPendingJobIdsWithAiResult(limit);
+        int approvedCount = jobIds.isEmpty()
+                ? 0
+                : jobMapper.updateApprovalsByJobIds(jobIds, JobApprovalStatus.APPROVED, adminId);
+
+        return JobBatchApprovalResponse.builder()
+                .targetCount(jobIds.size())
+                .approvedCount(approvedCount)
+                .approvedJobIds(jobIds)
+                .build();
     }
 
     @Override

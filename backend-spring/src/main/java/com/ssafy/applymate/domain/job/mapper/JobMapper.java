@@ -10,6 +10,7 @@ import com.ssafy.applymate.domain.job.entity.Job;
 import com.ssafy.applymate.domain.job.entity.JobAiResult;
 import com.ssafy.applymate.domain.job.entity.JobAiStatus;
 import com.ssafy.applymate.domain.job.entity.JobApprovalStatus;
+import com.ssafy.applymate.domain.job.entity.JobSource;
 
 @Mapper
 public interface JobMapper {
@@ -20,9 +21,10 @@ public interface JobMapper {
     JobAiResult findAiResultByJobId(Long jobId);
     List<JobAiResult> findAiResultsByJobIds(@Param("jobIds") List<Long> jobIds);
     List<Long> findJobIdsForAiAnalysis(@Param("limit") int limit);
+    List<Long> findPendingJobIdsWithAiResult(@Param("limit") int limit);
     
     Job findBySourceSiteAndExternalJobId(
-            @Param("sourceSite") String sourceSite,
+            @Param("sourceSite") JobSource sourceSite,
             @Param("externalJobId") String externalJobId
     );
     int insertJob(Job job);
@@ -31,7 +33,7 @@ public interface JobMapper {
     List<Job> findJobsForAdmin(
             @Param("approvalStatus") JobApprovalStatus approvalStatus,
             @Param("recruitmentStatus") String recruitmentStatus,
-            @Param("sourceSite") String sourceSite,
+            @Param("sourceSite") JobSource sourceSite,
             @Param("keyword") String keyword,
             @Param("archived") boolean archived,
             @Param("offset") int offset,
@@ -40,7 +42,7 @@ public interface JobMapper {
     long countJobsForAdmin(
             @Param("approvalStatus") JobApprovalStatus approvalStatus,
             @Param("recruitmentStatus") String recruitmentStatus,
-            @Param("sourceSite") String sourceSite,
+            @Param("sourceSite") JobSource sourceSite,
             @Param("keyword") String keyword,
             @Param("archived") boolean archived
     );
@@ -50,6 +52,11 @@ public interface JobMapper {
             @Param("jobId") Long jobId,
             @Param("approvalStatus") JobApprovalStatus approvalStatus,
             @Param("rejectionReason") String rejectionReason,
+            @Param("reviewedBy") Long reviewedBy
+    );
+    int updateApprovalsByJobIds(
+            @Param("jobIds") List<Long> jobIds,
+            @Param("approvalStatus") JobApprovalStatus approvalStatus,
             @Param("reviewedBy") Long reviewedBy
     );
     int updateAiStatus(@Param("jobId") Long jobId, @Param("aiStatus") JobAiStatus aiStatus);
