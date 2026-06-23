@@ -22,6 +22,9 @@ public class CoverLetterQuestion {
 	
 	private CoverLetterQuestionType questionType;
 	
+	private String embeddingJson;
+	private String embeddingModel;
+	
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
 	private LocalDateTime deletedAt;

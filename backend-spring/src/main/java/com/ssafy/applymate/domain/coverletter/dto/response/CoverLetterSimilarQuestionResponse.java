@@ -1,10 +1,14 @@
 package com.ssafy.applymate.domain.coverletter.dto.response;
 
+import com.ssafy.applymate.domain.coverletter.entity.CoverLetterQuestionType;
+
+import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 
 @Getter
 @Setter
+@Builder
 public class CoverLetterSimilarQuestionResponse {
 
     private Long questionId;
@@ -13,7 +17,7 @@ public class CoverLetterSimilarQuestionResponse {
     private String questionText;
     private String answerText;
 
-    private String questionType;
+    private CoverLetterQuestionType questionType;
     
     // AI가 판단한 유사도 점수
     private Integer similarityScore;
