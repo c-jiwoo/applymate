@@ -191,6 +191,20 @@
         ORDER BY ef.created_at DESC
     </select>
 
+    <select id="findTrainingFiles" resultType="File">
+        SELECT <include refid="fileColumns" />
+        FROM training_files tf
+        JOIN trainings t ON t.training_id = tf.training_id
+        JOIN files f ON f.file_id = tf.file_id
+        WHERE tf.training_id = #{trainingId}
+          AND t.user_id = #{userId}
+          AND t.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.deleted_at IS NULL
+          AND tf.deleted_at IS NULL
+        ORDER BY tf.created_at DESC
+    </select>
+
     <select id="findCareerFiles" resultType="File">
         SELECT <include refid="fileColumns" />
         FROM career_files cf
@@ -203,6 +217,34 @@
           AND f.deleted_at IS NULL
           AND cf.deleted_at IS NULL
         ORDER BY cf.created_at DESC
+    </select>
+
+    <select id="findActivityFiles" resultType="File">
+        SELECT <include refid="fileColumns" />
+        FROM activity_files af
+        JOIN activities a ON a.activity_id = af.activity_id
+        JOIN files f ON f.file_id = af.file_id
+        WHERE af.activity_id = #{activityId}
+          AND a.user_id = #{userId}
+          AND a.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.deleted_at IS NULL
+          AND af.deleted_at IS NULL
+        ORDER BY af.created_at DESC
+    </select>
+
+    <select id="findAwardFiles" resultType="File">
+        SELECT <include refid="fileColumns" />
+        FROM award_files af
+        JOIN awards a ON a.award_id = af.award_id
+        JOIN files f ON f.file_id = af.file_id
+        WHERE af.award_id = #{awardId}
+          AND a.user_id = #{userId}
+          AND a.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.deleted_at IS NULL
+          AND af.deleted_at IS NULL
+        ORDER BY af.created_at DESC
     </select>
 
     <select id="findCertificationFiles" resultType="File">
@@ -219,10 +261,32 @@
         ORDER BY cf.created_at DESC
     </select>
 
+    <select id="findLanguageScoreFiles" resultType="File">
+        SELECT <include refid="fileColumns" />
+        FROM language_score_files lsf
+        JOIN language_scores ls ON ls.language_score_id = lsf.language_score_id
+        JOIN files f ON f.file_id = lsf.file_id
+        WHERE lsf.language_score_id = #{languageScoreId}
+          AND ls.user_id = #{userId}
+          AND ls.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.deleted_at IS NULL
+          AND lsf.deleted_at IS NULL
+        ORDER BY lsf.created_at DESC
+    </select>
+
     <select id="existsEducation" resultType="int">
         SELECT COUNT(*)
         FROM educations
         WHERE education_id = #{educationId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </select>
+
+    <select id="existsTraining" resultType="int">
+        SELECT COUNT(*)
+        FROM trainings
+        WHERE training_id = #{trainingId}
           AND user_id = #{userId}
           AND deleted_at IS NULL
     </select>
@@ -235,10 +299,34 @@
           AND deleted_at IS NULL
     </select>
 
+    <select id="existsActivity" resultType="int">
+        SELECT COUNT(*)
+        FROM activities
+        WHERE activity_id = #{activityId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </select>
+
+    <select id="existsAward" resultType="int">
+        SELECT COUNT(*)
+        FROM awards
+        WHERE award_id = #{awardId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </select>
+
     <select id="existsCertification" resultType="int">
         SELECT COUNT(*)
         FROM certifications
         WHERE certification_id = #{certificationId}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </select>
+
+    <select id="existsLanguageScore" resultType="int">
+        SELECT COUNT(*)
+        FROM language_scores
+        WHERE language_score_id = #{languageScoreId}
           AND user_id = #{userId}
           AND deleted_at IS NULL
     </select>
@@ -262,6 +350,33 @@
         WHERE e.education_id = #{educationId}
           AND e.user_id = #{userId}
           AND e.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.file_type = #{fileType}
+          AND f.deleted_at IS NULL
+        ON DUPLICATE KEY UPDATE
+            deleted_at = NULL,
+            updated_at = NOW()
+    </insert>
+
+    <insert id="linkTrainingFile">
+        INSERT INTO training_files (
+            training_id,
+            file_id,
+            created_at,
+            updated_at,
+            deleted_at
+        )
+        SELECT
+            t.training_id,
+            f.file_id,
+            NOW(),
+            NOW(),
+            NULL
+        FROM trainings t
+        JOIN files f ON f.file_id = #{fileId}
+        WHERE t.training_id = #{trainingId}
+          AND t.user_id = #{userId}
+          AND t.deleted_at IS NULL
           AND f.user_id = #{userId}
           AND f.file_type = #{fileType}
           AND f.deleted_at IS NULL
@@ -297,6 +412,60 @@
             updated_at = NOW()
     </insert>
 
+    <insert id="linkActivityFile">
+        INSERT INTO activity_files (
+            activity_id,
+            file_id,
+            created_at,
+            updated_at,
+            deleted_at
+        )
+        SELECT
+            a.activity_id,
+            f.file_id,
+            NOW(),
+            NOW(),
+            NULL
+        FROM activities a
+        JOIN files f ON f.file_id = #{fileId}
+        WHERE a.activity_id = #{activityId}
+          AND a.user_id = #{userId}
+          AND a.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.file_type = #{fileType}
+          AND f.deleted_at IS NULL
+        ON DUPLICATE KEY UPDATE
+            deleted_at = NULL,
+            updated_at = NOW()
+    </insert>
+
+    <insert id="linkAwardFile">
+        INSERT INTO award_files (
+            award_id,
+            file_id,
+            created_at,
+            updated_at,
+            deleted_at
+        )
+        SELECT
+            a.award_id,
+            f.file_id,
+            NOW(),
+            NOW(),
+            NULL
+        FROM awards a
+        JOIN files f ON f.file_id = #{fileId}
+        WHERE a.award_id = #{awardId}
+          AND a.user_id = #{userId}
+          AND a.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.file_type = #{fileType}
+          AND f.deleted_at IS NULL
+        ON DUPLICATE KEY UPDATE
+            deleted_at = NULL,
+            updated_at = NOW()
+    </insert>
+
     <insert id="linkCertificationFile">
         INSERT INTO certification_files (
             certification_id,
@@ -324,6 +493,33 @@
             updated_at = NOW()
     </insert>
 
+    <insert id="linkLanguageScoreFile">
+        INSERT INTO language_score_files (
+            language_score_id,
+            file_id,
+            created_at,
+            updated_at,
+            deleted_at
+        )
+        SELECT
+            ls.language_score_id,
+            f.file_id,
+            NOW(),
+            NOW(),
+            NULL
+        FROM language_scores ls
+        JOIN files f ON f.file_id = #{fileId}
+        WHERE ls.language_score_id = #{languageScoreId}
+          AND ls.user_id = #{userId}
+          AND ls.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.file_type = #{fileType}
+          AND f.deleted_at IS NULL
+        ON DUPLICATE KEY UPDATE
+            deleted_at = NULL,
+            updated_at = NOW()
+    </insert>
+
     <update id="unlinkEducationFile">
         UPDATE education_files ef
         JOIN educations e ON e.education_id = ef.education_id
@@ -337,6 +533,21 @@
           AND f.user_id = #{userId}
           AND f.deleted_at IS NULL
           AND ef.deleted_at IS NULL
+    </update>
+
+    <update id="unlinkTrainingFile">
+        UPDATE training_files tf
+        JOIN trainings t ON t.training_id = tf.training_id
+        JOIN files f ON f.file_id = tf.file_id
+        SET tf.deleted_at = NOW(),
+            tf.updated_at = NOW()
+        WHERE tf.training_id = #{trainingId}
+          AND tf.file_id = #{fileId}
+          AND t.user_id = #{userId}
+          AND t.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.deleted_at IS NULL
+          AND tf.deleted_at IS NULL
     </update>
 
     <update id="unlinkCareerFile">
@@ -354,6 +565,36 @@
           AND cf.deleted_at IS NULL
     </update>
 
+    <update id="unlinkActivityFile">
+        UPDATE activity_files af
+        JOIN activities a ON a.activity_id = af.activity_id
+        JOIN files f ON f.file_id = af.file_id
+        SET af.deleted_at = NOW(),
+            af.updated_at = NOW()
+        WHERE af.activity_id = #{activityId}
+          AND af.file_id = #{fileId}
+          AND a.user_id = #{userId}
+          AND a.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.deleted_at IS NULL
+          AND af.deleted_at IS NULL
+    </update>
+
+    <update id="unlinkAwardFile">
+        UPDATE award_files af
+        JOIN awards a ON a.award_id = af.award_id
+        JOIN files f ON f.file_id = af.file_id
+        SET af.deleted_at = NOW(),
+            af.updated_at = NOW()
+        WHERE af.award_id = #{awardId}
+          AND af.file_id = #{fileId}
+          AND a.user_id = #{userId}
+          AND a.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.deleted_at IS NULL
+          AND af.deleted_at IS NULL
+    </update>
+
     <update id="unlinkCertificationFile">
         UPDATE certification_files cf
         JOIN certifications c ON c.certification_id = cf.certification_id
@@ -367,6 +608,21 @@
           AND f.user_id = #{userId}
           AND f.deleted_at IS NULL
           AND cf.deleted_at IS NULL
+    </update>
+
+    <update id="unlinkLanguageScoreFile">
+        UPDATE language_score_files lsf
+        JOIN language_scores ls ON ls.language_score_id = lsf.language_score_id
+        JOIN files f ON f.file_id = lsf.file_id
+        SET lsf.deleted_at = NOW(),
+            lsf.updated_at = NOW()
+        WHERE lsf.language_score_id = #{languageScoreId}
+          AND lsf.file_id = #{fileId}
+          AND ls.user_id = #{userId}
+          AND ls.deleted_at IS NULL
+          AND f.user_id = #{userId}
+          AND f.deleted_at IS NULL
+          AND lsf.deleted_at IS NULL
     </update>
 
 

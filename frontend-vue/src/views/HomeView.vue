@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchApplications } from '@/api/application'
 import {
@@ -202,13 +202,6 @@ const closeNotification = () => {
   notification.message = ''
 }
 
-const nativeAlert =
-  typeof window === 'undefined' ? null : window.alert.bind(window)
-
-if (typeof window !== 'undefined') {
-  window.alert = (message) => openNotification(String(message))
-}
-
 const toDateTimeLocalValue = (dateTime) => {
   if (!dateTime) return ''
   return dateTime.slice(0, 16)
@@ -371,12 +364,12 @@ const saveSchedule = async () => {
       await updateSchedule(editingScheduleId.value, payload)
       selectedScheduleId.value = editingScheduleId.value
       selectedDateKey.value = getDateKey(payload.startAt)
-      window.alert('일정이 수정되었습니다.')
+      openNotification('일정이 수정되었습니다.')
     } else {
       const createdId = await createSchedule(payload)
       selectedScheduleId.value = createdId
       selectedDateKey.value = getDateKey(payload.startAt)
-      window.alert('일정이 등록되었습니다.')
+      openNotification('일정이 등록되었습니다.')
     }
 
     closeModal()
@@ -401,7 +394,7 @@ const removeSchedule = async () => {
     await deleteSchedule(selectedSchedule.value.scheduleId)
     selectedScheduleId.value = null
     selectedSchedule.value = null
-    window.alert('일정이 삭제되었습니다.')
+    openNotification('일정이 삭제되었습니다.')
     await loadSchedules({ keepSelection: false })
   } catch (error) {
     errorMessage.value = getErrorMessage(error, '일정 삭제에 실패했습니다.')
@@ -416,11 +409,6 @@ onMounted(async () => {
   await Promise.all([loadApplications(), loadSchedules({ keepSelection: false })])
 })
 
-onBeforeUnmount(() => {
-  if (nativeAlert) {
-    window.alert = nativeAlert
-  }
-})
 </script>
 
 <template>

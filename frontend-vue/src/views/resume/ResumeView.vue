@@ -1,12 +1,19 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import EvidenceManager from '@/components/common/EvidenceManager.vue'
+import NotificationModal from '@/components/common/NotificationModal.vue'
 import {
+  connectResumeItemFile,
   createResumeItem,
+  deleteResumeItemFile,
   deleteResumeItem,
   fetchResume,
   fetchResumeSkillOptions,
   updateResumeItem,
+  uploadResumeItemFile,
 } from '@/api/resume'
+import { downloadFileBlob, fetchFiles } from '@/api/file'
+import { useNotification } from '@/composables/useNotification'
 import { formatDateRange, resumeSections } from '@/constants/resume'
 
 const resume = ref({})
@@ -20,6 +27,8 @@ const isDeleting = ref(false)
 const errorMessage = ref('')
 const formErrorMessage = ref('')
 const successMessage = ref('')
+const availableFiles = ref([])
+const { notification, notify, closeNotification } = useNotification()
 
 const form = reactive({})
 
@@ -29,6 +38,27 @@ const activeSection = computed(() =>
 const activeItems = computed(() => resume.value[activeSectionKey.value] || [])
 const activeTitle = computed(() => activeSection.value?.title || '')
 const isEditing = computed(() => Boolean(editingItem.value))
+const fileEnabledEndpoints = [
+  'educations',
+  'trainings',
+  'careers',
+  'activities',
+  'awards',
+  'certifications',
+  'language-scores',
+]
+const defaultFileTypeByEndpoint = {
+  educations: 'EDUCATION_PROOF',
+  trainings: 'TRAINING_PROOF',
+  careers: 'CAREER_PROOF',
+  activities: 'ACTIVITY_PROOF',
+  awards: 'AWARD_PROOF',
+  certifications: 'CERTIFICATION_PROOF',
+  'language-scores': 'LANGUAGE_SCORE_PROOF',
+}
+
+const canManageFiles = (section) =>
+  Boolean(section && fileEnabledEndpoints.includes(section.endpoint))
 
 const getErrorMessage = (error, fallbackMessage) => {
   const data = error.response?.data
@@ -71,6 +101,13 @@ const getItemSubtitles = (section, item) =>
   section.subtitleFields
     .map((field) => {
       if (field === 'skillName') return getSkillName(item.skillId)
+      const fieldConfig = section.fields.find((itemField) => itemField.name === field)
+      if (fieldConfig?.options) {
+        return (
+          fieldConfig.options.find((option) => option.value === item[field])?.label ||
+          item[field]
+        )
+      }
       return item[field]
     })
     .filter(Boolean)
@@ -146,6 +183,14 @@ const loadResume = async () => {
     )
   } finally {
     isLoading.value = false
+  }
+}
+
+const loadFiles = async () => {
+  try {
+    availableFiles.value = await fetchFiles()
+  } catch {
+    availableFiles.value = []
   }
 }
 
@@ -242,7 +287,57 @@ const removeItem = async (item) => {
   }
 }
 
-onMounted(loadResume)
+onMounted(async () => {
+  await Promise.all([loadResume(), loadFiles()])
+})
+
+const refreshResumeFiles = async () => {
+  await Promise.all([loadResume(), loadFiles()])
+}
+
+const handleEvidenceUpload = async (item, { file }) => {
+  await uploadResumeItemFile(
+    activeSection.value.endpoint,
+    item[activeSection.value.idKey],
+    file,
+  )
+  notify('증빙자료가 업로드되었습니다.')
+  await refreshResumeFiles()
+}
+
+const handleEvidenceConnect = async (item, fileId) => {
+  await connectResumeItemFile(
+    activeSection.value.endpoint,
+    item[activeSection.value.idKey],
+    fileId,
+  )
+  notify('증빙자료가 연결되었습니다.')
+  await refreshResumeFiles()
+}
+
+const handleEvidenceRemove = async (item, fileId) => {
+  await deleteResumeItemFile(
+    activeSection.value.endpoint,
+    item[activeSection.value.idKey],
+    fileId,
+  )
+  notify('증빙자료 연결이 해제되었습니다.')
+  await refreshResumeFiles()
+}
+
+const handleEvidenceDownload = async (file) => {
+  const { blob } = await downloadFileBlob(file.fileId)
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = file.originalName || `file-${file.fileId}`
+  anchor.click()
+  URL.revokeObjectURL(url)
+}
+
+watch(successMessage, (message) => {
+  if (message) notify(message)
+})
 </script>
 
 <template>
@@ -272,9 +367,6 @@ onMounted(loadResume)
 
       <div class="content-panel">
         <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
-        <p v-if="successMessage" class="success-message">
-          {{ successMessage }}
-        </p>
 
         <div class="section-header">
           <div>
@@ -319,6 +411,17 @@ onMounted(loadResume)
                 삭제
               </button>
             </div>
+            <EvidenceManager
+              v-if="canManageFiles(activeSection)"
+              :files="item.files || []"
+              :available-files="availableFiles"
+              :default-file-type="defaultFileTypeByEndpoint[activeSection.endpoint]"
+              :show-file-type="false"
+              @upload="(payload) => handleEvidenceUpload(item, payload)"
+              @connect="(fileId) => handleEvidenceConnect(item, fileId)"
+              @remove="(fileId) => handleEvidenceRemove(item, fileId)"
+              @download="handleEvidenceDownload"
+            />
           </article>
         </div>
       </div>
@@ -389,6 +492,21 @@ onMounted(loadResume)
                 </option>
               </select>
 
+              <select
+                v-else-if="field.type === 'select'"
+                v-model="form[field.name]"
+                :required="field.required"
+              >
+                <option value="">선택</option>
+                <option
+                  v-for="option in field.options"
+                  :key="option.value"
+                  :value="option.value"
+                >
+                  {{ option.label }}
+                </option>
+              </select>
+
               <input
                 v-else
                 v-model.trim="form[field.name]"
@@ -411,6 +529,13 @@ onMounted(loadResume)
         </div>
       </form>
     </div>
+
+    <NotificationModal
+      :open="notification.open"
+      :title="notification.title"
+      :message="notification.message"
+      @close="closeNotification"
+    />
   </section>
 </template>
 

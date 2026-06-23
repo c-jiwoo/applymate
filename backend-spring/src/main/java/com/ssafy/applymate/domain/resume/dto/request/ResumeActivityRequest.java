@@ -2,8 +2,10 @@ package com.ssafy.applymate.domain.resume.dto.request;
 
 import java.time.LocalDate;
 
+import com.ssafy.applymate.domain.resume.entity.ResumeActivityType;
+
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
@@ -13,10 +15,13 @@ import lombok.Setter;
 @Schema(description = "활동 등록/수정 요청")
 public class ResumeActivityRequest {
 
-    @Schema(description = "활동 유형", example = "PROJECT")
-    @NotBlank(message = "활동 유형은 필수입니다.")
-    @Size(max = 30, message = "활동 유형은 30자 이하로 입력해주세요.")
-    private String activityType;
+    @Schema(
+            description = "활동 유형",
+            example = "PROJECT",
+            allowableValues = {"PROJECT", "INTERNSHIP", "ACTIVITY", "CLUB", "EDUCATION", "COMPETITION", "ETC"}
+    )
+    @NotNull(message = "활동 유형은 필수입니다.")
+    private ResumeActivityType activityType;
 
     @Schema(description = "활동명", example = "OOO 서비스 개발")
     @NotBlank(message = "활동명은 필수입니다.")

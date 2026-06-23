@@ -79,6 +79,8 @@ defineEmits(['edit', 'delete'])
         </div>
         <p v-else class="empty-message">연결된 태그가 없습니다.</p>
       </section>
+
+      <slot />
     </template>
 
     <div v-else class="empty-detail">

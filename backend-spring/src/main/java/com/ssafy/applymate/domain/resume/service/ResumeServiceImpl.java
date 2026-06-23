@@ -61,7 +61,11 @@ public class ResumeServiceImpl implements ResumeService {
         resumeResponse.setTrainings(
             resumeMapper.findTrainingsByUserId(userId)
                 .stream()
-                .map(ResumeTrainingResponse::from)
+                .map(training -> {
+                    ResumeTrainingResponse response = ResumeTrainingResponse.from(training);
+                    response.setFiles(toFileResponses(resumeMapper.findTrainingFiles(userId, training.getTrainingId())));
+                    return response;
+                })
                 .toList()
         );
 
@@ -79,14 +83,22 @@ public class ResumeServiceImpl implements ResumeService {
         resumeResponse.setActivities(
             resumeMapper.findActivitiesByUserId(userId)
                 .stream()
-                .map(ResumeActivityResponse::from)
+                .map(activity -> {
+                    ResumeActivityResponse response = ResumeActivityResponse.from(activity);
+                    response.setFiles(toFileResponses(resumeMapper.findActivityFiles(userId, activity.getActivityId())));
+                    return response;
+                })
                 .toList()
         );
 
         resumeResponse.setAwards(
             resumeMapper.findAwardsByUserId(userId)
                 .stream()
-                .map(ResumeAwardResponse::from)
+                .map(award -> {
+                    ResumeAwardResponse response = ResumeAwardResponse.from(award);
+                    response.setFiles(toFileResponses(resumeMapper.findAwardFiles(userId, award.getAwardId())));
+                    return response;
+                })
                 .toList()
         );
 
@@ -104,7 +116,11 @@ public class ResumeServiceImpl implements ResumeService {
         resumeResponse.setLanguageScores(
             resumeMapper.findLanguageScoresByUserId(userId)
                 .stream()
-                .map(ResumeLanguageScoreResponse::from)
+                .map(languageScore -> {
+                    ResumeLanguageScoreResponse response = ResumeLanguageScoreResponse.from(languageScore);
+                    response.setFiles(toFileResponses(resumeMapper.findLanguageScoreFiles(userId, languageScore.getLanguageScoreId())));
+                    return response;
+                })
                 .toList()
         );
 
@@ -180,6 +196,33 @@ public class ResumeServiceImpl implements ResumeService {
     }
 
     @Override
+    @Transactional
+    public FileResponse uploadAndLinkTrainingFile(Long userId, Long trainingId, MultipartFile file) {
+        validateTraining(userId, trainingId);
+        FileResponse response = fileService.uploadFile(userId, file, FileType.TRAINING_PROOF);
+        linkTrainingFile(userId, trainingId, response.getFileId());
+        return response;
+    }
+
+    @Override
+    @Transactional
+    public void linkTrainingFile(Long userId, Long trainingId, Long fileId) {
+        validateTraining(userId, trainingId);
+        fileService.validateFileType(userId, fileId, FileType.TRAINING_PROOF);
+        int result = resumeMapper.linkTrainingFile(userId, trainingId, fileId, FileType.TRAINING_PROOF);
+        validateLinkResult(result);
+    }
+
+    @Override
+    @Transactional
+    public void unlinkTrainingFile(Long userId, Long trainingId, Long fileId) {
+        validateTraining(userId, trainingId);
+        fileService.getFile(userId, fileId);
+        int result = resumeMapper.unlinkTrainingFile(userId, trainingId, fileId);
+        validateUnlinkResult(result);
+    }
+
+    @Override
     public int addCareer(Long userId, ResumeCareerRequest career) {
         validateDateRange(career.getStartDate(), career.getEndDate(), "경력 시작일은 종료일보다 늦을 수 없습니다.");
         return resumeMapper.addCareer(userId, career);
@@ -241,6 +284,33 @@ public class ResumeServiceImpl implements ResumeService {
     }
 
     @Override
+    @Transactional
+    public FileResponse uploadAndLinkActivityFile(Long userId, Long activityId, MultipartFile file) {
+        validateActivity(userId, activityId);
+        FileResponse response = fileService.uploadFile(userId, file, FileType.ACTIVITY_PROOF);
+        linkActivityFile(userId, activityId, response.getFileId());
+        return response;
+    }
+
+    @Override
+    @Transactional
+    public void linkActivityFile(Long userId, Long activityId, Long fileId) {
+        validateActivity(userId, activityId);
+        fileService.validateFileType(userId, fileId, FileType.ACTIVITY_PROOF);
+        int result = resumeMapper.linkActivityFile(userId, activityId, fileId, FileType.ACTIVITY_PROOF);
+        validateLinkResult(result);
+    }
+
+    @Override
+    @Transactional
+    public void unlinkActivityFile(Long userId, Long activityId, Long fileId) {
+        validateActivity(userId, activityId);
+        fileService.getFile(userId, fileId);
+        int result = resumeMapper.unlinkActivityFile(userId, activityId, fileId);
+        validateUnlinkResult(result);
+    }
+
+    @Override
     public int addAward(Long userId, ResumeAwardRequest award) {
         return resumeMapper.addAward(userId, award);
     }
@@ -253,6 +323,33 @@ public class ResumeServiceImpl implements ResumeService {
     @Override
     public int deleteAward(Long userId, Long awardId) {
         return resumeMapper.deleteAward(userId, awardId);
+    }
+
+    @Override
+    @Transactional
+    public FileResponse uploadAndLinkAwardFile(Long userId, Long awardId, MultipartFile file) {
+        validateAward(userId, awardId);
+        FileResponse response = fileService.uploadFile(userId, file, FileType.AWARD_PROOF);
+        linkAwardFile(userId, awardId, response.getFileId());
+        return response;
+    }
+
+    @Override
+    @Transactional
+    public void linkAwardFile(Long userId, Long awardId, Long fileId) {
+        validateAward(userId, awardId);
+        fileService.validateFileType(userId, fileId, FileType.AWARD_PROOF);
+        int result = resumeMapper.linkAwardFile(userId, awardId, fileId, FileType.AWARD_PROOF);
+        validateLinkResult(result);
+    }
+
+    @Override
+    @Transactional
+    public void unlinkAwardFile(Long userId, Long awardId, Long fileId) {
+        validateAward(userId, awardId);
+        fileService.getFile(userId, fileId);
+        int result = resumeMapper.unlinkAwardFile(userId, awardId, fileId);
+        validateUnlinkResult(result);
     }
 
     @Override
@@ -317,6 +414,33 @@ public class ResumeServiceImpl implements ResumeService {
     }
 
     @Override
+    @Transactional
+    public FileResponse uploadAndLinkLanguageScoreFile(Long userId, Long languageScoreId, MultipartFile file) {
+        validateLanguageScore(userId, languageScoreId);
+        FileResponse response = fileService.uploadFile(userId, file, FileType.LANGUAGE_SCORE_PROOF);
+        linkLanguageScoreFile(userId, languageScoreId, response.getFileId());
+        return response;
+    }
+
+    @Override
+    @Transactional
+    public void linkLanguageScoreFile(Long userId, Long languageScoreId, Long fileId) {
+        validateLanguageScore(userId, languageScoreId);
+        fileService.validateFileType(userId, fileId, FileType.LANGUAGE_SCORE_PROOF);
+        int result = resumeMapper.linkLanguageScoreFile(userId, languageScoreId, fileId, FileType.LANGUAGE_SCORE_PROOF);
+        validateLinkResult(result);
+    }
+
+    @Override
+    @Transactional
+    public void unlinkLanguageScoreFile(Long userId, Long languageScoreId, Long fileId) {
+        validateLanguageScore(userId, languageScoreId);
+        fileService.getFile(userId, fileId);
+        int result = resumeMapper.unlinkLanguageScoreFile(userId, languageScoreId, fileId);
+        validateUnlinkResult(result);
+    }
+
+    @Override
     public int addUserSkill(Long userId, ResumeUserSkillRequest userSkill) {
         if (userSkill.getSkillId() == null) {
             throw new IllegalArgumentException("기술 ID는 필수입니다.");
@@ -352,14 +476,38 @@ public class ResumeServiceImpl implements ResumeService {
         }
     }
 
+    private void validateTraining(Long userId, Long trainingId) {
+        if (resumeMapper.existsTraining(userId, trainingId) == 0) {
+            throw new ApplyMateException(ErrorCode.RESUME_ITEM_NOT_FOUND);
+        }
+    }
+
     private void validateCareer(Long userId, Long careerId) {
         if (resumeMapper.existsCareer(userId, careerId) == 0) {
             throw new ApplyMateException(ErrorCode.RESUME_ITEM_NOT_FOUND);
         }
     }
 
+    private void validateActivity(Long userId, Long activityId) {
+        if (resumeMapper.existsActivity(userId, activityId) == 0) {
+            throw new ApplyMateException(ErrorCode.RESUME_ITEM_NOT_FOUND);
+        }
+    }
+
+    private void validateAward(Long userId, Long awardId) {
+        if (resumeMapper.existsAward(userId, awardId) == 0) {
+            throw new ApplyMateException(ErrorCode.RESUME_ITEM_NOT_FOUND);
+        }
+    }
+
     private void validateCertification(Long userId, Long certificationId) {
         if (resumeMapper.existsCertification(userId, certificationId) == 0) {
+            throw new ApplyMateException(ErrorCode.RESUME_ITEM_NOT_FOUND);
+        }
+    }
+
+    private void validateLanguageScore(Long userId, Long languageScoreId) {
+        if (resumeMapper.existsLanguageScore(userId, languageScoreId) == 0) {
             throw new ApplyMateException(ErrorCode.RESUME_ITEM_NOT_FOUND);
         }
     }

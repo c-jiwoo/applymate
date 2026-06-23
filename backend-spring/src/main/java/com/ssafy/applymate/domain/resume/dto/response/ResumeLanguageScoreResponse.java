@@ -1,7 +1,9 @@
 package com.ssafy.applymate.domain.resume.dto.response;
 
 import java.time.LocalDate;
+import java.util.List;
 
+import com.ssafy.applymate.domain.file.dto.response.FileResponse;
 import com.ssafy.applymate.domain.resume.entity.ResumeLanguageScore;
 
 import lombok.Getter;
@@ -17,6 +19,7 @@ public class ResumeLanguageScoreResponse {
     private String score;
     private LocalDate acquiredDate;
     private LocalDate expirationDate;
+    private List<FileResponse> files;
 
     public static ResumeLanguageScoreResponse from(ResumeLanguageScore languageScore) {
         ResumeLanguageScoreResponse response = new ResumeLanguageScoreResponse();

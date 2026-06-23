@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import NotificationModal from '@/components/common/NotificationModal.vue'
 import {
   connectApplicationFile,
   createApplication,
@@ -20,6 +21,7 @@ import {
   getApplicationFileTypeLabel,
   getApplicationStatusLabel,
 } from '@/constants/application'
+import { useNotification } from '@/composables/useNotification'
 
 const applications = ref([])
 const jobs = ref([])
@@ -38,6 +40,7 @@ const errorMessage = ref('')
 const successMessage = ref('')
 const formErrorMessage = ref('')
 const fileErrorMessage = ref('')
+const { notification, notify, closeNotification } = useNotification()
 
 const applicationForm = reactive({
   jobId: '',
@@ -411,6 +414,10 @@ onMounted(async () => {
   await loadApplications({ keepSelection: false })
   isLoading.value = false
 })
+
+watch(successMessage, (message) => {
+  if (message) notify(message)
+})
 </script>
 
 <template>
@@ -427,7 +434,6 @@ onMounted(async () => {
 
     <div v-else class="page-stack">
       <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
-      <p v-if="successMessage" class="success-message">{{ successMessage }}</p>
 
       <div class="application-layout">
         <aside class="list-panel">
@@ -728,6 +734,13 @@ onMounted(async () => {
         </div>
       </form>
     </div>
+
+    <NotificationModal
+      :open="notification.open"
+      :title="notification.title"
+      :message="notification.message"
+      @close="closeNotification"
+    />
   </section>
 </template>
 

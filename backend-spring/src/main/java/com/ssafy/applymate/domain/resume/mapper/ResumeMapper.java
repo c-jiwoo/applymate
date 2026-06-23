@@ -44,33 +44,77 @@ public interface ResumeMapper {
     List<File> findEducationFiles(@Param("userId") Long userId,
                                   @Param("educationId") Long educationId);
 
+    List<File> findTrainingFiles(@Param("userId") Long userId,
+                                 @Param("trainingId") Long trainingId);
+
     List<File> findCareerFiles(@Param("userId") Long userId,
                                @Param("careerId") Long careerId);
+
+    List<File> findActivityFiles(@Param("userId") Long userId,
+                                 @Param("activityId") Long activityId);
+
+    List<File> findAwardFiles(@Param("userId") Long userId,
+                              @Param("awardId") Long awardId);
 
     List<File> findCertificationFiles(@Param("userId") Long userId,
                                       @Param("certificationId") Long certificationId);
 
+    List<File> findLanguageScoreFiles(@Param("userId") Long userId,
+                                      @Param("languageScoreId") Long languageScoreId);
+
     int existsEducation(@Param("userId") Long userId,
                         @Param("educationId") Long educationId);
+
+    int existsTraining(@Param("userId") Long userId,
+                       @Param("trainingId") Long trainingId);
 
     int existsCareer(@Param("userId") Long userId,
                      @Param("careerId") Long careerId);
 
+    int existsActivity(@Param("userId") Long userId,
+                       @Param("activityId") Long activityId);
+
+    int existsAward(@Param("userId") Long userId,
+                    @Param("awardId") Long awardId);
+
     int existsCertification(@Param("userId") Long userId,
                             @Param("certificationId") Long certificationId);
+
+    int existsLanguageScore(@Param("userId") Long userId,
+                            @Param("languageScoreId") Long languageScoreId);
 
     int linkEducationFile(@Param("userId") Long userId,
                           @Param("educationId") Long educationId,
                           @Param("fileId") Long fileId,
                           @Param("fileType") FileType fileType);
 
+    int linkTrainingFile(@Param("userId") Long userId,
+                         @Param("trainingId") Long trainingId,
+                         @Param("fileId") Long fileId,
+                         @Param("fileType") FileType fileType);
+
     int linkCareerFile(@Param("userId") Long userId,
                        @Param("careerId") Long careerId,
                        @Param("fileId") Long fileId,
                        @Param("fileType") FileType fileType);
 
+    int linkActivityFile(@Param("userId") Long userId,
+                         @Param("activityId") Long activityId,
+                         @Param("fileId") Long fileId,
+                         @Param("fileType") FileType fileType);
+
+    int linkAwardFile(@Param("userId") Long userId,
+                      @Param("awardId") Long awardId,
+                      @Param("fileId") Long fileId,
+                      @Param("fileType") FileType fileType);
+
     int linkCertificationFile(@Param("userId") Long userId,
                               @Param("certificationId") Long certificationId,
+                              @Param("fileId") Long fileId,
+                              @Param("fileType") FileType fileType);
+
+    int linkLanguageScoreFile(@Param("userId") Long userId,
+                              @Param("languageScoreId") Long languageScoreId,
                               @Param("fileId") Long fileId,
                               @Param("fileType") FileType fileType);
 
@@ -78,12 +122,28 @@ public interface ResumeMapper {
                             @Param("educationId") Long educationId,
                             @Param("fileId") Long fileId);
 
+    int unlinkTrainingFile(@Param("userId") Long userId,
+                           @Param("trainingId") Long trainingId,
+                           @Param("fileId") Long fileId);
+
     int unlinkCareerFile(@Param("userId") Long userId,
                          @Param("careerId") Long careerId,
                          @Param("fileId") Long fileId);
 
+    int unlinkActivityFile(@Param("userId") Long userId,
+                           @Param("activityId") Long activityId,
+                           @Param("fileId") Long fileId);
+
+    int unlinkAwardFile(@Param("userId") Long userId,
+                        @Param("awardId") Long awardId,
+                        @Param("fileId") Long fileId);
+
     int unlinkCertificationFile(@Param("userId") Long userId,
                                 @Param("certificationId") Long certificationId,
+                                @Param("fileId") Long fileId);
+
+    int unlinkLanguageScoreFile(@Param("userId") Long userId,
+                                @Param("languageScoreId") Long languageScoreId,
                                 @Param("fileId") Long fileId);
 
     

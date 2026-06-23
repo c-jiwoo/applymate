@@ -43,3 +43,29 @@ export const addExperienceTag = async (experienceId, tagId) => {
 export const removeExperienceTag = async (experienceId, tagId) => {
   await api.delete(`/experiences/${experienceId}/tags/${tagId}`)
 }
+
+export const uploadExperienceFile = async (
+  experienceId,
+  file,
+  fileType = 'EXPERIENCE_PROOF',
+) => {
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('fileType', fileType)
+
+  const response = await api.post(`/experiences/${experienceId}/files`, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  })
+
+  return response.data
+}
+
+export const connectExperienceFile = async (experienceId, fileId) => {
+  await api.post(`/experiences/${experienceId}/files/${fileId}`)
+}
+
+export const deleteExperienceFile = async (experienceId, fileId) => {
+  await api.delete(`/experiences/${experienceId}/files/${fileId}`)
+}
