@@ -7,8 +7,10 @@ import {
   fetchFiles,
   uploadFile,
 } from '@/api/file'
+import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import NotificationModal from '@/components/common/NotificationModal.vue'
 import { fileTypeLabelMap, fileTypes } from '@/constants/file'
+import { useConfirm } from '@/composables/useConfirm'
 import { useNotification } from '@/composables/useNotification'
 
 const files = ref([])
@@ -24,6 +26,7 @@ const fileInput = ref(null)
 const previewUrl = ref('')
 const previewFileName = ref('')
 const previewMimeType = ref('')
+const { confirmation, confirm, confirmAction, cancelConfirm } = useConfirm()
 const { notification, notify, closeNotification } = useNotification()
 
 const sortedFiles = computed(() =>
@@ -212,7 +215,12 @@ const downloadFile = async (file) => {
 }
 
 const removeFile = async (file) => {
-  const confirmed = window.confirm(`${file.originalName} 파일을 삭제할까요?`)
+  const confirmed = await confirm({
+    title: '파일 삭제',
+    message: `${file.originalName} 파일을 삭제할까요?`,
+    confirmText: '삭제',
+    danger: true,
+  })
   if (!confirmed) return
 
   errorMessage.value = ''
@@ -407,6 +415,16 @@ watch(successMessage, (message) => {
       :title="notification.title"
       :message="notification.message"
       @close="closeNotification"
+    />
+    <ConfirmModal
+      :open="confirmation.open"
+      :title="confirmation.title"
+      :message="confirmation.message"
+      :confirm-text="confirmation.confirmText"
+      :cancel-text="confirmation.cancelText"
+      :danger="confirmation.danger"
+      @confirm="confirmAction"
+      @cancel="cancelConfirm"
     />
   </section>
 </template>

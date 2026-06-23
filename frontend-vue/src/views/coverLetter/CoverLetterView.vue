@@ -1,9 +1,10 @@
-<script setup>
+﻿<script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import EvidenceManager from '@/components/common/EvidenceManager.vue'
 import NotificationModal from '@/components/common/NotificationModal.vue'
 import {
-  analyzeCoverLetterQuestion,
   connectCoverLetterFile,
   createCoverLetter,
   createCoverLetterQuestion,
@@ -13,13 +14,14 @@ import {
   fetchCoverLetterDetail,
   fetchCoverLetters,
   fetchCoverLetterQuestions,
-  fetchSimilarCoverLetterQuestions,
   updateCoverLetter,
   updateCoverLetterQuestion,
   uploadCoverLetterFile,
 } from '@/api/coverLetter'
+import { createApplication } from '@/api/application'
 import { downloadFileBlob, fetchFiles } from '@/api/file'
 import { fetchJobs } from '@/api/job'
+import { useConfirm } from '@/composables/useConfirm'
 import { useNotification } from '@/composables/useNotification'
 import {
   coverLetterStatusOptions,
@@ -35,17 +37,14 @@ const jobOptions = ref([])
 const selectedCoverLetterId = ref(null)
 const selectedCoverLetter = ref(null)
 const selectedQuestionId = ref(null)
-const analysisResult = ref(null)
-const similarQuestions = ref([])
 
 const isLoading = ref(true)
 const isDetailLoading = ref(false)
 const isSavingCoverLetter = ref(false)
 const isDeletingCoverLetter = ref(false)
+const isSubmittingApplication = ref(false)
 const isSavingQuestion = ref(false)
 const isDeletingQuestion = ref(false)
-const isAnalyzing = ref(false)
-const isLoadingSimilar = ref(false)
 const isCoverLetterModalOpen = ref(false)
 const isQuestionModalOpen = ref(false)
 
@@ -55,7 +54,13 @@ const errorMessage = ref('')
 const formErrorMessage = ref('')
 const successMessage = ref('')
 const availableFiles = ref([])
+const isInsightPopupDismissed = ref(false)
+const expandedSimilarAnswers = ref(new Set())
+const coverLetterSearchKeyword = ref('')
+const coverLetterStatusFilter = ref('')
 const { notification, notify, closeNotification } = useNotification()
+const { confirmation, confirm, confirmAction, cancelConfirm } = useConfirm()
+const route = useRoute()
 
 const coverLetterForm = reactive({
   jobId: '',
@@ -83,18 +88,26 @@ const sortedCoverLetters = computed(() =>
   }),
 )
 
-const sortedJobOptions = computed(() =>
-  [...jobOptions.value].sort((a, b) => {
-    const aEndDate = a.endDate || ''
-    const bEndDate = b.endDate || ''
+const filteredCoverLetters = computed(() => {
+  const keyword = coverLetterSearchKeyword.value.trim().toLowerCase()
 
-    if (!aEndDate && !bEndDate) return 0
-    if (!aEndDate) return 1
-    if (!bEndDate) return -1
+  return sortedCoverLetters.value.filter((coverLetter) => {
+    const matchesStatus =
+      !coverLetterStatusFilter.value ||
+      coverLetter.status === coverLetterStatusFilter.value
+    const searchableText = [
+      coverLetter.companyName,
+      coverLetter.position,
+      getCoverLetterStatusLabel(coverLetter.status),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+    const matchesKeyword = !keyword || searchableText.includes(keyword)
 
-    return aEndDate.localeCompare(bEndDate)
-  }),
-)
+    return matchesStatus && matchesKeyword
+  })
+})
 
 const sortedQuestions = computed(() =>
   [...(selectedCoverLetter.value?.questions || [])].sort(
@@ -110,6 +123,89 @@ const selectedQuestion = computed(() =>
 
 const isEditingCoverLetter = computed(() => Boolean(editingCoverLetterId.value))
 const isEditingQuestion = computed(() => Boolean(editingQuestion.value))
+
+const parseAiResult = (result) => {
+  if (!result) return null
+  if (typeof result === 'object') return result
+
+  try {
+    return JSON.parse(result)
+  } catch {
+    return result
+  }
+}
+
+const getAiResult = (question, resultType) =>
+  question.aiResults?.find(
+    (result) =>
+      result.resultType === resultType && result.resultStatus === 'SUCCESS',
+  )
+
+const getQuestionAnalysis = (question) =>
+  parseAiResult(getAiResult(question, 'QUESTION_ANALYSIS')?.result)
+
+const getSimilarQuestions = (question) => {
+  const result = parseAiResult(getAiResult(question, 'SIMILAR_QUESTIONS')?.result)
+
+  if (Array.isArray(result)) return result
+  if (Array.isArray(result?.items)) return result.items
+  if (Array.isArray(result?.similarQuestions)) return result.similarQuestions
+  if (Array.isArray(result?.questions)) return result.questions
+
+  return []
+}
+
+const hasSimilarQuestions = (question) => getSimilarQuestions(question).length > 0
+
+const getRecommendedExperiences = (question) => {
+  const result =
+    parseAiResult(
+      getAiResult(question, 'EXPERIENCE_RECOMMENDATIONS')?.result,
+    ) ||
+    parseAiResult(
+      getAiResult(question, 'EXPERIENCE_RECOMMENDATION')?.result,
+    )
+
+  if (Array.isArray(result)) return result
+  if (Array.isArray(result?.items)) return result.items
+  if (Array.isArray(result?.experiences)) return result.experiences
+  if (Array.isArray(result?.recommendations)) return result.recommendations
+
+  return []
+}
+
+const hasRecommendedExperiences = (question) =>
+  getRecommendedExperiences(question).length > 0
+
+const hasQuestionInsights = (question) =>
+  Boolean(question) &&
+  (hasSimilarQuestions(question) || hasRecommendedExperiences(question))
+
+const firstInsightQuestion = computed(() =>
+  sortedQuestions.value.find((question) => hasQuestionInsights(question)),
+)
+
+const insightQuestion = computed(() =>
+  selectedQuestionId.value
+    ? hasQuestionInsights(selectedQuestion.value)
+      ? selectedQuestion.value
+      : null
+    : firstInsightQuestion.value,
+)
+
+const selectedSimilarQuestions = computed(() =>
+  insightQuestion.value ? getSimilarQuestions(insightQuestion.value) : [],
+)
+
+const selectedRecommendedExperiences = computed(() =>
+  insightQuestion.value ? getRecommendedExperiences(insightQuestion.value) : [],
+)
+
+const hasSelectedInsights = computed(
+  () =>
+    selectedSimilarQuestions.value.length > 0 ||
+    selectedRecommendedExperiences.value.length > 0,
+)
 
 const getErrorMessage = (error, fallbackMessage) => {
   const data = error.response?.data
@@ -164,6 +260,20 @@ const getJobById = (jobId) =>
 const getJobLabel = (job) =>
   `${job.companyName} - ${job.title} / ${job.position || '직무 미입력'}`
 
+const getCoverLetterById = (coverLetterId) =>
+  coverLetters.value.find(
+    (coverLetter) =>
+      Number(coverLetter.coverLetterId) === Number(coverLetterId),
+  )
+
+const getSimilarCoverLetterLabel = (similar) => {
+  const coverLetter = getCoverLetterById(similar.coverLetterId)
+
+  if (!coverLetter) return '자기소개서 정보 없음'
+
+  return coverLetter.companyName || '회사명 없음'
+}
+
 const getLinkedJobLabel = (jobId) => {
   if (!jobId) return '연동 공고 없음'
 
@@ -191,7 +301,24 @@ const buildCoverLetterPayload = () => ({
   status: coverLetterForm.status,
 })
 
-const buildQuestionPayload = () => ({
+const toApiDateTime = (dateTime) => {
+  if (!dateTime) return null
+  return dateTime.includes('T') ? dateTime : `${dateTime}T00:00:00`
+}
+
+const buildSubmittedApplicationPayload = (coverLetter) => ({
+  jobId: coverLetter.jobId ?? null,
+  companyName: coverLetter.companyName,
+  position: coverLetter.position,
+  applicationStatus: 'SUBMITTED',
+  appliedAt: new Date().toISOString().slice(0, 19),
+  deadline: toApiDateTime(coverLetter.deadline),
+  memo: coverLetter.companyName
+    ? `${coverLetter.companyName} 자기소개서 제출`
+    : '자기소개서 제출',
+})
+
+const buildQuestionBasePayload = () => ({
   questionOrder: Number(questionForm.questionOrder),
   questionText: questionForm.questionText,
   answerText: questionForm.answerText,
@@ -199,6 +326,12 @@ const buildQuestionPayload = () => ({
     questionForm.maxLength === '' ? null : Number(questionForm.maxLength),
   lengthUnit: questionForm.lengthUnit,
   isSpaceIncluded: Boolean(questionForm.isSpaceIncluded),
+})
+
+const buildQuestionCreatePayload = () => buildQuestionBasePayload()
+
+const buildQuestionUpdatePayload = () => ({
+  ...buildQuestionBasePayload(),
   questionType: questionForm.questionType,
 })
 
@@ -227,8 +360,10 @@ const loadCoverLetters = async ({ keepSelection = true } = {}) => {
   try {
     coverLetters.value = await fetchCoverLetters()
 
-    if (!keepSelection || !selectedCoverLetterId.value) {
-      selectedCoverLetterId.value = coverLetters.value[0]?.coverLetterId || null
+    if (!keepSelection) {
+      selectedCoverLetterId.value = null
+      selectedCoverLetter.value = null
+      return
     }
 
     if (selectedCoverLetterId.value) {
@@ -247,8 +382,7 @@ const loadCoverLetters = async ({ keepSelection = true } = {}) => {
 const selectCoverLetter = async (coverLetterId) => {
   selectedCoverLetterId.value = coverLetterId
   selectedQuestionId.value = null
-  analysisResult.value = null
-  similarQuestions.value = []
+  isInsightPopupDismissed.value = false
   errorMessage.value = ''
   isDetailLoading.value = true
 
@@ -269,9 +403,18 @@ const selectCoverLetter = async (coverLetterId) => {
   }
 }
 
-const openCreateCoverLetterModal = () => {
+const closeCoverLetterDetail = () => {
+  selectedCoverLetterId.value = null
+  selectedCoverLetter.value = null
+  selectedQuestionId.value = null
+  isInsightPopupDismissed.value = false
+}
+
+const openCreateCoverLetterModal = (jobId = '') => {
   editingCoverLetterId.value = null
   resetCoverLetterForm()
+  coverLetterForm.jobId = jobId ? String(jobId) : ''
+  applySelectedJob()
   formErrorMessage.value = ''
   successMessage.value = ''
   isCoverLetterModalOpen.value = true
@@ -336,7 +479,12 @@ const saveCoverLetter = async () => {
 const removeCoverLetter = async () => {
   if (!selectedCoverLetter.value) return
 
-  const confirmed = window.confirm('선택한 자기소개서를 삭제하시겠습니까?')
+  const confirmed = await confirm({
+    title: '자기소개서 삭제',
+    message: '선택한 자기소개서를 삭제하시겠습니까?',
+    confirmText: '삭제',
+    danger: true,
+  })
   if (!confirmed) return
 
   errorMessage.value = ''
@@ -356,6 +504,44 @@ const removeCoverLetter = async () => {
     )
   } finally {
     isDeletingCoverLetter.value = false
+  }
+}
+
+const submitCoverLetterApplication = async () => {
+  if (!selectedCoverLetter.value) return
+
+  const confirmed = await confirm({
+    title: '지원완료 처리',
+    message: '자기소개서를 제출완료 처리하고 지원내역에 추가할까요?',
+    confirmText: '지원완료',
+  })
+  if (!confirmed) return
+
+  errorMessage.value = ''
+  successMessage.value = ''
+  isSubmittingApplication.value = true
+
+  try {
+    await createApplication(
+      buildSubmittedApplicationPayload(selectedCoverLetter.value),
+    )
+    await updateCoverLetter(selectedCoverLetter.value.coverLetterId, {
+      jobId: selectedCoverLetter.value.jobId ?? null,
+      companyName: selectedCoverLetter.value.companyName,
+      position: selectedCoverLetter.value.position,
+      deadline: selectedCoverLetter.value.deadline,
+      status: 'SUBMITTED',
+    })
+
+    successMessage.value = '지원내역에 제출완료 상태로 추가되었습니다.'
+    await loadCoverLetters()
+  } catch (error) {
+    errorMessage.value = getErrorMessage(
+      error,
+      '지원완료 처리에 실패했습니다.',
+    )
+  } finally {
+    isSubmittingApplication.value = false
   }
 }
 
@@ -399,19 +585,17 @@ const saveQuestion = async () => {
   isSavingQuestion.value = true
 
   try {
-    const payload = buildQuestionPayload()
-
     if (isEditingQuestion.value) {
       await updateCoverLetterQuestion(
         selectedCoverLetter.value.coverLetterId,
         editingQuestion.value.questionId,
-        payload,
+        buildQuestionUpdatePayload(),
       )
-      successMessage.value = '문항이 수정되었습니다.'
+        successMessage.value = '문항이 수정되었습니다.'
     } else {
       const createdQuestionId = await createCoverLetterQuestion(
         selectedCoverLetter.value.coverLetterId,
-        payload,
+        buildQuestionCreatePayload(),
       )
       selectedQuestionId.value = createdQuestionId
       successMessage.value = '문항이 추가되었습니다.'
@@ -429,7 +613,12 @@ const saveQuestion = async () => {
 const removeQuestion = async (question) => {
   if (!selectedCoverLetter.value) return
 
-  const confirmed = window.confirm('선택한 문항을 삭제하시겠습니까?')
+  const confirmed = await confirm({
+    title: '문항 삭제',
+    message: '선택한 문항을 삭제하시겠습니까?',
+    confirmText: '삭제',
+    danger: true,
+  })
   if (!confirmed) return
 
   errorMessage.value = ''
@@ -443,8 +632,6 @@ const removeQuestion = async (question) => {
     )
     if (selectedQuestionId.value === question.questionId) {
       selectedQuestionId.value = null
-      analysisResult.value = null
-      similarQuestions.value = []
     }
     successMessage.value = '문항이 삭제되었습니다.'
     await selectCoverLetter(selectedCoverLetter.value.coverLetterId)
@@ -457,51 +644,30 @@ const removeQuestion = async (question) => {
 
 const selectQuestion = (questionId) => {
   selectedQuestionId.value = questionId
-  analysisResult.value = null
-  similarQuestions.value = []
+  isInsightPopupDismissed.value = false
 }
 
-const analyzeQuestion = async (question) => {
-  if (!selectedCoverLetter.value) return
-
-  selectedQuestionId.value = question.questionId
-  analysisResult.value = null
-  errorMessage.value = ''
-  isAnalyzing.value = true
-
-  try {
-    analysisResult.value = await analyzeCoverLetterQuestion(
-      selectedCoverLetter.value.coverLetterId,
-      question.questionId,
-    )
-  } catch (error) {
-    errorMessage.value = getErrorMessage(error, '문항 분석에 실패했습니다.')
-  } finally {
-    isAnalyzing.value = false
-  }
+const closeInsightPopup = () => {
+  isInsightPopupDismissed.value = true
 }
 
-const loadSimilarQuestions = async (question) => {
-  if (!selectedCoverLetter.value) return
+const getSimilarQuestionKey = (similar) =>
+  similar.questionId || `${similar.coverLetterId}-${similar.questionText}`
 
-  selectedQuestionId.value = question.questionId
-  similarQuestions.value = []
-  errorMessage.value = ''
-  isLoadingSimilar.value = true
+const isSimilarAnswerExpanded = (similar) =>
+  expandedSimilarAnswers.value.has(getSimilarQuestionKey(similar))
 
-  try {
-    similarQuestions.value = await fetchSimilarCoverLetterQuestions(
-      selectedCoverLetter.value.coverLetterId,
-      question.questionId,
-    )
-  } catch (error) {
-    errorMessage.value = getErrorMessage(
-      error,
-      '유사 문항을 불러오지 못했습니다.',
-    )
-  } finally {
-    isLoadingSimilar.value = false
+const toggleSimilarAnswer = (similar) => {
+  const key = getSimilarQuestionKey(similar)
+  const nextExpandedAnswers = new Set(expandedSimilarAnswers.value)
+
+  if (nextExpandedAnswers.has(key)) {
+    nextExpandedAnswers.delete(key)
+  } else {
+    nextExpandedAnswers.add(key)
   }
+
+  expandedSimilarAnswers.value = nextExpandedAnswers
 }
 
 const refreshCoverLetterFiles = async () => {
@@ -555,6 +721,9 @@ onMounted(async () => {
   isLoading.value = true
   await Promise.all([loadJobOptions(), loadFiles()])
   await loadCoverLetters({ keepSelection: false })
+  if (route.query.jobId) {
+    openCreateCoverLetterModal(route.query.jobId)
+  }
   isLoading.value = false
 })
 </script>
@@ -578,38 +747,66 @@ onMounted(async () => {
     <div v-else class="page-stack">
       <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
 
-      <div class="cover-letter-layout">
-        <aside class="list-panel">
+      <section v-if="!selectedCoverLetterId && !isDetailLoading" class="list-panel">
           <div class="panel-header">
             <h2>목록</h2>
-            <span>{{ coverLetters.length }}개</span>
+            <span>{{ filteredCoverLetters.length }} / {{ coverLetters.length }}개</span>
           </div>
 
           <p v-if="!coverLetters.length" class="empty-message">
             등록된 자기소개서가 없습니다.
           </p>
 
-          <button
-            v-for="coverLetter in sortedCoverLetters"
-            v-else
-            :key="coverLetter.coverLetterId"
-            type="button"
-            class="cover-letter-card"
-            :class="{
-              active: coverLetter.coverLetterId === selectedCoverLetterId,
-            }"
-            @click="selectCoverLetter(coverLetter.coverLetterId)"
-          >
-            <span class="status-badge">
-              {{ getCoverLetterStatusLabel(coverLetter.status) }}
-            </span>
-            <strong>{{ coverLetter.companyName || '회사명 없음' }}</strong>
-            <span>{{ coverLetter.position || '직무 미입력' }}</span>
-            <small>마감 {{ formatDateTime(coverLetter.deadline) }}</small>
-          </button>
-        </aside>
+          <div v-else class="list-controls">
+            <label>
+              검색
+              <input
+                v-model.trim="coverLetterSearchKeyword"
+                type="search"
+                placeholder="회사명 또는 직무 검색"
+              />
+            </label>
+            <label>
+              상태
+              <select v-model="coverLetterStatusFilter">
+                <option value="">전체 상태</option>
+                <option
+                  v-for="option in coverLetterStatusOptions"
+                  :key="option.value"
+                  :value="option.value"
+                >
+                  {{ option.label }}
+                </option>
+              </select>
+            </label>
+          </div>
 
-        <section class="detail-panel">
+          <p
+            v-if="coverLetters.length && !filteredCoverLetters.length"
+            class="empty-message"
+          >
+            조건에 맞는 자기소개서가 없습니다.
+          </p>
+
+          <div v-else-if="coverLetters.length" class="cover-letter-list">
+            <button
+              v-for="coverLetter in filteredCoverLetters"
+              :key="coverLetter.coverLetterId"
+              type="button"
+              class="cover-letter-card"
+              @click="selectCoverLetter(coverLetter.coverLetterId)"
+            >
+              <span class="status-badge">
+                {{ getCoverLetterStatusLabel(coverLetter.status) }}
+              </span>
+              <strong>{{ coverLetter.companyName || '회사명 없음' }}</strong>
+              <span>{{ coverLetter.position || '직무 미입력' }}</span>
+              <small>마감 {{ formatDateTime(coverLetter.deadline) }}</small>
+            </button>
+          </div>
+        </section>
+
+        <section v-else class="detail-panel">
           <p v-if="isDetailLoading" class="status-message">
             상세 정보를 불러오는 중...
           </p>
@@ -620,6 +817,14 @@ onMounted(async () => {
           </div>
 
           <template v-else>
+            <button
+              type="button"
+              class="back-button"
+              @click="closeCoverLetterDetail"
+            >
+              목록으로
+            </button>
+
             <div class="detail-header">
               <div>
                 <span class="status-badge">
@@ -630,6 +835,23 @@ onMounted(async () => {
               </div>
 
               <div class="header-actions">
+                <button
+                  type="button"
+                  class="primary-button"
+                  :disabled="
+                    isSubmittingApplication ||
+                    selectedCoverLetter.status === 'SUBMITTED'
+                  "
+                  @click="submitCoverLetterApplication"
+                >
+                  {{
+                    isSubmittingApplication
+                      ? '처리 중...'
+                      : selectedCoverLetter.status === 'SUBMITTED'
+                        ? '제출완료'
+                        : '지원완료'
+                  }}
+                </button>
                 <button type="button" @click="openEditCoverLetterModal">
                   수정
                 </button>
@@ -663,16 +885,6 @@ onMounted(async () => {
               </div>
             </dl>
 
-            <EvidenceManager
-              :files="selectedCoverLetter.files || []"
-              :available-files="availableFiles"
-              default-file-type="COVER_LETTER"
-              @upload="handleEvidenceUpload"
-              @connect="handleEvidenceConnect"
-              @remove="handleEvidenceRemove"
-              @download="handleEvidenceDownload"
-            />
-
             <section class="question-section">
               <div class="section-header">
                 <div>
@@ -688,111 +900,146 @@ onMounted(async () => {
                 등록된 문항이 없습니다.
               </p>
 
-              <article
-                v-for="question in sortedQuestions"
-                v-else
-                :key="question.questionId"
-                class="question-card"
-                :class="{ active: question.questionId === selectedQuestionId }"
-                @click="selectQuestion(question.questionId)"
-              >
-                <div class="question-body">
-                  <div class="question-meta">
-                    <span>{{ question.questionOrder }}번</span>
-                    <span>{{ getQuestionTypeLabel(question.questionType) }}</span>
-                    <span v-if="question.maxLength">
-                      {{ question.maxLength }}{{ question.lengthUnit }}
-                    </span>
-                  </div>
-                  <h4>{{ question.questionText }}</h4>
-                  <p>{{ question.answerText || '아직 작성된 답변이 없습니다.' }}</p>
+              <div v-else class="question-insight-layout">
+                <div class="question-list">
+                  <article
+                    v-for="question in sortedQuestions"
+                    :key="question.questionId"
+                    class="question-card"
+                    :class="{ active: question.questionId === selectedQuestionId }"
+                    @click="selectQuestion(question.questionId)"
+                  >
+                    <div class="question-body">
+                      <div class="question-meta">
+                        <span>{{ question.questionOrder }}번</span>
+                        <span>#{{ getQuestionTypeLabel(question.questionType) }}</span>
+                        <span v-if="question.maxLength">
+                          {{ question.maxLength }}{{ question.lengthUnit }}
+                        </span>
+                      </div>
+                      <h4>{{ question.questionText }}</h4>
+                      <p>{{ question.answerText || '아직 작성한 답변이 없습니다.' }}</p>
+                    </div>
+
+                    <aside
+                      v-if="
+                        getQuestionAnalysis(question) ||
+                        hasSimilarQuestions(question) ||
+                        hasRecommendedExperiences(question)
+                      "
+                      class="ai-float-card"
+                      aria-label="클릭하면 AI 판단 결과를 볼 수 있습니다."
+                    >
+                      <span class="ai-chip">AI 분석 완료</span>
+                      <span
+                        v-if="getQuestionAnalysis(question)"
+                        class="ai-chip secondary"
+                      >
+                        {{ getQuestionTypeLabel(getQuestionAnalysis(question).questionType) }}
+                      </span>
+                    </aside>
+
+                    <div class="question-actions">
+                      <button type="button" @click.stop="openEditQuestionModal(question)">
+                        수정
+                      </button>
+                      <button
+                        type="button"
+                        class="danger-button"
+                        :disabled="isDeletingQuestion"
+                        @click.stop="removeQuestion(question)"
+                      >
+                        삭제
+                      </button>
+                    </div>
+                  </article>
                 </div>
 
-                <div class="question-actions">
-                  <button type="button" @click.stop="openEditQuestionModal(question)">
-                    수정
-                  </button>
-                  <button
-                    type="button"
-                    class="secondary-button"
-                    :disabled="isAnalyzing"
-                    @click.stop="analyzeQuestion(question)"
-                  >
-                    분석
-                  </button>
-                  <button
-                    type="button"
-                    class="secondary-button"
-                    :disabled="isLoadingSimilar"
-                    @click.stop="loadSimilarQuestions(question)"
-                  >
-                    유사 문항
-                  </button>
-                  <button
-                    type="button"
-                    class="danger-button"
-                    :disabled="isDeletingQuestion"
-                    @click.stop="removeQuestion(question)"
-                  >
-                    삭제
-                  </button>
-                </div>
-              </article>
-            </section>
-
-            <section
-              v-if="selectedQuestion || analysisResult || similarQuestions.length"
-              class="insight-panel"
-            >
-              <div>
-                <h3>AI 분석</h3>
-                <p v-if="isAnalyzing" class="status-message">분석 중...</p>
-                <template v-else-if="analysisResult">
-                  <p>
-                    <strong>문항 유형</strong>
-                    {{ getQuestionTypeLabel(analysisResult.questionType) }}
-                  </p>
-                  <p v-if="analysisResult.keywords?.length">
-                    <strong>키워드</strong>
-                    {{ analysisResult.keywords.join(', ') }}
-                  </p>
-                  <p v-if="analysisResult.reason">
-                    <strong>분석 이유</strong>
-                    {{ analysisResult.reason }}
-                  </p>
-                </template>
-                <p v-else class="empty-message">
-                  문항의 분석 버튼을 누르면 결과가 표시됩니다.
-                </p>
-              </div>
-
-              <div>
-                <h3>유사 문항</h3>
-                <p v-if="isLoadingSimilar" class="status-message">
-                  유사 문항을 불러오는 중...
-                </p>
-                <p v-else-if="!similarQuestions.length" class="empty-message">
-                  유사 문항 버튼을 누르면 결과가 표시됩니다.
-                </p>
-                <article
-                  v-for="similar in similarQuestions"
-                  v-else
-                  :key="similar.questionId"
-                  class="similar-card"
+                <aside
+                  v-if="!isInsightPopupDismissed && insightQuestion && hasSelectedInsights"
+                  class="insight-dock active"
                 >
-                  <strong>{{ similar.questionText }}</strong>
-                  <p>{{ similar.answerText || '답변 없음' }}</p>
-                  <small>
-                    {{ getQuestionTypeLabel(similar.questionType) }}
-                    · 유사도 {{ similar.similarityScore ?? '-' }}점
-                  </small>
-                  <p v-if="similar.reason">{{ similar.reason }}</p>
-                </article>
+                  <template v-if="insightQuestion">
+                    <div class="insight-dock-header">
+                      <div class="insight-dock-title">
+                        <span>AI 판단 완료</span>
+                        <button
+                          type="button"
+                          class="insight-close-button"
+                          aria-label="AI 인사이트 닫기"
+                          @click="closeInsightPopup"
+                        >
+                          x
+                        </button>
+                      </div>
+                      <strong>{{ insightQuestion.questionOrder }}번 문항 기준</strong>
+                      <p>
+                        AI가 이 문항과 연결해 볼 만한 유사 문항을 판단했습니다.
+                      </p>
+                      <blockquote>{{ insightQuestion.questionText }}</blockquote>
+                    </div>
+
+                    <section v-if="selectedSimilarQuestions.length">
+                      <h4>유사 문항</h4>
+                      <article
+                        v-for="similar in selectedSimilarQuestions"
+                        :key="similar.questionId || similar.questionText"
+                        class="similar-float-item"
+                      >
+                        <span class="similar-source">
+                          {{ getSimilarCoverLetterLabel(similar) }}
+                        </span>
+                        <span class="similar-type-tag">
+                          #{{ getQuestionTypeLabel(similar.questionType) }}
+                        </span>
+                        <strong>{{ similar.questionText }}</strong>
+                        <button
+                          type="button"
+                          class="answer-toggle-button"
+                          @click="toggleSimilarAnswer(similar)"
+                        >
+                          {{
+                            isSimilarAnswerExpanded(similar)
+                              ? '답변 닫기'
+                              : '답변 보기'
+                          }}
+                        </button>
+                        <p v-if="isSimilarAnswerExpanded(similar)">
+                          {{ similar.answerText || '작성된 답변이 없습니다.' }}
+                        </p>
+                      </article>
+                    </section>
+
+                    <section v-if="selectedRecommendedExperiences.length">
+                      <h4>추천 경험</h4>
+                      <article
+                        v-for="experience in selectedRecommendedExperiences"
+                        :key="experience.experienceId || experience.title"
+                        class="similar-float-item"
+                      >
+                        <strong>{{ experience.title }}</strong>
+                        <p v-if="experience.reason">{{ experience.reason }}</p>
+                        <small>
+                          관련도 {{ experience.relevanceScore ?? experience.score ?? '-' }}
+                        </small>
+                      </article>
+                    </section>
+                  </template>
+                </aside>
               </div>
             </section>
+
+            <EvidenceManager
+              :files="selectedCoverLetter.files || []"
+              :available-files="availableFiles"
+              default-file-type="COVER_LETTER"
+              @upload="handleEvidenceUpload"
+              @connect="handleEvidenceConnect"
+              @remove="handleEvidenceRemove"
+              @download="handleEvidenceDownload"
+            />
           </template>
         </section>
-      </div>
     </div>
 
     <div
@@ -813,7 +1060,7 @@ onMounted(async () => {
             aria-label="닫기"
             @click="closeCoverLetterModal"
           >
-            ×
+            x
           </button>
         </div>
 
@@ -822,19 +1069,6 @@ onMounted(async () => {
         </p>
 
         <div class="form-grid">
-          <label class="full-field">
-            연동 채용공고
-            <select v-model="coverLetterForm.jobId" @change="applySelectedJob">
-              <option value="">연동하지 않음</option>
-              <option
-                v-for="job in sortedJobOptions"
-                :key="job.jobId"
-                :value="String(job.jobId)"
-              >
-                {{ getJobLabel(job) }} · 마감 {{ formatDateTime(job.endDate) }}
-              </option>
-            </select>
-          </label>
           <label>
             상태
             <select v-model="coverLetterForm.status">
@@ -890,7 +1124,7 @@ onMounted(async () => {
             aria-label="닫기"
             @click="closeQuestionModal"
           >
-            ×
+            x
           </button>
         </div>
 
@@ -966,6 +1200,16 @@ onMounted(async () => {
       :message="notification.message"
       @close="closeNotification"
     />
+    <ConfirmModal
+      :open="confirmation.open"
+      :title="confirmation.title"
+      :message="confirmation.message"
+      :confirm-text="confirmation.confirmText"
+      :cancel-text="confirmation.cancelText"
+      :danger="confirmation.danger"
+      @confirm="confirmAction"
+      @cancel="cancelConfirm"
+    />
   </section>
 </template>
 
@@ -1019,11 +1263,10 @@ h1 {
   font-size: 32px;
 }
 
-.cover-letter-layout {
+.cover-letter-list {
   display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
 }
 
 .list-panel,
@@ -1059,19 +1302,51 @@ h1 {
   margin-bottom: 0;
 }
 
+.list-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.list-controls label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.list-controls input,
+.list-controls select {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  color: #111827;
+  font: inherit;
+  padding: 10px 11px;
+}
+
 .cover-letter-card {
   display: flex;
   width: 100%;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  margin-bottom: 10px;
   border: 1px solid #e5e7eb;
   border-radius: 8px;
   background: #fff;
   color: inherit;
   padding: 14px;
   text-align: left;
+}
+
+.back-button {
+  margin-bottom: 18px;
+  background: #1f2937;
 }
 
 .cover-letter-card.active,
@@ -1142,8 +1417,17 @@ dd {
 }
 
 .question-section {
+  position: relative;
   border-top: 1px solid #e5e7eb;
   padding-top: 22px;
+}
+
+.question-insight-layout {
+  display: block;
+}
+
+.question-list {
+  min-width: 0;
 }
 
 .section-header {
@@ -1162,12 +1446,233 @@ dd {
 }
 
 .question-card {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   margin-bottom: 12px;
-  padding: 18px;
+  padding: 54px 18px 18px;
   cursor: pointer;
+}
+
+.question-card.active {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.ai-float-card {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: calc(100% - 28px);
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  background: #eff6ff;
+  box-shadow: 0 10px 24px rgb(37 99 235 / 12%);
+  padding: 8px 10px;
+}
+
+.ai-float-card::after {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: max-content;
+  max-width: 220px;
+  border-radius: 6px;
+  background: #111827;
+  color: #fff;
+  content: '클릭하면 AI 판단 결과를 볼 수 있습니다.';
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+  opacity: 0;
+  padding: 7px 9px;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+  white-space: normal;
+}
+
+.ai-float-card:hover::after {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ai-chip {
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.ai-chip.secondary {
+  color: #4b5563;
+  font-weight: 700;
+}
+
+.ai-link-button {
+  border-radius: 999px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+
+.insight-dock {
+  position: absolute;
+  top: 94px;
+  left: calc(100% + 18px);
+  display: grid;
+  gap: 16px;
+  width: 300px;
+  min-height: 220px;
+  border: 1px solid #dbeafe;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 18px 45px rgb(37 99 235 / 13%);
+  padding: 18px;
+  transform: translateY(0);
+  transition:
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.insight-dock.active {
+  animation: float-in 260ms ease-out;
+  box-shadow: 0 24px 55px rgb(37 99 235 / 18%);
+  transform: translateY(-4px);
+}
+
+.insight-dock section {
+  display: grid;
+  gap: 8px;
+}
+
+.insight-dock h4 {
+  margin-bottom: 0;
+  font-size: 15px;
+}
+
+.insight-dock-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.insight-dock-header span {
+  display: inline-block;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 8px;
+}
+
+.insight-close-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  background: #fff;
+  color: #2563eb;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+}
+
+.insight-dock-header strong,
+.insight-dock-empty strong {
+  display: block;
+  margin-bottom: 8px;
+  color: #111827;
+}
+
+.insight-dock-header p,
+.insight-dock-empty p {
+  margin-bottom: 0;
+  color: #6b7280;
+  line-height: 1.6;
+}
+
+.insight-dock-header blockquote {
+  margin: 12px 0 0;
+  border-left: 3px solid #93c5fd;
+  color: #374151;
+  font-weight: 700;
+  line-height: 1.5;
+  padding-left: 10px;
+}
+
+.similar-float-item {
+  position: relative;
+  border: 1px solid #dbeafe;
+  border-radius: 8px;
+  background: #f8fbff;
+  padding: 12px 12px 14px;
+}
+
+.similar-float-item strong {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.similar-source {
+  display: block;
+  max-width: calc(100% - 76px);
+  margin-bottom: 6px;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.similar-type-tag {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 8px;
+}
+
+.answer-toggle-button {
+  margin-bottom: 8px;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 12px;
+  padding: 6px 9px;
+}
+
+.similar-float-item p {
+  margin-bottom: 6px;
+}
+
+.similar-float-item small {
+  color: #2563eb;
+  font-weight: 800;
+}
+
+@keyframes float-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
 }
 
 .question-meta {
@@ -1365,9 +1870,15 @@ textarea:focus {
 }
 
 @media (max-width: 1100px) {
-  .cover-letter-layout,
-  .insight-panel {
+  .insight-panel,
+  .question-insight-layout {
     grid-template-columns: 1fr;
+  }
+
+  .insight-dock {
+    position: static;
+    width: auto;
+    margin-top: 16px;
   }
 }
 
@@ -1381,6 +1892,7 @@ textarea:focus {
   }
 
   .summary-grid,
+  .list-controls,
   .question-card,
   .form-grid {
     grid-template-columns: 1fr;

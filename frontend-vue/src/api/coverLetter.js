@@ -68,6 +68,16 @@ export const fetchSimilarCoverLetterQuestions = async (
   return response.data
 }
 
+export const recommendCoverLetterExperiences = async (
+  coverLetterId,
+  questionId,
+) => {
+  const response = await api.post(
+    `/cover-letters/${coverLetterId}/questions/${questionId}/recommendations`,
+  )
+  return response.data
+}
+
 export const uploadCoverLetterFile = async (
   coverLetterId,
   file,

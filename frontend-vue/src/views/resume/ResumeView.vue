@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import EvidenceManager from '@/components/common/EvidenceManager.vue'
 import NotificationModal from '@/components/common/NotificationModal.vue'
 import {
@@ -13,6 +14,7 @@ import {
   uploadResumeItemFile,
 } from '@/api/resume'
 import { downloadFileBlob, fetchFiles } from '@/api/file'
+import { useConfirm } from '@/composables/useConfirm'
 import { useNotification } from '@/composables/useNotification'
 import { formatDateRange, resumeSections } from '@/constants/resume'
 
@@ -28,6 +30,7 @@ const errorMessage = ref('')
 const formErrorMessage = ref('')
 const successMessage = ref('')
 const availableFiles = ref([])
+const { confirmation, confirm, confirmAction, cancelConfirm } = useConfirm()
 const { notification, notify, closeNotification } = useNotification()
 
 const form = reactive({})
@@ -262,7 +265,12 @@ const saveItem = async () => {
 }
 
 const removeItem = async (item) => {
-  const confirmed = window.confirm(`${activeTitle.value} 항목을 삭제하시겠습니까?`)
+  const confirmed = await confirm({
+    title: `${activeTitle.value} 삭제`,
+    message: `${activeTitle.value} 항목을 삭제하시겠습니까?`,
+    confirmText: '삭제',
+    danger: true,
+  })
 
   if (!confirmed) return
 
@@ -535,6 +543,16 @@ watch(successMessage, (message) => {
       :title="notification.title"
       :message="notification.message"
       @close="closeNotification"
+    />
+    <ConfirmModal
+      :open="confirmation.open"
+      :title="confirmation.title"
+      :message="confirmation.message"
+      :confirm-text="confirmation.confirmText"
+      :cancel-text="confirmation.cancelText"
+      :danger="confirmation.danger"
+      @confirm="confirmAction"
+      @cancel="cancelConfirm"
     />
   </section>
 </template>

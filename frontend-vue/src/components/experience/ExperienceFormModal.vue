@@ -22,14 +22,155 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  embedded: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 defineEmits(['close', 'submit'])
 </script>
 
 <template>
+  <form
+    v-if="open && embedded"
+    class="modal-panel embedded-panel"
+    @submit.prevent="$emit('submit')"
+  >
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow">Experience Form</p>
+        <h2>{{ isEditing ? '경험 수정' : '경험 등록' }}</h2>
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <label>
+        제목
+        <input
+          v-model.trim="form.title"
+          type="text"
+          required
+          placeholder="SSAFY 관통 프로젝트"
+        />
+      </label>
+
+      <label>
+        기관/회사
+        <input
+          v-model.trim="form.organization"
+          type="text"
+          required
+          placeholder="SSAFY"
+        />
+      </label>
+
+      <label>
+        경험 유형
+        <select v-model="form.experienceType" required>
+          <option
+            v-for="option in experienceTypes"
+            :key="option.value"
+            :value="option.value"
+          >
+            {{ option.label }}
+          </option>
+        </select>
+      </label>
+
+      <label>
+        역할
+        <input
+          v-model.trim="form.role"
+          type="text"
+          placeholder="Backend Developer"
+        />
+      </label>
+
+      <label>
+        시작일
+        <input v-model="form.startDate" type="date" required />
+      </label>
+
+      <label>
+        종료일
+        <input
+          v-model="form.endDate"
+          type="date"
+          :disabled="form.ongoing"
+        />
+      </label>
+
+      <label class="check-field">
+        <input v-model="form.ongoing" type="checkbox" />
+        진행 중
+      </label>
+
+      <label class="full-field">
+        설명
+        <textarea
+          v-model.trim="form.description"
+          rows="4"
+          placeholder="경험의 배경, 맡은 일, 사용한 방법을 작성하세요."
+        />
+      </label>
+
+      <label class="full-field">
+        성과
+        <textarea
+          v-model.trim="form.achievement"
+          rows="3"
+          placeholder="정량/정성 성과와 배운 점을 작성하세요."
+        />
+      </label>
+
+      <label class="full-field">
+        기술 스택
+        <input
+          v-model.trim="form.techStack"
+          type="text"
+          placeholder="Java, Spring Boot, Vue"
+        />
+      </label>
+    </div>
+
+    <fieldset class="tag-picker">
+      <legend>연결 태그</legend>
+
+      <p v-if="!tags.length" class="empty-message">
+        먼저 태그를 등록해 주세요.
+      </p>
+
+      <label
+        v-for="tag in tags"
+        :key="tag.tagId"
+        class="tag-option"
+      >
+        <input
+          v-model="form.tagIds"
+          type="checkbox"
+          :value="tag.tagId"
+        />
+        {{ tag.tagName }}
+      </label>
+    </fieldset>
+
+    <div class="actions">
+      <button
+        type="button"
+        class="secondary-button"
+        @click="$emit('close')"
+      >
+        취소
+      </button>
+      <button type="submit" :disabled="isSaving">
+        {{ isSaving ? '저장 중...' : '저장' }}
+      </button>
+    </div>
+  </form>
+
   <div
-    v-if="open"
+    v-else-if="open"
     class="modal-backdrop"
     role="presentation"
     @click.self="$emit('close')"
@@ -196,6 +337,16 @@ defineEmits(['close', 'submit'])
   border-radius: 8px;
   background: #fff;
   padding: 24px;
+}
+
+.embedded-panel {
+  width: 100%;
+  max-height: none;
+  box-sizing: border-box;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  padding: 58px 22px 22px;
 }
 
 .modal-header {

@@ -5,11 +5,13 @@ import {
   fetchExperienceTags,
   updateExperienceTag,
 } from '@/api/experience'
+import { useConfirm } from '@/composables/useConfirm'
 
 const getErrorMessage = (error, fallbackMessage) =>
   error.response?.data?.message || fallbackMessage
 
 export const useExperienceTags = () => {
+  const { confirmation, confirm, confirmAction, cancelConfirm } = useConfirm()
   const tags = ref([])
   const editingTagId = ref(null)
   const isSavingTag = ref(false)
@@ -77,7 +79,12 @@ export const useExperienceTags = () => {
   }
 
   const removeTag = async (tagId) => {
-    const confirmed = window.confirm('선택한 태그를 삭제하시겠습니까?')
+    const confirmed = await confirm({
+      title: '태그 삭제',
+      message: '선택한 태그를 삭제하시겠습니까?',
+      confirmText: '삭제',
+      danger: true,
+    })
 
     if (!confirmed) return false
 
@@ -109,6 +116,9 @@ export const useExperienceTags = () => {
     errorMessage,
     successMessage,
     tagForm,
+    confirmation,
+    confirmAction,
+    cancelConfirm,
     loadTags,
     resetTagForm,
     startTagEdit,
