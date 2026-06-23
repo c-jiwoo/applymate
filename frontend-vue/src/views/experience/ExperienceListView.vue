@@ -1,11 +1,20 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import EvidenceManager from '@/components/common/EvidenceManager.vue'
 import ExperienceCard from '@/components/experience/ExperienceCard.vue'
 import ExperienceDetail from '@/components/experience/ExperienceDetail.vue'
 import ExperienceFormModal from '@/components/experience/ExperienceFormModal.vue'
 import ExperienceTagManager from '@/components/experience/ExperienceTagManager.vue'
+import NotificationModal from '@/components/common/NotificationModal.vue'
+import {
+  connectExperienceFile,
+  deleteExperienceFile,
+  uploadExperienceFile,
+} from '@/api/experience'
+import { downloadFileBlob, fetchFiles } from '@/api/file'
 import { useExperiences } from '@/composables/useExperiences'
 import { useExperienceTags } from '@/composables/useExperienceTags'
+import { useNotification } from '@/composables/useNotification'
 
 const {
   experiences,
@@ -29,6 +38,8 @@ const {
   removeExperience,
 } = useExperiences()
 
+const { notification, notify, closeNotification } = useNotification()
+
 const {
   tags,
   editingTagId,
@@ -51,16 +62,33 @@ const pageSuccessMessage = computed(
   () => experienceSuccessMessage.value || tagSuccessMessage.value,
 )
 
+const availableFiles = ref([])
+
+const loadFiles = async () => {
+  try {
+    availableFiles.value = await fetchFiles()
+  } catch {
+    availableFiles.value = []
+  }
+}
+
 const loadExperiencePage = async () => {
-  await Promise.all([loadExperiences(), loadTags()])
+  await Promise.all([loadExperiences(), loadTags(), loadFiles()])
 }
 
 const handleExperienceSubmit = async () => {
   await saveExperience()
+  if (experienceSuccessMessage.value) notify(experienceSuccessMessage.value)
+}
+
+const handleExperienceDelete = async (experienceId) => {
+  await removeExperience(experienceId)
+  if (experienceSuccessMessage.value) notify(experienceSuccessMessage.value)
 }
 
 const handleTagSubmit = async () => {
   await saveTag()
+  if (tagSuccessMessage.value) notify(tagSuccessMessage.value)
   await loadExperiences({ useLoading: false })
 }
 
@@ -68,8 +96,47 @@ const handleTagDelete = async (tagId) => {
   const deleted = await removeTag(tagId)
 
   if (deleted) {
+    if (tagSuccessMessage.value) notify(tagSuccessMessage.value)
     await loadExperiences({ useLoading: false })
   }
+}
+
+const refreshExperienceFiles = async () => {
+  await Promise.all([loadExperiences({ useLoading: false }), loadFiles()])
+}
+
+const handleEvidenceUpload = async ({ file, fileType }) => {
+  if (!selectedExperience.value) return
+
+  await uploadExperienceFile(selectedExperience.value.experienceId, file, fileType)
+  notify('증빙자료가 업로드되었습니다.')
+  await refreshExperienceFiles()
+}
+
+const handleEvidenceConnect = async (fileId) => {
+  if (!selectedExperience.value) return
+
+  await connectExperienceFile(selectedExperience.value.experienceId, fileId)
+  notify('증빙자료가 연결되었습니다.')
+  await refreshExperienceFiles()
+}
+
+const handleEvidenceRemove = async (fileId) => {
+  if (!selectedExperience.value) return
+
+  await deleteExperienceFile(selectedExperience.value.experienceId, fileId)
+  notify('증빙자료 연결이 해제되었습니다.')
+  await refreshExperienceFiles()
+}
+
+const handleEvidenceDownload = async (file) => {
+  const { blob } = await downloadFileBlob(file.fileId)
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = file.originalName || `file-${file.fileId}`
+  anchor.click()
+  URL.revokeObjectURL(url)
 }
 
 onMounted(loadExperiencePage)
@@ -90,9 +157,6 @@ onMounted(loadExperiencePage)
     <div v-else class="page-stack">
       <p v-if="pageErrorMessage" class="error-message">
         {{ pageErrorMessage }}
-      </p>
-      <p v-if="pageSuccessMessage" class="success-message">
-        {{ pageSuccessMessage }}
       </p>
 
       <div class="experience-layout">
@@ -121,8 +185,19 @@ onMounted(loadExperiencePage)
           :experience="selectedExperience"
           :is-deleting="isDeletingExperience"
           @edit="openEditModal"
-          @delete="removeExperience"
-        />
+          @delete="handleExperienceDelete"
+        >
+          <EvidenceManager
+            v-if="selectedExperience"
+            :files="selectedExperience.files || []"
+            :available-files="availableFiles"
+            default-file-type="EXPERIENCE_PROOF"
+            @upload="handleEvidenceUpload"
+            @connect="handleEvidenceConnect"
+            @remove="handleEvidenceRemove"
+            @download="handleEvidenceDownload"
+          />
+        </ExperienceDetail>
       </div>
 
       <ExperienceTagManager
@@ -146,6 +221,13 @@ onMounted(loadExperiencePage)
       :is-saving="isSavingExperience"
       @close="closeExperienceModal"
       @submit="handleExperienceSubmit"
+    />
+
+    <NotificationModal
+      :open="notification.open"
+      :title="notification.title"
+      :message="notification.message"
+      @close="closeNotification"
     />
   </section>
 </template>

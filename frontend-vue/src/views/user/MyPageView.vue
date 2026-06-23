@@ -1,6 +1,8 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import NotificationModal from '@/components/common/NotificationModal.vue'
+import { useNotification } from '@/composables/useNotification'
 import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
@@ -20,6 +22,7 @@ const originalEmail = ref('')
 const originalProfile = ref(null)
 const checkedEmail = ref('')
 const isEmailChecked = ref(false)
+const { notification, notify, closeNotification } = useNotification()
 
 const profileForm = reactive({
   email: '',
@@ -86,6 +89,11 @@ watch(
     emailCheckMessage.value = ''
   },
 )
+
+watch([profileMessage, passwordMessage], ([profile, password]) => {
+  const message = profile || password
+  if (message) notify(message)
+})
 
 onMounted(async () => {
   try {
@@ -345,9 +353,6 @@ const handleDeleteAccount = async () => {
           </div>
 
           <div class="actions">
-            <p v-if="profileMessage" class="success-message">
-              {{ profileMessage }}
-            </p>
             <button type="submit" :disabled="!canSaveProfile">
               {{ isSavingProfile ? '저장 중...' : '회원 정보 저장' }}
             </button>
@@ -394,9 +399,6 @@ const handleDeleteAccount = async () => {
 
           <div class="actions">
             <div class="message-stack">
-              <p v-if="passwordMessage" class="success-message">
-                {{ passwordMessage }}
-              </p>
               <p v-if="passwordErrorMessage" class="error-message">
                 {{ passwordErrorMessage }}
               </p>
@@ -423,6 +425,13 @@ const handleDeleteAccount = async () => {
         </section>
       </div>
     </div>
+
+    <NotificationModal
+      :open="notification.open"
+      :title="notification.title"
+      :message="notification.message"
+      @close="closeNotification"
+    />
   </section>
 </template>
 

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   deleteFile,
   downloadFileBlob,
@@ -7,7 +7,9 @@ import {
   fetchFiles,
   uploadFile,
 } from '@/api/file'
+import NotificationModal from '@/components/common/NotificationModal.vue'
 import { fileTypeLabelMap, fileTypes } from '@/constants/file'
+import { useNotification } from '@/composables/useNotification'
 
 const files = ref([])
 const selectedFile = ref(null)
@@ -22,6 +24,7 @@ const fileInput = ref(null)
 const previewUrl = ref('')
 const previewFileName = ref('')
 const previewMimeType = ref('')
+const { notification, notify, closeNotification } = useNotification()
 
 const sortedFiles = computed(() =>
   [...files.value].sort((a, b) => {
@@ -231,6 +234,10 @@ const removeFile = async (file) => {
 
 onMounted(loadFiles)
 onBeforeUnmount(closePreview)
+
+watch(successMessage, (message) => {
+  if (message) notify(message)
+})
 </script>
 
 <template>
@@ -285,7 +292,6 @@ onBeforeUnmount(closePreview)
     </form>
 
     <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
-    <p v-if="successMessage" class="success-message">{{ successMessage }}</p>
     <p v-if="isLoading" class="status-message">파일 목록을 불러오는 중...</p>
 
     <section v-else class="list-panel">
@@ -395,6 +401,13 @@ onBeforeUnmount(closePreview)
         </div>
       </section>
     </div>
+
+    <NotificationModal
+      :open="notification.open"
+      :title="notification.title"
+      :message="notification.message"
+      @close="closeNotification"
+    />
   </section>
 </template>
 

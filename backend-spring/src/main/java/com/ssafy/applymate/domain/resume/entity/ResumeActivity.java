@@ -13,7 +13,7 @@ public class ResumeActivity extends BaseTime {
 
 	private Long activityId;
 	private Long userId;
-	private String activityType;	// TODO : enum으로 관리 필요
+	private ResumeActivityType activityType;
 	private String title;
 	private String organization;
 	private String role;

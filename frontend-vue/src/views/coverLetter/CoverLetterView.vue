@@ -1,9 +1,13 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import EvidenceManager from '@/components/common/EvidenceManager.vue'
+import NotificationModal from '@/components/common/NotificationModal.vue'
 import {
   analyzeCoverLetterQuestion,
+  connectCoverLetterFile,
   createCoverLetter,
   createCoverLetterQuestion,
+  deleteCoverLetterFile,
   deleteCoverLetter,
   deleteCoverLetterQuestion,
   fetchCoverLetterDetail,
@@ -12,8 +16,11 @@ import {
   fetchSimilarCoverLetterQuestions,
   updateCoverLetter,
   updateCoverLetterQuestion,
+  uploadCoverLetterFile,
 } from '@/api/coverLetter'
+import { downloadFileBlob, fetchFiles } from '@/api/file'
 import { fetchJobs } from '@/api/job'
+import { useNotification } from '@/composables/useNotification'
 import {
   coverLetterStatusOptions,
   formatDateTime,
@@ -47,6 +54,8 @@ const editingQuestion = ref(null)
 const errorMessage = ref('')
 const formErrorMessage = ref('')
 const successMessage = ref('')
+const availableFiles = ref([])
+const { notification, notify, closeNotification } = useNotification()
 
 const coverLetterForm = reactive({
   jobId: '',
@@ -201,6 +210,14 @@ const loadJobOptions = async () => {
       error,
       '채용공고 목록을 불러오지 못했습니다.',
     )
+  }
+}
+
+const loadFiles = async () => {
+  try {
+    availableFiles.value = await fetchFiles()
+  } catch {
+    availableFiles.value = []
   }
 }
 
@@ -487,9 +504,56 @@ const loadSimilarQuestions = async (question) => {
   }
 }
 
+const refreshCoverLetterFiles = async () => {
+  if (!selectedCoverLetter.value) return
+
+  await Promise.all([
+    selectCoverLetter(selectedCoverLetter.value.coverLetterId),
+    loadFiles(),
+  ])
+}
+
+const handleEvidenceUpload = async ({ file, fileType }) => {
+  if (!selectedCoverLetter.value) return
+
+  await uploadCoverLetterFile(selectedCoverLetter.value.coverLetterId, file, fileType)
+  notify('증빙자료가 업로드되었습니다.')
+  await refreshCoverLetterFiles()
+}
+
+const handleEvidenceConnect = async (fileId) => {
+  if (!selectedCoverLetter.value) return
+
+  await connectCoverLetterFile(selectedCoverLetter.value.coverLetterId, fileId)
+  notify('증빙자료가 연결되었습니다.')
+  await refreshCoverLetterFiles()
+}
+
+const handleEvidenceRemove = async (fileId) => {
+  if (!selectedCoverLetter.value) return
+
+  await deleteCoverLetterFile(selectedCoverLetter.value.coverLetterId, fileId)
+  notify('증빙자료 연결이 해제되었습니다.')
+  await refreshCoverLetterFiles()
+}
+
+const handleEvidenceDownload = async (file) => {
+  const { blob } = await downloadFileBlob(file.fileId)
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = file.originalName || `file-${file.fileId}`
+  anchor.click()
+  URL.revokeObjectURL(url)
+}
+
+watch(successMessage, (message) => {
+  if (message) notify(message)
+})
+
 onMounted(async () => {
   isLoading.value = true
-  await loadJobOptions()
+  await Promise.all([loadJobOptions(), loadFiles()])
   await loadCoverLetters({ keepSelection: false })
   isLoading.value = false
 })
@@ -513,7 +577,6 @@ onMounted(async () => {
 
     <div v-else class="page-stack">
       <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
-      <p v-if="successMessage" class="success-message">{{ successMessage }}</p>
 
       <div class="cover-letter-layout">
         <aside class="list-panel">
@@ -599,6 +662,16 @@ onMounted(async () => {
                 <dd>{{ formatDateTime(selectedCoverLetter.updatedAt) }}</dd>
               </div>
             </dl>
+
+            <EvidenceManager
+              :files="selectedCoverLetter.files || []"
+              :available-files="availableFiles"
+              default-file-type="COVER_LETTER"
+              @upload="handleEvidenceUpload"
+              @connect="handleEvidenceConnect"
+              @remove="handleEvidenceRemove"
+              @download="handleEvidenceDownload"
+            />
 
             <section class="question-section">
               <div class="section-header">
@@ -886,6 +959,13 @@ onMounted(async () => {
         </div>
       </form>
     </div>
+
+    <NotificationModal
+      :open="notification.open"
+      :title="notification.title"
+      :message="notification.message"
+      @close="closeNotification"
+    />
   </section>
 </template>
 

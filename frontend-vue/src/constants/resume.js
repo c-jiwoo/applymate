@@ -1,3 +1,13 @@
+export const resumeActivityTypeOptions = [
+  { value: 'PROJECT', label: '프로젝트' },
+  { value: 'INTERNSHIP', label: '인턴십' },
+  { value: 'ACTIVITY', label: '대외활동' },
+  { value: 'CLUB', label: '동아리' },
+  { value: 'EDUCATION', label: '교육' },
+  { value: 'COMPETITION', label: '공모전' },
+  { value: 'ETC', label: '기타' },
+]
+
 export const resumeSections = [
   {
     key: 'educations',
@@ -65,7 +75,13 @@ export const resumeSections = [
     subtitleFields: ['activityType', 'organization', 'role'],
     dateFields: ['startDate', 'endDate'],
     fields: [
-      { name: 'activityType', label: '활동 유형', required: true, placeholder: 'PROJECT' },
+      {
+        name: 'activityType',
+        label: '활동 유형',
+        type: 'select',
+        required: true,
+        options: resumeActivityTypeOptions,
+      },
       { name: 'title', label: '제목', required: true },
       { name: 'organization', label: '기관/조직' },
       { name: 'role', label: '역할' },
