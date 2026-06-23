@@ -87,8 +87,11 @@ Spring Boot 컨트롤러와 DTO 기준으로 정리한 프론트엔드 연동 �
 ### Enum
 
 - `ExperienceType`: `PROJECT`, `INTERNSHIP`, `ACTIVITY`, `CLUB`, `EDUCATION`, `COMPETITION`, `ETC`
+- `ResumeActivityType`: `PROJECT`, `INTERNSHIP`, `ACTIVITY`, `CLUB`, `EDUCATION`, `COMPETITION`, `ETC`
 - `CoverLetterStatus`: `DRAFT`, `COMPLETED`, `SUBMITTED`
 - `CoverLetterQuestionType`: `MOTIVATION`, `CAREER_PLAN`, `EXPERIENCE`, `STRENGTH`, `WEAKNESS`, `COLLABORATION`, `PROBLEM_SOLVING`, `CHALLENGE`, `GROWTH`, `PERSONALITY`, `JOB_FIT`, `COMPANY_FIT`, `OTHER`
+- `CoverLetterAiResultType`: `QUESTION_ANALYSIS`, `SIMILAR_QUESTIONS`
+- `CoverLetterAiResultStatus`: `SUCCESS`, `EMPTY`, `FAILED`
 - `RecruitmentStatus`: `OPEN`, `CLOSED`, `UNKNOWN`
 - `ApplicationStatus`: `INTERESTED`, `PREPARING`, `SUBMITTED`, `DOCUMENT_PASSED`, `INTERVIEW`, `FINAL_PASSED`, `REJECTED`
 - `ScheduleTypeCode`: `DEADLINE`, `INTERVIEW`, `TEST`, `APTITUDE_TEST`, `WRITTEN_TEST`, `CODING_TEST`, `RESULT`, `PERSONAL`, `ETC`
@@ -552,7 +555,22 @@ Base path: `/cover-letters`
 }
 ```
 
-`CoverLetterQuestionCreateRequest` / `CoverLetterQuestionUpdateRequest`
+`CoverLetterQuestionCreateRequest`
+
+```json
+{
+  "questionOrder": 1,
+  "questionText": "지원한 직무를 선택한 이유와 본인의 강점을 작성해주세요.",
+  "answerText": "Spring Boot와 MyBatis를 사용해 REST API를 구현한 경험을 바탕으로 백엔드 개발 직무에 기여하고 싶습니다.",
+  "maxLength": 700,
+  "lengthUnit": "CHAR",
+  "isSpaceIncluded": true
+}
+```
+
+문항 생성 요청에는 `questionType`을 보내지 않습니다. 문항 유형은 AI 분석 결과 또는 문항 수정 API로 설정됩니다.
+
+`CoverLetterQuestionUpdateRequest`
 
 ```json
 {
@@ -578,9 +596,35 @@ Base path: `/cover-letters`
   "status": "DRAFT",
   "createdAt": "2026-06-17T10:00:00",
   "updatedAt": "2026-06-17T10:00:00",
-  "questions": []
+  "questions": [
+    {
+      "questionId": 1,
+      "coverLetterId": 1,
+      "questionOrder": 1,
+      "questionText": "지원 동기를 작성해주세요.",
+      "answerText": "지원 동기 답변입니다.",
+      "maxLength": 700,
+      "lengthUnit": "CHAR",
+      "isSpaceIncluded": true,
+      "questionType": "MOTIVATION",
+      "createdAt": "2026-06-17T10:00:00",
+      "updatedAt": "2026-06-17T10:00:00",
+      "aiResults": [
+        {
+          "aiResultId": 1,
+          "resultType": "QUESTION_ANALYSIS",
+          "resultStatus": "SUCCESS",
+          "result": {
+            "questionType": "MOTIVATION"
+          }
+        }
+      ]
+    }
+  ]
 }
 ```
+
+`CoverLetterQuestionResponse`에는 `aiResults: CoverLetterAiResultResponse[]`가 포함됩니다. 저장된 AI 결과가 없으면 빈 배열입니다.
 
 `CoverLetterExperienceRecommendationResponse`
 
@@ -611,6 +655,9 @@ Base path: `/resumes`
 | `POST` | `/trainings` | Yes | 교육 이수 등록 | `ResumeTrainingRequest` | `201 Created` |
 | `PATCH` | `/trainings/{trainingId}` | Yes | 교육 이수 수정 | `ResumeTrainingRequest` | `204 No Content` |
 | `DELETE` | `/trainings/{trainingId}` | Yes | 교육 이수 삭제 | - | `204 No Content` |
+| `POST` | `/trainings/{trainingId}/files` | Yes | 파일 업로드 후 교육 이수 증빙 연결 | `multipart/form-data` | `201 FileResponse` |
+| `POST` | `/trainings/{trainingId}/files/{fileId}` | Yes | 기존 파일 교육 이수 증빙 연결 | - | `201 Created` |
+| `DELETE` | `/trainings/{trainingId}/files/{fileId}` | Yes | 교육 이수 증빙 연결 해제 | - | `204 No Content` |
 | `POST` | `/careers` | Yes | 경력 등록 | `ResumeCareerRequest` | `201 Created` |
 | `PATCH` | `/careers/{careerId}` | Yes | 경력 수정 | `ResumeCareerRequest` | `204 No Content` |
 | `DELETE` | `/careers/{careerId}` | Yes | 경력 삭제 | - | `204 No Content` |
@@ -620,9 +667,15 @@ Base path: `/resumes`
 | `POST` | `/activities` | Yes | 활동 등록 | `ResumeActivityRequest` | `201 Created` |
 | `PATCH` | `/activities/{activityId}` | Yes | 활동 수정 | `ResumeActivityRequest` | `204 No Content` |
 | `DELETE` | `/activities/{activityId}` | Yes | 활동 삭제 | - | `204 No Content` |
+| `POST` | `/activities/{activityId}/files` | Yes | 파일 업로드 후 활동 증빙 연결 | `multipart/form-data` | `201 FileResponse` |
+| `POST` | `/activities/{activityId}/files/{fileId}` | Yes | 기존 파일 활동 증빙 연결 | - | `201 Created` |
+| `DELETE` | `/activities/{activityId}/files/{fileId}` | Yes | 활동 증빙 연결 해제 | - | `204 No Content` |
 | `POST` | `/awards` | Yes | 수상 등록 | `ResumeAwardRequest` | `201 Created` |
 | `PATCH` | `/awards/{awardId}` | Yes | 수상 수정 | `ResumeAwardRequest` | `204 No Content` |
 | `DELETE` | `/awards/{awardId}` | Yes | 수상 삭제 | - | `204 No Content` |
+| `POST` | `/awards/{awardId}/files` | Yes | 파일 업로드 후 수상 증빙 연결 | `multipart/form-data` | `201 FileResponse` |
+| `POST` | `/awards/{awardId}/files/{fileId}` | Yes | 기존 파일 수상 증빙 연결 | - | `201 Created` |
+| `DELETE` | `/awards/{awardId}/files/{fileId}` | Yes | 수상 증빙 연결 해제 | - | `204 No Content` |
 | `POST` | `/certifications` | Yes | 자격증 등록 | `ResumeCertificationRequest` | `201 Created` |
 | `PATCH` | `/certifications/{certificationId}` | Yes | 자격증 수정 | `ResumeCertificationRequest` | `204 No Content` |
 | `DELETE` | `/certifications/{certificationId}` | Yes | 자격증 삭제 | - | `204 No Content` |
@@ -632,6 +685,9 @@ Base path: `/resumes`
 | `POST` | `/language-scores` | Yes | 어학 점수 등록 | `ResumeLanguageScoreRequest` | `201 Created` |
 | `PATCH` | `/language-scores/{languageScoreId}` | Yes | 어학 점수 수정 | `ResumeLanguageScoreRequest` | `204 No Content` |
 | `DELETE` | `/language-scores/{languageScoreId}` | Yes | 어학 점수 삭제 | - | `204 No Content` |
+| `POST` | `/language-scores/{languageScoreId}/files` | Yes | 파일 업로드 후 어학 점수 증빙 연결 | `multipart/form-data` | `201 FileResponse` |
+| `POST` | `/language-scores/{languageScoreId}/files/{fileId}` | Yes | 기존 파일 어학 점수 증빙 연결 | - | `201 Created` |
+| `DELETE` | `/language-scores/{languageScoreId}/files/{fileId}` | Yes | 어학 점수 증빙 연결 해제 | - | `204 No Content` |
 | `POST` | `/skills` | Yes | 보유 기술 등록 | `ResumeUserSkillRequest` | `201 Created` |
 | `PATCH` | `/skills/{skillId}` | Yes | 기술 숙련도 수정 | `ResumeUserSkillRequest` | `204 No Content` |
 | `DELETE` | `/skills/{skillId}` | Yes | 기술 삭제 | - | `204 No Content` |
@@ -664,7 +720,22 @@ Base path: `/resumes`
 | `ResumeLanguageScoreRequest` | `language`, `testName`, `score`, `acquiredDate`, `expirationDate` |
 | `ResumeUserSkillRequest` | `skillId`, `level` |
 
-증빙 파일이 연결되는 응답 항목은 `files: FileResponse[]`를 포함할 수 있습니다. 현재 코드 기준 포함 대상은 `educations`, `careers`, `certifications`입니다.
+`ResumeActivityRequest.activityType`은 자유 문자열이 아니라 `ResumeActivityType` enum 값입니다.
+
+```json
+{
+  "activityType": "PROJECT",
+  "title": "ApplyMate 서비스 개발",
+  "organization": "SSAFY",
+  "role": "Backend Developer",
+  "startDate": "2026-06-01",
+  "endDate": "2026-07-31",
+  "description": "취업 관리 서비스를 개발했습니다.",
+  "achievement": "이력서, 자기소개서, 파일 연결 기능을 구현했습니다."
+}
+```
+
+증빙 파일이 연결되는 응답 항목은 `files: FileResponse[]`를 포함할 수 있습니다. 현재 코드 기준 포함 대상은 `educations`, `trainings`, `careers`, `activities`, `awards`, `certifications`, `languageScores`입니다.
 
 ## File
 
