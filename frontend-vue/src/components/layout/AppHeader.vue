@@ -29,8 +29,11 @@ const handleLogout = async () => {
 
     <div class="auth-area">
       <template v-if="authStore.isLoggedIn">
+        <RouterLink v-if="isAdmin" class="admin-link" to="/admin/jobs">
+          공고관리
+        </RouterLink>
         <RouterLink v-if="isAdmin" class="admin-link" to="/admin/users">
-          관리자
+          회원관리
         </RouterLink>
         <span>{{ authStore.user?.name || '사용자' }}님</span>
         <button type="button" @click="handleLogout">로그아웃</button>

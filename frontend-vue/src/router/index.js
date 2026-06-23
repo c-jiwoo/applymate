@@ -11,6 +11,7 @@ import ResumeView from '@/views/resume/ResumeView.vue'
 import MyPageView from '@/views/user/MyPageView.vue'
 import FileView from '@/views/file/FileView.vue'
 import AdminUserView from '@/views/admin/AdminUserView.vue'
+import AdminJobView from '@/views/admin/AdminJobView.vue'
 import ApplicationListView from '@/views/application/ApplicationListView.vue'
 
 const router = createRouter({
@@ -83,6 +84,19 @@ const router = createRouter({
       name: 'admin-users',
       component: AdminUserView,
       meta: { requiresAuth: true, requiresAdmin: true },
+    },
+    {
+      path: '/admin/jobs',
+      name: 'admin-jobs',
+      component: AdminJobView,
+      meta: { requiresAuth: true, requiresAdmin: true },
+    },
+    {
+      path: '/admin/jobs/:jobId',
+      name: 'admin-job-detail',
+      component: AdminJobView,
+      meta: { requiresAuth: true, requiresAdmin: true },
+      props: true,
     },
   ],
 })

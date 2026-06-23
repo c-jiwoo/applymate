@@ -23,8 +23,8 @@ public class UserServiceImpl implements UserService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<User> findUsersForAdmin(String status) {
-		return userMapper.selectUsers(status);
+	public List<User> findUsersForAdmin(String status, String role) {
+		return userMapper.selectUsers(status, role);
 	}
 	
 	@Override
@@ -43,6 +43,12 @@ public class UserServiceImpl implements UserService {
 	@Transactional(readOnly = true)
 	public User findUserById(Long userId) {
 		return userMapper.selectUserById(userId);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public User findUserByIdForAdmin(Long userId) {
+		return userMapper.selectUserByIdForAdmin(userId);
 	}
 
 	@Override
@@ -112,6 +118,12 @@ public class UserServiceImpl implements UserService {
 	@Transactional
 	public int deleteUser(Long userId) {
 		return userMapper.deleteUser(userId);
+	}
+
+	@Override
+	@Transactional
+	public int restoreUser(Long userId) {
+		return userMapper.restoreUser(userId);
 	}
 
 	@Override

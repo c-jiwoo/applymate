@@ -4,6 +4,7 @@ import {
   deleteAdminUser,
   fetchAdminUser,
   fetchAdminUsers,
+  restoreAdminUser,
   updateAdminUser,
   updateAdminUserPassword,
 } from '@/api/adminUser'
@@ -13,11 +14,13 @@ import { useNotification } from '@/composables/useNotification'
 const users = ref([])
 const selectedUser = ref(null)
 const selectedStatus = ref('')
+const selectedRole = ref('')
 const isLoading = ref(true)
 const isDetailLoading = ref(false)
 const isSaving = ref(false)
 const isChangingPassword = ref(false)
 const isDeleting = ref(false)
+const isRestoring = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
 const formErrorMessage = ref('')
@@ -25,6 +28,14 @@ const passwordErrorMessage = ref('')
 const isEditOpen = ref(false)
 const isPasswordOpen = ref(false)
 const { notification, notify, closeNotification } = useNotification()
+const confirmDialog = reactive({
+  open: false,
+  title: '',
+  message: '',
+  confirmText: '',
+  variant: 'danger',
+  action: null,
+})
 
 const editForm = reactive({
   email: '',
@@ -41,15 +52,32 @@ const passwordForm = reactive({
 const statusOptions = [
   { value: '', label: '전체' },
   { value: 'ACTIVE', label: '활성' },
-  { value: 'DELETED', label: '탈퇴' },
+  { value: 'WITHDRAWN', label: '탈퇴' },
+]
+
+const roleOptions = [
+  { value: '', label: '전체' },
+  { value: 'USER', label: '사용자' },
+  { value: 'ADMIN', label: '관리자' },
 ]
 
 const selectedUserId = computed(() => selectedUser.value?.userId ?? selectedUser.value?.id)
+const isWithdrawnStatus = (status) =>
+  status === 'WITHDRAWN' || status === 'DELETED'
+const isSelectedUserWithdrawn = computed(() =>
+  isWithdrawnStatus(selectedUser.value?.status),
+)
 const activeCount = computed(
-  () => users.value.filter((user) => user.status !== 'DELETED').length,
+  () => users.value.filter((user) => !isWithdrawnStatus(user.status)).length,
 )
 const deletedCount = computed(
-  () => users.value.filter((user) => user.status === 'DELETED').length,
+  () => users.value.filter((user) => isWithdrawnStatus(user.status)).length,
+)
+const adminCount = computed(
+  () => users.value.filter((user) => user.role === 'ADMIN').length,
+)
+const userCount = computed(
+  () => users.value.filter((user) => user.role === 'USER').length,
 )
 
 const getErrorMessage = (error, fallbackMessage) => {
@@ -66,8 +94,14 @@ const getUserId = (user) => user.userId ?? user.id
 
 const getStatusLabel = (status) => {
   if (status === 'ACTIVE') return '활성'
-  if (status === 'DELETED') return '탈퇴'
+  if (isWithdrawnStatus(status)) return '탈퇴'
   return status || '-'
+}
+
+const getRoleLabel = (role) => {
+  if (role === 'ADMIN') return '관리자'
+  if (role === 'USER') return '사용자'
+  return role || '-'
 }
 
 const fillEditForm = (user) => {
@@ -82,12 +116,45 @@ const resetPasswordForm = () => {
   passwordForm.passwordConfirm = ''
 }
 
+const openConfirmDialog = ({
+  title,
+  message,
+  confirmText,
+  variant = 'danger',
+  action,
+}) => {
+  confirmDialog.title = title
+  confirmDialog.message = message
+  confirmDialog.confirmText = confirmText
+  confirmDialog.variant = variant
+  confirmDialog.action = action
+  confirmDialog.open = true
+}
+
+const closeConfirmDialog = () => {
+  confirmDialog.open = false
+  confirmDialog.title = ''
+  confirmDialog.message = ''
+  confirmDialog.confirmText = ''
+  confirmDialog.variant = 'danger'
+  confirmDialog.action = null
+}
+
+const confirmDialogAction = async () => {
+  const action = confirmDialog.action
+  closeConfirmDialog()
+
+  if (action) {
+    await action()
+  }
+}
+
 const loadUsers = async () => {
   errorMessage.value = ''
   isLoading.value = true
 
   try {
-    users.value = await fetchAdminUsers(selectedStatus.value)
+    users.value = await fetchAdminUsers(selectedStatus.value, selectedRole.value)
   } catch (error) {
     errorMessage.value = getErrorMessage(
       error,
@@ -127,6 +194,7 @@ const selectUser = async (user) => {
 
 const openEdit = () => {
   if (!selectedUser.value) return
+  if (isSelectedUserWithdrawn.value) return
 
   fillEditForm(selectedUser.value)
   formErrorMessage.value = ''
@@ -168,6 +236,8 @@ const saveUser = async () => {
 }
 
 const openPassword = () => {
+  if (isSelectedUserWithdrawn.value) return
+
   resetPasswordForm()
   passwordErrorMessage.value = ''
   isPasswordOpen.value = true
@@ -207,29 +277,69 @@ const savePassword = async () => {
 
 const removeUser = async () => {
   if (!selectedUser.value) return
+  if (isSelectedUserWithdrawn.value) return
 
-  const confirmed = window.confirm(
-    `${selectedUser.value.name || selectedUser.value.loginId} 사용자를 탈퇴 처리할까요?`,
-  )
+  const userName = selectedUser.value.name || selectedUser.value.loginId
 
-  if (!confirmed) return
+  openConfirmDialog({
+    title: '회원 탈퇴 처리',
+    message: `${userName} 사용자를 탈퇴 처리할까요? 탈퇴 회원은 복구 전까지 수정할 수 없습니다.`,
+    confirmText: '탈퇴 처리',
+    variant: 'danger',
+    action: async () => {
+      errorMessage.value = ''
+      successMessage.value = ''
+      isDeleting.value = true
 
-  errorMessage.value = ''
-  successMessage.value = ''
-  isDeleting.value = true
+      try {
+        await deleteAdminUser(selectedUserId.value)
+        successMessage.value = '사용자를 탈퇴 처리했습니다.'
+        await selectUser({ userId: selectedUserId.value })
+        await loadUsers()
+      } catch (error) {
+        errorMessage.value = getErrorMessage(
+          error,
+          '사용자 탈퇴 처리에 실패했습니다.',
+        )
+      } finally {
+        isDeleting.value = false
+      }
+    },
+  })
+}
 
-  try {
-    await deleteAdminUser(selectedUserId.value)
-    successMessage.value = '사용자를 탈퇴 처리했습니다.'
-    await loadUsers()
-  } catch (error) {
-    errorMessage.value = getErrorMessage(
-      error,
-      '사용자 탈퇴 처리에 실패했습니다.',
-    )
-  } finally {
-    isDeleting.value = false
-  }
+
+const restoreUser = async () => {
+  if (!selectedUser.value) return
+  if (!isSelectedUserWithdrawn.value) return
+
+  const userName = selectedUser.value.name || selectedUser.value.loginId
+
+  openConfirmDialog({
+    title: '회원 복구',
+    message: `${userName} 사용자를 활성 상태로 복구할까요? 복구 후 정보 수정과 비밀번호 변경이 가능합니다.`,
+    confirmText: '복구',
+    variant: 'success',
+    action: async () => {
+      errorMessage.value = ''
+      successMessage.value = ''
+      isRestoring.value = true
+
+      try {
+        await restoreAdminUser(selectedUserId.value)
+        successMessage.value = '사용자를 복구했습니다.'
+        await selectUser({ userId: selectedUserId.value })
+        await loadUsers()
+      } catch (error) {
+        errorMessage.value = getErrorMessage(
+          error,
+          '사용자 복구에 실패했습니다.',
+        )
+      } finally {
+        isRestoring.value = false
+      }
+    },
+  })
 }
 
 onMounted(loadUsers)
@@ -264,6 +374,14 @@ watch(successMessage, (message) => {
         <span>탈퇴 사용자</span>
         <strong>{{ deletedCount }}</strong>
       </div>
+      <div class="summary-item">
+        <span>일반 사용자</span>
+        <strong>{{ userCount }}</strong>
+      </div>
+      <div class="summary-item">
+        <span>관리자</span>
+        <strong>{{ adminCount }}</strong>
+      </div>
     </div>
 
     <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
@@ -277,6 +395,18 @@ watch(successMessage, (message) => {
             <select v-model="selectedStatus" @change="loadUsers">
               <option
                 v-for="option in statusOptions"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </option>
+            </select>
+          </label>
+          <label>
+            역할
+            <select v-model="selectedRole" @change="loadUsers">
+              <option
+                v-for="option in roleOptions"
                 :key="option.value"
                 :value="option.value"
               >
@@ -304,7 +434,14 @@ watch(successMessage, (message) => {
               <strong>{{ user.name || '-' }}</strong>
               <small>{{ user.loginId }} · {{ user.email }}</small>
             </span>
-            <em>{{ getStatusLabel(user.status) }}</em>
+            <span class="user-badges">
+              <em :class="['role-chip', { admin: user.role === 'ADMIN' }]">
+                {{ getRoleLabel(user.role) }}
+              </em>
+              <em :class="{ withdrawn: isWithdrawnStatus(user.status) }">
+                {{ getStatusLabel(user.status) }}
+              </em>
+            </span>
           </button>
         </div>
       </section>
@@ -351,16 +488,44 @@ watch(successMessage, (message) => {
             </div>
             <div>
               <dt>상태</dt>
-              <dd>{{ getStatusLabel(selectedUser.status) }}</dd>
+              <dd>
+                <span
+                  class="status-label"
+                  :class="{ withdrawn: isSelectedUserWithdrawn }"
+                >
+                  {{ getStatusLabel(selectedUser.status) }}
+                </span>
+              </dd>
             </div>
           </dl>
 
           <div class="detail-actions">
-            <button type="button" @click="openEdit">정보 수정</button>
-            <button type="button" class="secondary-button" @click="openPassword">
+            <button
+              type="button"
+              :disabled="isSelectedUserWithdrawn"
+              @click="openEdit"
+            >
+              정보 수정
+            </button>
+            <button
+              type="button"
+              class="secondary-button"
+              :disabled="isSelectedUserWithdrawn"
+              @click="openPassword"
+            >
               비밀번호 변경
             </button>
             <button
+              v-if="isSelectedUserWithdrawn"
+              type="button"
+              class="success-button"
+              :disabled="isRestoring"
+              @click="restoreUser"
+            >
+              {{ isRestoring ? '복구 중...' : '복구' }}
+            </button>
+            <button
+              v-else
               type="button"
               class="danger-button"
               :disabled="isDeleting"
@@ -495,6 +660,48 @@ watch(successMessage, (message) => {
       :message="notification.message"
       @close="closeNotification"
     />
+
+    <div
+      v-if="confirmDialog.open"
+      class="confirm-backdrop"
+      role="presentation"
+      @click.self="closeConfirmDialog"
+    >
+      <section
+        class="confirm-panel"
+        role="dialog"
+        aria-modal="true"
+        :aria-labelledby="'admin-user-confirm-title'"
+      >
+        <div :class="['confirm-icon', confirmDialog.variant]" aria-hidden="true">
+          !
+        </div>
+        <div class="confirm-copy">
+          <p class="eyebrow">{{ confirmDialog.title }}</p>
+          <h2 id="admin-user-confirm-title">{{ confirmDialog.message }}</h2>
+        </div>
+        <div class="confirm-actions">
+          <button
+            type="button"
+            class="secondary-button"
+            @click="closeConfirmDialog"
+          >
+            취소
+          </button>
+          <button
+            type="button"
+            :class="[
+              confirmDialog.variant === 'success'
+                ? 'success-button'
+                : 'danger-button',
+            ]"
+            @click="confirmDialogAction"
+          >
+            {{ confirmDialog.confirmText }}
+          </button>
+        </div>
+      </section>
+    </div>
   </section>
 </template>
 
@@ -539,7 +746,7 @@ h1 {
 
 .summary-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 14px;
   margin-bottom: 18px;
 }
@@ -647,8 +854,16 @@ select:focus {
   background: #eff6ff;
 }
 
-.user-row span {
+.user-row > span:first-child {
   min-width: 0;
+}
+
+.user-badges {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
 .user-row strong,
@@ -664,7 +879,8 @@ select:focus {
 }
 
 .user-row em,
-.role-badge {
+.role-badge,
+.status-label {
   flex: 0 0 auto;
   border-radius: 999px;
   background: #dbeafe;
@@ -673,6 +889,23 @@ select:focus {
   font-size: 12px;
   font-style: normal;
   font-weight: 800;
+}
+
+.role-chip {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+.role-chip.admin,
+.role-badge {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.user-row em.withdrawn,
+.status-label.withdrawn {
+  background: #fee2e2;
+  color: #b91c1c;
 }
 
 .detail-panel {
@@ -739,6 +972,10 @@ button:disabled {
   background: #1f2937;
 }
 
+.success-button {
+  background: #047857;
+}
+
 .danger-button {
   background: #dc2626;
 }
@@ -766,6 +1003,60 @@ button:disabled {
   place-items: center;
   background: rgb(17 24 39 / 55%);
   padding: 24px;
+}
+
+.confirm-backdrop {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(17 24 39 / 45%);
+  padding: 24px;
+}
+
+.confirm-panel {
+  display: grid;
+  width: min(460px, 100%);
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgb(15 23 42 / 24%);
+  padding: 24px;
+}
+
+.confirm-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.confirm-icon.success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.confirm-copy h2 {
+  margin: 0;
+  color: #111827;
+  font-size: 20px;
+  line-height: 1.45;
+}
+
+.confirm-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
 }
 
 .modal-panel {

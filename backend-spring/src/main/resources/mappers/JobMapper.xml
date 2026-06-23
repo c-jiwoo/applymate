@@ -160,6 +160,22 @@
             job_id ASC
         LIMIT #{limit}
     </select>
+
+    <select id="findPendingJobIdsWithAiResult" resultType="long">
+        SELECT j.job_id
+        FROM jobs j
+        WHERE j.deleted_at IS NULL
+          AND j.approval_status = 'PENDING'
+          AND j.ai_status = 'COMPLETED'
+          AND EXISTS (
+              SELECT 1
+              FROM job_ai_results jar
+              WHERE jar.job_id = j.job_id
+                AND jar.deleted_at IS NULL
+          )
+        ORDER BY j.created_at ASC, j.job_id ASC
+        LIMIT #{limit}
+    </select>
 	
 	<!-- 공고 이미 존재하는지 조회 -->
 	<select id="findBySourceSiteAndExternalJobId" resultType="Job">
@@ -277,7 +293,7 @@
         <if test="recruitmentStatus == 'UNKNOWN'">
             AND end_date IS NULL
         </if>
-        <if test="sourceSite != null and sourceSite != ''">
+        <if test="sourceSite != null">
             AND source_site = #{sourceSite}
         </if>
         <if test="keyword != null and keyword != ''">
@@ -350,6 +366,28 @@
             updated_at = NOW()
         WHERE job_id = #{jobId}
           AND deleted_at IS NULL
+    </update>
+
+    <update id="updateApprovalsByJobIds">
+        UPDATE jobs
+        SET approval_status = #{approvalStatus},
+            rejection_reason = NULL,
+            reviewed_by = #{reviewedBy},
+            reviewed_at = NOW(),
+            updated_at = NOW()
+        WHERE deleted_at IS NULL
+          AND approval_status = 'PENDING'
+          AND ai_status = 'COMPLETED'
+          AND EXISTS (
+              SELECT 1
+              FROM job_ai_results jar
+              WHERE jar.job_id = jobs.job_id
+                AND jar.deleted_at IS NULL
+          )
+          AND job_id IN
+          <foreach collection="jobIds" item="jobId" open="(" separator="," close=")">
+              #{jobId}
+          </foreach>
     </update>
 
     <update id="updateAiStatus">

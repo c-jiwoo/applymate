@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import com.ssafy.applymate.domain.job.entity.Job;
 import com.ssafy.applymate.domain.job.entity.JobAiStatus;
 import com.ssafy.applymate.domain.job.entity.JobApprovalStatus;
+import com.ssafy.applymate.domain.job.entity.JobSource;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
@@ -24,7 +25,7 @@ public class AdminJobRequest {
     private LocalDateTime startDate;
     private LocalDateTime endDate;
     private String originalUrl;
-    private String sourceSite;
+    private JobSource sourceSite;
     private String rawContent;
     private String qualificationText;
     private String preferenceText;

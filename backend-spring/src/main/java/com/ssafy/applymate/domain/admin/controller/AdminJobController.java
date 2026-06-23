@@ -21,8 +21,10 @@ import com.ssafy.applymate.domain.job.dto.response.AdminJobDetailResponse;
 import com.ssafy.applymate.domain.job.dto.response.AdminJobPageResponse;
 import com.ssafy.applymate.domain.job.dto.response.JobAiResultResponse;
 import com.ssafy.applymate.domain.job.dto.response.JobAiBatchResponse;
+import com.ssafy.applymate.domain.job.dto.response.JobBatchApprovalResponse;
 import com.ssafy.applymate.domain.job.dto.response.JobSyncChangeResponse;
 import com.ssafy.applymate.domain.job.entity.JobApprovalStatus;
+import com.ssafy.applymate.domain.job.entity.JobSource;
 import com.ssafy.applymate.domain.job.entity.RecruitmentStatus;
 import com.ssafy.applymate.domain.job.service.AdminJobService;
 import com.ssafy.applymate.domain.job.service.AdminJobBatchAnalysisService;
@@ -47,7 +49,7 @@ public class AdminJobController {
     public ResponseEntity<AdminJobPageResponse> getJobs(
             @RequestParam(required = false) JobApprovalStatus approvalStatus,
             @RequestParam(required = false) RecruitmentStatus recruitmentStatus,
-            @RequestParam(required = false) String sourceSite,
+            @RequestParam(required = false) JobSource sourceSite,
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "false") boolean archived,
             @RequestParam(defaultValue = "0") int page,
@@ -75,6 +77,14 @@ public class AdminJobController {
             @RequestBody AdminJobRequest request) {
         adminJobService.updateJob(jobId, request);
         return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "AI 분석 결과가 있는 대기 공고 일괄 승인")
+    @PatchMapping("/approvals/batch")
+    public ResponseEntity<JobBatchApprovalResponse> approvePendingJobsBatch(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestParam(defaultValue = "100") int limit) {
+        return ResponseEntity.ok(adminJobService.approvePendingJobsWithAiResult(userDetails.getUserId(), limit));
     }
 
     @Operation(summary = "공고 승인 또는 반려")

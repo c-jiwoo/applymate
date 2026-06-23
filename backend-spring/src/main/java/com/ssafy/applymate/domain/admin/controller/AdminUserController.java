@@ -37,9 +37,11 @@ public class AdminUserController {
 	@GetMapping
 	public ResponseEntity<List<UserResponse>> getList(
 			@Parameter(description = "사용자 계정 상태")
-			@RequestParam(required = false) String status
+			@RequestParam(required = false) String status,
+			@Parameter(description = "사용자 권한")
+			@RequestParam(required = false) String role
 			) {
-		List<User> list = userService.findUsersForAdmin(status);
+		List<User> list = userService.findUsersForAdmin(status, role);
 		List<UserResponse> response = list.stream()
 				.map(UserResponse::from)
 				.toList();
@@ -58,7 +60,7 @@ public class AdminUserController {
 	public ResponseEntity<UserResponse> getMyInfo(
 			@Parameter(description = "사용자 ID", example = "1")
 			@PathVariable Long userId) {
-		User user = userService.findUserById(userId);
+		User user = userService.findUserByIdForAdmin(userId);
 		
 		if (user == null) return ResponseEntity.notFound().build();
 		
@@ -124,6 +126,19 @@ public class AdminUserController {
 		int cnt = userService.deleteUser(userId);
 		if (cnt == 0) return ResponseEntity.notFound().build();
 		
+		return ResponseEntity.noContent().build();
+	}
+
+	@Operation(summary = "탈퇴 사용자 복구")
+	@ApiResponses({
+	    @ApiResponse(responseCode = "204", description = "탈퇴 사용자 복구 성공"),
+	    @ApiResponse(responseCode = "404", description = "복구할 탈퇴 사용자를 찾을 수 없음")
+	})
+	@PatchMapping("/{userId}/restore")
+	public ResponseEntity<Void> restore(@PathVariable Long userId) {
+		int cnt = userService.restoreUser(userId);
+		if (cnt == 0) return ResponseEntity.notFound().build();
+
 		return ResponseEntity.noContent().build();
 	}
 	
