@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ssafy.applymate.domain.coverletter.mapper.CoverLetterExperienceRecommendationMapper">
+
+    <insert id="insertExperienceRecommendation" parameterType="CoverLetterExperienceRecommendation" useGeneratedKeys="true" keyProperty="recommendationId">
+        INSERT INTO cover_letter_experience_recommendations (
+            question_id,
+            experience_id,
+            relevance_score,
+            reason,
+            usage_suggestion,
+            created_at,
+            updated_at
+        )
+        VALUES (
+            #{questionId},
+            #{experienceId},
+            #{relevanceScore},
+            #{reason},
+            #{usageSuggestion},
+            NOW(),
+            NOW()
+        )
+    </insert>
+
+    <select id="selectExperienceRecommendationList" parameterType="long" resultType="CoverLetterExperienceRecommendationResponse">
+        SELECT
+            er.experience_id AS experienceId,
+            e.title AS title,
+            er.relevance_score AS relevanceScore,
+            er.reason AS reason,
+            er.usage_suggestion AS usageSuggestion
+        FROM cover_letter_experience_recommendations er
+        JOIN experiences e
+            ON er.experience_id = e.experience_id
+        WHERE er.question_id = #{questionId}
+          AND er.deleted_at IS NULL
+          AND e.deleted_at IS NULL
+        ORDER BY er.relevance_score DESC, er.recommendation_id ASC
+    </select>
+
+    <update id="deleteExperienceRecommendationsByQuestionId" parameterType="long">
+        UPDATE cover_letter_experience_recommendations
+        SET deleted_at = NOW()
+        WHERE question_id = #{questionId}
+          AND deleted_at IS NULL
+    </update>
+
+</mapper>

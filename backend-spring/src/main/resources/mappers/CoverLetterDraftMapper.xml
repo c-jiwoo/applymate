@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ssafy.applymate.domain.coverletter.mapper.CoverLetterDraftMapper">
+
+    <sql id="draftColumns">
+        draft_id,
+        question_id,
+        draft_text,
+        draft_order,
+        created_at,
+        updated_at,
+        deleted_at
+    </sql>
+
+    <insert id="insertDraft" parameterType="CoverLetterDraft" useGeneratedKeys="true" keyProperty="draftId">
+        INSERT INTO cover_letter_drafts (
+            question_id,
+            draft_text,
+            draft_order,
+            created_at,
+            updated_at
+        )
+        VALUES (
+            #{questionId},
+            #{draftText},
+            #{draftOrder},
+            NOW(),
+            NOW()
+        )
+    </insert>
+
+    <select id="selectNextDraftOrder" parameterType="long" resultType="int">
+        SELECT COALESCE(MAX(draft_order), 0) + 1
+        FROM cover_letter_drafts
+        WHERE question_id = #{questionId}
+          AND deleted_at IS NULL
+    </select>
+
+    <select id="selectDraftList" parameterType="long" resultType="CoverLetterDraft">
+        SELECT <include refid="draftColumns"/>
+        FROM cover_letter_drafts
+        WHERE question_id = #{questionId}
+          AND deleted_at IS NULL
+        ORDER BY draft_order ASC, draft_id ASC
+    </select>
+
+    <select id="selectDraft" resultType="CoverLetterDraft">
+        SELECT <include refid="draftColumns"/>
+        FROM cover_letter_drafts
+        WHERE question_id = #{questionId}
+          AND draft_id = #{draftId}
+          AND deleted_at IS NULL
+    </select>
+
+    <update id="updateDraft" parameterType="CoverLetterDraft">
+        UPDATE cover_letter_drafts
+        <set>
+            <if test="draftText != null">
+                draft_text = #{draftText},
+            </if>
+            updated_at = NOW()
+        </set>
+        WHERE draft_id = #{draftId}
+          AND question_id = #{questionId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="deleteDraft">
+        UPDATE cover_letter_drafts
+        SET deleted_at = NOW()
+        WHERE draft_id = #{draftId}
+          AND question_id = #{questionId}
+          AND deleted_at IS NULL
+    </update>
+
+</mapper>

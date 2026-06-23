@@ -26,7 +26,7 @@ public enum ErrorCode {
     COVER_LETTER_QUESTION_NOT_FOUND(HttpStatus.NOT_FOUND, "COVER_LETTER_002", "자기소개서 문항을 찾을 수 없습니다."),
     COVER_LETTER_FILE_ALREADY_EXISTS(HttpStatus.CONFLICT, "COVER_LETTER_003", "이미 연결된 자기소개서 파일입니다."),
     COVER_LETTER_FILE_NOT_FOUND(HttpStatus.NOT_FOUND, "COVER_LETTER_004", "연결된 자기소개서 파일을 찾을 수 없습니다."),
-    
+    COVER_LETTER_DRAFT_NOT_FOUND(HttpStatus.NOT_FOUND, "COVER_LETTER_005", "자기소개서 초안을 찾을 수 없습니다."),
     
     // File
     FILE_NOT_FOUND(HttpStatus.NOT_FOUND, "FILE_001", "파일을 찾을 수 없습니다."),

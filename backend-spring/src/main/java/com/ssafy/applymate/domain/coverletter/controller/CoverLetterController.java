@@ -18,10 +18,12 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterCreateRequest;
+import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterDraftUpdateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterQuestionCreateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterQuestionUpdateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.request.CoverLetterUpdateRequest;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterDetailResponse;
+import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterDraftResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterExperienceRecommendationResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterQuestionAnalyzeResponse;
 import com.ssafy.applymate.domain.coverletter.dto.response.CoverLetterQuestionResponse;
@@ -196,6 +198,94 @@ public class CoverLetterController {
     			);
 
     	return ResponseEntity.ok(responses);
+    }
+    
+    @Operation(summary = "문항 초안 생성", description = "유사 문항 추천 결과와 추천 경험을 기반으로 자기소개서 문항 초안을 생성합니다.")
+    @PostMapping("/{coverLetterId}/questions/{questionId}/drafts")
+    public ResponseEntity<CoverLetterDraftResponse> generateDraft(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long coverLetterId,
+            @PathVariable Long questionId
+    ) {
+        CoverLetterDraftResponse response = coverLetterService.generateDraft(
+                userDetails.getUserId(),
+                coverLetterId,
+                questionId
+        );
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+    
+    @Operation(summary = "문항 초안 목록 조회", description = "특정 자기소개서 문항에 생성된 초안 목록을 조회합니다.")
+    @GetMapping("/{coverLetterId}/questions/{questionId}/drafts")
+    public ResponseEntity<List<CoverLetterDraftResponse>> getDraftList(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long coverLetterId,
+            @PathVariable Long questionId
+    ) {
+        List<CoverLetterDraftResponse> responses = coverLetterService.getDraftList(
+                userDetails.getUserId(),
+                coverLetterId,
+                questionId
+        );
+
+        return ResponseEntity.ok(responses);
+    }
+    
+    @Operation(summary = "문항 초안 수정/재생성", description = "기존 자기소개서 초안을 사용자의 요청에 맞게 수정하거나 재생성합니다.")
+    @PatchMapping("/{coverLetterId}/questions/{questionId}/drafts/{draftId}")
+    public ResponseEntity<CoverLetterDraftResponse> updateDraft(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long coverLetterId,
+            @PathVariable Long questionId,
+            @PathVariable Long draftId,
+            @RequestBody CoverLetterDraftUpdateRequest request
+    ) {
+        CoverLetterDraftResponse response = coverLetterService.updateDraft(
+                userDetails.getUserId(),
+                coverLetterId,
+                questionId,
+                draftId,
+                request
+        );
+
+        return ResponseEntity.ok(response);
+    }
+    
+    @Operation(summary = "초안을 답변으로 적용", description = "선택한 자기소개서 초안 내용을 해당 문항의 답변으로 저장합니다.")
+    @PatchMapping("/{coverLetterId}/questions/{questionId}/drafts/{draftId}/apply")
+    public ResponseEntity<Void> applyDraftToAnswer(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long coverLetterId,
+            @PathVariable Long questionId,
+            @PathVariable Long draftId
+    ) {
+        coverLetterService.applyDraftToAnswer(
+                userDetails.getUserId(),
+                coverLetterId,
+                questionId,
+                draftId
+        );
+
+        return ResponseEntity.noContent().build();
+    }
+    
+    @Operation(summary = "문항 초안 삭제", description = "특정 자기소개서 문항의 초안을 삭제합니다.")
+    @DeleteMapping("/{coverLetterId}/questions/{questionId}/drafts/{draftId}")
+    public ResponseEntity<Void> deleteDraft(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long coverLetterId,
+            @PathVariable Long questionId,
+            @PathVariable Long draftId
+    ) {
+        coverLetterService.deleteDraft(
+                userDetails.getUserId(),
+                coverLetterId,
+                questionId,
+                draftId
+        );
+
+        return ResponseEntity.noContent().build();
     }
     
     @Operation(summary = "자기소개서 증빙자료 업로드 및 연결", description = "파일을 업로드한 뒤 해당 자기소개서의 증빙자료로 연결합니다.")
