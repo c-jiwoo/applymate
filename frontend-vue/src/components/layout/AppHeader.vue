@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
-import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -21,6 +21,7 @@ const handleLogout = async () => {
       <RouterLink to="/jobs">채용공고</RouterLink>
       <RouterLink to="/experiences">경험관리</RouterLink>
       <RouterLink to="/cover-letters">자기소개서</RouterLink>
+      <RouterLink to="/applications">지원내역</RouterLink>
       <RouterLink to="/resumes">이력관리</RouterLink>
       <RouterLink to="/files">파일관리</RouterLink>
       <RouterLink to="/mypage">마이페이지</RouterLink>
