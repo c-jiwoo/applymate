@@ -71,6 +71,13 @@ onMounted(loadJobDetail)
           </p>
         </div>
 
+        <RouterLink
+          class="primary-link"
+          :to="{ name: 'cover-letter', query: { jobId: job.jobId } }"
+        >
+          자기소개서 작성
+        </RouterLink>
+
         <a
           v-if="job.originalUrl"
           class="primary-link"

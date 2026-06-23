@@ -1,7 +1,9 @@
-<script setup>
+﻿<script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import NotificationModal from '@/components/common/NotificationModal.vue'
+import { useConfirm } from '@/composables/useConfirm'
 import { useNotification } from '@/composables/useNotification'
 import { useAuthStore } from '@/stores/auth'
 
@@ -22,6 +24,7 @@ const originalEmail = ref('')
 const originalProfile = ref(null)
 const checkedEmail = ref('')
 const isEmailChecked = ref(false)
+const { confirmation, confirm, confirmAction, cancelConfirm } = useConfirm()
 const { notification, notify, closeNotification } = useNotification()
 
 const profileForm = reactive({
@@ -220,9 +223,12 @@ const handlePasswordSubmit = async () => {
 }
 
 const handleDeleteAccount = async () => {
-  const confirmed = window.confirm(
-    '회원 탈퇴 후에는 계정을 복구할 수 없습니다. 정말 탈퇴하시겠습니까?',
-  )
+  const confirmed = await confirm({
+    title: '회원 탈퇴',
+    message: '회원 탈퇴 후에는 계정을 복구할 수 없습니다. 정말 탈퇴하시겠습니까?',
+    confirmText: '탈퇴',
+    danger: true,
+  })
 
   if (!confirmed) return
 
@@ -431,6 +437,16 @@ const handleDeleteAccount = async () => {
       :title="notification.title"
       :message="notification.message"
       @close="closeNotification"
+    />
+    <ConfirmModal
+      :open="confirmation.open"
+      :title="confirmation.title"
+      :message="confirmation.message"
+      :confirm-text="confirmation.confirmText"
+      :cancel-text="confirmation.cancelText"
+      :danger="confirmation.danger"
+      @confirm="confirmAction"
+      @cancel="cancelConfirm"
     />
   </section>
 </template>

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import NotificationModal from '@/components/common/NotificationModal.vue'
 import {
   connectApplicationFile,
@@ -21,6 +22,7 @@ import {
   getApplicationFileTypeLabel,
   getApplicationStatusLabel,
 } from '@/constants/application'
+import { useConfirm } from '@/composables/useConfirm'
 import { useNotification } from '@/composables/useNotification'
 
 const applications = ref([])
@@ -40,10 +42,12 @@ const errorMessage = ref('')
 const successMessage = ref('')
 const formErrorMessage = ref('')
 const fileErrorMessage = ref('')
+const applicationSearchKeyword = ref('')
+const applicationStatusFilter = ref('')
+const { confirmation, confirm, confirmAction, cancelConfirm } = useConfirm()
 const { notification, notify, closeNotification } = useNotification()
 
 const applicationForm = reactive({
-  jobId: '',
   companyName: '',
   position: '',
   applicationStatus: 'PREPARING',
@@ -78,18 +82,27 @@ const sortedApplications = computed(() =>
   }),
 )
 
-const sortedJobs = computed(() =>
-  [...jobs.value].sort((a, b) => {
-    const aEndDate = a.endDate || ''
-    const bEndDate = b.endDate || ''
+const filteredApplications = computed(() => {
+  const keyword = applicationSearchKeyword.value.trim().toLowerCase()
 
-    if (!aEndDate && !bEndDate) return 0
-    if (!aEndDate) return 1
-    if (!bEndDate) return -1
+  return sortedApplications.value.filter((application) => {
+    const matchesStatus =
+      !applicationStatusFilter.value ||
+      application.applicationStatus === applicationStatusFilter.value
+    const searchableText = [
+      application.companyName,
+      application.position,
+      application.memo,
+      getApplicationStatusLabel(application.applicationStatus),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+    const matchesKeyword = !keyword || searchableText.includes(keyword)
 
-    return aEndDate.localeCompare(bEndDate)
-  }),
-)
+    return matchesStatus && matchesKeyword
+  })
+})
 
 const availableFiles = computed(() => {
   const linkedFileIds = new Set(
@@ -129,7 +142,6 @@ const getJobLabel = (job) =>
   `${job.companyName} - ${job.title} / ${job.position || '직무 미입력'}`
 
 const resetApplicationForm = () => {
-  applicationForm.jobId = ''
   applicationForm.companyName = ''
   applicationForm.position = ''
   applicationForm.applicationStatus = 'PREPARING'
@@ -155,8 +167,7 @@ const applySelectedJob = () => {
 }
 
 const buildApplicationPayload = () => ({
-  jobId:
-    applicationForm.jobId === '' ? null : Number(applicationForm.jobId),
+  jobId: null,
   companyName: applicationForm.companyName,
   position: applicationForm.position,
   applicationStatus: applicationForm.applicationStatus,
@@ -176,6 +187,8 @@ const loadJobs = async () => {
   }
 }
 
+void loadJobs
+
 const loadFiles = async () => {
   try {
     files.value = await fetchFiles()
@@ -186,21 +199,13 @@ const loadFiles = async () => {
 
 const loadApplications = async ({ keepSelection = true } = {}) => {
   errorMessage.value = ''
+  void keepSelection
 
   try {
     applications.value = await fetchApplications()
-
-    if (!keepSelection || !selectedApplicationId.value) {
-      selectedApplicationId.value =
-        sortedApplications.value[0]?.applicationId || null
-    }
-
-    if (selectedApplicationId.value) {
-      await selectApplication(selectedApplicationId.value)
-    } else {
-      selectedFiles.value = []
-      linkedCoverLetter.value = null
-    }
+    selectedApplicationId.value = null
+    selectedFiles.value = []
+    linkedCoverLetter.value = null
   } catch (error) {
     errorMessage.value = getErrorMessage(
       error,
@@ -282,10 +287,15 @@ const changeStatus = async (application, status) => {
   }
 }
 
-const removeApplication = async () => {
-  if (!selectedApplication.value) return
+const removeApplication = async (application = selectedApplication.value) => {
+  if (!application) return
 
-  const confirmed = window.confirm('선택한 지원내역을 삭제하시겠습니까?')
+  const confirmed = await confirm({
+    title: '지원내역 삭제',
+    message: '선택한 지원내역을 삭제하시겠습니까?',
+    confirmText: '삭제',
+    danger: true,
+  })
   if (!confirmed) return
 
   errorMessage.value = ''
@@ -293,10 +303,12 @@ const removeApplication = async () => {
   isDeleting.value = true
 
   try {
-    await deleteApplication(selectedApplication.value.applicationId)
-    selectedApplicationId.value = null
-    selectedFiles.value = []
-    linkedCoverLetter.value = null
+    await deleteApplication(application.applicationId)
+    if (Number(selectedApplicationId.value) === Number(application.applicationId)) {
+      selectedApplicationId.value = null
+      selectedFiles.value = []
+      linkedCoverLetter.value = null
+    }
     successMessage.value = '지원내역이 삭제되었습니다.'
     await loadApplications({ keepSelection: false })
   } catch (error) {
@@ -370,7 +382,12 @@ const connectFile = async () => {
 const removeFile = async (fileId) => {
   if (!selectedApplication.value) return
 
-  const confirmed = window.confirm('선택한 제출 파일 연결을 해제하시겠습니까?')
+  const confirmed = await confirm({
+    title: '파일 연결 해제',
+    message: '선택한 제출 파일 연결을 해제하시겠습니까?',
+    confirmText: '해제',
+    danger: true,
+  })
   if (!confirmed) return
 
   fileErrorMessage.value = ''
@@ -410,7 +427,7 @@ const downloadLinkedFile = async (file) => {
 
 onMounted(async () => {
   isLoading.value = true
-  await Promise.all([loadJobs(), loadFiles()])
+  await loadFiles()
   await loadApplications({ keepSelection: false })
   isLoading.value = false
 })
@@ -435,67 +452,66 @@ watch(successMessage, (message) => {
     <div v-else class="page-stack">
       <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
 
-      <div class="application-layout">
-        <aside class="list-panel">
-          <div class="panel-header">
-            <h2>목록</h2>
-            <span>{{ applications.length }}개</span>
-          </div>
+      <section class="list-panel">
+        <div class="panel-header">
+          <h2>목록</h2>
+          <span>{{ filteredApplications.length }} / {{ applications.length }}개</span>
+        </div>
 
-          <p v-if="!applications.length" class="empty-message">
-            등록된 지원내역이 없습니다.
-          </p>
+        <p v-if="!applications.length" class="empty-message">
+          등록된 지원내역이 없습니다.
+        </p>
 
-          <button
-            v-for="application in sortedApplications"
-            v-else
+        <div v-else class="list-controls">
+          <label>
+            검색
+            <input
+              v-model.trim="applicationSearchKeyword"
+              type="search"
+              placeholder="회사명 또는 직무 검색"
+            />
+          </label>
+          <label>
+            상태
+            <select v-model="applicationStatusFilter">
+              <option value="">전체 상태</option>
+              <option
+                v-for="option in applicationStatusOptions"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </option>
+            </select>
+          </label>
+        </div>
+
+        <p
+          v-if="applications.length && !filteredApplications.length"
+          class="empty-message"
+        >
+          조건에 맞는 지원내역이 없습니다.
+        </p>
+
+        <div v-else-if="applications.length" class="application-list">
+          <article
+            v-for="application in filteredApplications"
             :key="application.applicationId"
-            type="button"
             class="application-card"
-            :class="{
-              active:
-                Number(application.applicationId) ===
-                Number(selectedApplicationId),
-            }"
-            @click="selectApplication(application.applicationId)"
           >
-            <span class="status-badge">
-              {{ getApplicationStatusLabel(application.applicationStatus) }}
-            </span>
-            <strong>{{ application.companyName || '회사명 없음' }}</strong>
-            <span>{{ application.position || '직무 미입력' }}</span>
-            <small>마감 {{ formatDateTime(application.deadline) }}</small>
-          </button>
-        </aside>
-
-        <section class="detail-panel">
-          <p v-if="isDetailLoading" class="status-message">
-            상세 정보를 불러오는 중...
-          </p>
-
-          <div v-else-if="!selectedApplication" class="empty-detail">
-            <h2>지원내역을 선택해주세요.</h2>
-            <p>목록에서 항목을 선택하거나 새 지원내역을 등록할 수 있습니다.</p>
-          </div>
-
-          <template v-else>
-            <div class="detail-header">
+            <div class="application-card-header">
               <div>
                 <span class="status-badge">
-                  {{
-                    getApplicationStatusLabel(
-                      selectedApplication.applicationStatus,
-                    )
-                  }}
+                  {{ getApplicationStatusLabel(application.applicationStatus) }}
                 </span>
-                <h2>{{ selectedApplication.companyName || '회사명 없음' }}</h2>
-                <p>{{ selectedApplication.position || '직무 미입력' }}</p>
+                <h2>{{ application.companyName || '회사명 없음' }}</h2>
+                <p>{{ application.position || '직무 미입력' }}</p>
               </div>
 
               <div class="header-actions">
                 <select
-                  :value="selectedApplication.applicationStatus"
-                  @change="changeStatus(selectedApplication, $event.target.value)"
+                  :value="application.applicationStatus"
+                  @change="changeStatus(application, $event.target.value)"
                 >
                   <option
                     v-for="option in applicationStatusOptions"
@@ -509,7 +525,7 @@ watch(successMessage, (message) => {
                   type="button"
                   class="danger-button"
                   :disabled="isDeleting"
-                  @click="removeApplication"
+                  @click="removeApplication(application)"
                 >
                   삭제
                 </button>
@@ -519,129 +535,29 @@ watch(successMessage, (message) => {
             <dl class="summary-grid">
               <div>
                 <dt>지원 공고</dt>
-                <dd>
-                  {{
-                    selectedApplication.jobId
-                      ? `#${selectedApplication.jobId}`
-                      : '직접 등록'
-                  }}
-                </dd>
+                <dd>{{ application.jobId ? `#${application.jobId}` : '직접 등록' }}</dd>
               </div>
               <div>
                 <dt>지원일</dt>
-                <dd>{{ formatDateTime(selectedApplication.appliedAt) }}</dd>
+                <dd>{{ formatDateTime(application.appliedAt) }}</dd>
               </div>
               <div>
                 <dt>마감일</dt>
-                <dd>{{ formatDateTime(selectedApplication.deadline) }}</dd>
+                <dd>{{ formatDateTime(application.deadline) }}</dd>
               </div>
               <div>
                 <dt>자기소개서</dt>
-                <dd>
-                  {{
-                    linkedCoverLetter
-                      ? `${linkedCoverLetter.companyName} / ${linkedCoverLetter.position}`
-                      : '연결 없음'
-                  }}
-                </dd>
+                <dd>{{ application.coverLetterId ? `#${application.coverLetterId}` : '연결 없음' }}</dd>
               </div>
             </dl>
 
             <section class="memo-section">
               <h3>메모</h3>
-              <p>{{ selectedApplication.memo || '등록된 메모가 없습니다.' }}</p>
+              <p>{{ application.memo || '등록된 메모가 없습니다.' }}</p>
             </section>
-
-            <section class="file-section">
-              <div class="section-header">
-                <div>
-                  <h3>제출 파일</h3>
-                  <p>{{ selectedFiles.length }}개의 파일이 연결되어 있습니다.</p>
-                </div>
-              </div>
-
-              <p v-if="fileErrorMessage" class="error-message">
-                {{ fileErrorMessage }}
-              </p>
-
-              <div class="file-actions">
-                <form class="file-form" @submit.prevent="uploadFile">
-                  <label>
-                    파일 유형
-                    <select v-model="fileForm.fileType">
-                      <option
-                        v-for="option in applicationFileTypeOptions"
-                        :key="option.value"
-                        :value="option.value"
-                      >
-                        {{ option.label }}
-                      </option>
-                    </select>
-                  </label>
-                  <label>
-                    새 파일 업로드
-                    <input type="file" @change="handleFileChange" />
-                  </label>
-                  <button type="submit" :disabled="isUploading || !fileForm.uploadFile">
-                    {{ isUploading ? '업로드 중...' : '업로드' }}
-                  </button>
-                </form>
-
-                <form class="file-form" @submit.prevent="connectFile">
-                  <label class="wide-field">
-                    기존 파일 연결
-                    <select v-model="fileForm.fileId">
-                      <option value="">파일 선택</option>
-                      <option
-                        v-for="file in availableFiles"
-                        :key="file.fileId"
-                        :value="file.fileId"
-                      >
-                        {{ file.originalName }} /
-                        {{ getApplicationFileTypeLabel(file.fileType) }}
-                      </option>
-                    </select>
-                  </label>
-                  <button
-                    type="submit"
-                    :disabled="isConnectingFile || !fileForm.fileId"
-                  >
-                    {{ isConnectingFile ? '연결 중...' : '연결' }}
-                  </button>
-                </form>
-              </div>
-
-              <p v-if="!selectedFiles.length" class="empty-message">
-                연결된 제출 파일이 없습니다.
-              </p>
-
-              <div v-else class="file-list">
-                <article
-                  v-for="file in selectedFiles"
-                  :key="file.fileId"
-                  class="file-card"
-                >
-                  <div>
-                    <strong>{{ file.originalName }}</strong>
-                    <p>
-                      {{ getApplicationFileTypeLabel(file.fileType) }} /
-                      {{ Math.ceil((file.size || 0) / 1024) }}KB
-                    </p>
-                  </div>
-                  <div class="file-card-actions">
-                    <button type="button" @click="downloadLinkedFile(file)">
-                      다운로드
-                    </button>
-                    <button type="button" @click="removeFile(file.fileId)">
-                      해제
-                    </button>
-                  </div>
-                </article>
-              </div>
-            </section>
-          </template>
-        </section>
-      </div>
+          </article>
+        </div>
+      </section>
     </div>
 
     <div
@@ -671,7 +587,7 @@ watch(successMessage, (message) => {
         </p>
 
         <div class="form-grid">
-          <label class="full-field">
+          <label v-if="false" class="full-field">
             채용공고
             <select v-model="applicationForm.jobId" @change="applySelectedJob">
               <option value="">직접 입력</option>
@@ -740,6 +656,16 @@ watch(successMessage, (message) => {
       :title="notification.title"
       :message="notification.message"
       @close="closeNotification"
+    />
+    <ConfirmModal
+      :open="confirmation.open"
+      :title="confirmation.title"
+      :message="confirmation.message"
+      :confirm-text="confirmation.confirmText"
+      :cancel-text="confirmation.cancelText"
+      :danger="confirmation.danger"
+      @confirm="confirmAction"
+      @cancel="cancelConfirm"
     />
   </section>
 </template>
@@ -828,16 +754,75 @@ h1 {
   margin-bottom: 14px;
 }
 
+.list-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.list-controls label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.list-controls input,
+.list-controls select {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  color: #111827;
+  font: inherit;
+  padding: 10px 11px;
+}
+
+.application-list {
+  display: grid;
+  gap: 14px;
+}
+
 .application-card {
   display: flex;
   width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: 14px;
   color: inherit;
-  padding: 14px;
+  padding: 16px;
   text-align: left;
+}
+
+.application-card-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: 100%;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.application-card-header > div:first-child {
+  min-width: 0;
+}
+
+.application-card-header h2 {
+  margin: 10px 0 6px;
+  overflow-wrap: anywhere;
+  font-size: 22px;
+  line-height: 1.3;
+}
+
+.application-card-header p {
+  margin-bottom: 0;
+  color: #4b5563;
+  overflow-wrap: anywhere;
 }
 
 .application-card.active,
@@ -874,14 +859,24 @@ h1 {
   gap: 8px;
 }
 
+.header-actions {
+  min-width: 0;
+}
+
+.header-actions select {
+  max-width: 180px;
+}
+
 .summary-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px;
   margin: 0 0 18px;
 }
 
 .summary-grid div {
+  min-width: 0;
   border: 1px solid #e5e7eb;
   border-radius: 8px;
   padding: 12px;
@@ -901,6 +896,8 @@ dd {
 
 .memo-section,
 .file-section {
+  width: 100%;
+  box-sizing: border-box;
   margin-top: 18px;
   padding: 18px;
 }
@@ -1082,7 +1079,6 @@ textarea:focus {
 }
 
 @media (max-width: 1100px) {
-  .application-layout,
   .summary-grid {
     grid-template-columns: 1fr;
   }
@@ -1090,14 +1086,34 @@ textarea:focus {
 
 @media (max-width: 760px) {
   .page-header,
+  .application-card-header,
   .detail-header,
   .actions,
   .file-card {
     align-items: stretch;
+  }
+
+  .page-header,
+  .detail-header,
+  .actions,
+  .file-card {
     flex-direction: column;
   }
 
+  .application-card-header {
+    grid-template-columns: 1fr;
+  }
+
+  .header-actions {
+    justify-content: flex-start;
+  }
+
+  .header-actions select {
+    max-width: none;
+  }
+
   .form-grid,
+  .list-controls,
   .file-form {
     grid-template-columns: 1fr;
   }

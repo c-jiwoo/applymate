@@ -7,12 +7,14 @@ import {
   removeExperienceTag,
   updateExperience,
 } from '@/api/experience'
+import { useConfirm } from '@/composables/useConfirm'
 import { getExperienceTagIds } from '@/constants/experience'
 
 const getErrorMessage = (error, fallbackMessage) =>
   error.response?.data?.message || fallbackMessage
 
 export const useExperiences = () => {
+  const { confirmation, confirm, confirmAction, cancelConfirm } = useConfirm()
   const experiences = ref([])
   const selectedExperienceId = ref(null)
   const editingExperienceId = ref(null)
@@ -71,10 +73,6 @@ export const useExperiences = () => {
 
     try {
       experiences.value = await fetchExperiences()
-
-      if (!selectedExperienceId.value && experiences.value.length) {
-        selectedExperienceId.value = sortedExperiences.value[0].experienceId
-      }
     } catch (error) {
       errorMessage.value = getErrorMessage(
         error,
@@ -201,7 +199,12 @@ export const useExperiences = () => {
   }
 
   const removeExperience = async (experienceId) => {
-    const confirmed = window.confirm('선택한 경험을 삭제하시겠습니까?')
+    const confirmed = await confirm({
+      title: '경험 삭제',
+      message: '선택한 경험을 삭제하시겠습니까?',
+      confirmText: '삭제',
+      danger: true,
+    })
 
     if (!confirmed) return
 
@@ -213,8 +216,7 @@ export const useExperiences = () => {
       await deleteExperience(experienceId)
       await loadExperiences({ useLoading: false })
 
-      selectedExperienceId.value =
-        sortedExperiences.value[0]?.experienceId ?? null
+      selectedExperienceId.value = null
       successMessage.value = '경험이 삭제되었습니다.'
     } catch (error) {
       errorMessage.value = getErrorMessage(
@@ -240,6 +242,9 @@ export const useExperiences = () => {
     selectedExperience,
     isEditingExperience,
     sortedExperiences,
+    confirmation,
+    confirmAction,
+    cancelConfirm,
     loadExperiences,
     selectExperience,
     openCreateModal,

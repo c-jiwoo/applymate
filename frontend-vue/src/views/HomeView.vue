@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import { fetchApplications } from '@/api/application'
 import {
   createSchedule,
@@ -18,6 +19,7 @@ import {
   getScheduleTypeVariant,
   scheduleTypeOptions,
 } from '@/constants/schedule'
+import { useConfirm } from '@/composables/useConfirm'
 
 const authStore = useAuthStore()
 const today = new Date()
@@ -41,6 +43,7 @@ const notification = reactive({
   title: '',
   message: '',
 })
+const { confirmation, confirm, confirmAction, cancelConfirm } = useConfirm()
 
 const scheduleForm = reactive({
   applicationId: '',
@@ -384,7 +387,12 @@ const saveSchedule = async () => {
 const removeSchedule = async () => {
   if (!selectedSchedule.value) return
 
-  const confirmed = window.confirm('선택한 일정을 삭제하시겠습니까?')
+  const confirmed = await confirm({
+    title: '일정 삭제',
+    message: '선택한 일정을 삭제하시겠습니까?',
+    confirmText: '삭제',
+    danger: true,
+  })
   if (!confirmed) return
 
   errorMessage.value = ''
@@ -742,6 +750,16 @@ onMounted(async () => {
         <button type="button" @click="closeNotification">확인</button>
       </section>
     </div>
+    <ConfirmModal
+      :open="confirmation.open"
+      :title="confirmation.title"
+      :message="confirmation.message"
+      :confirm-text="confirmation.confirmText"
+      :cancel-text="confirmation.cancelText"
+      :danger="confirmation.danger"
+      @confirm="confirmAction"
+      @cancel="cancelConfirm"
+    />
   </section>
 </template>
 

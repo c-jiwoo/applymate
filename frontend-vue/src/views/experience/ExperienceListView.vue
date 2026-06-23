@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import EvidenceManager from '@/components/common/EvidenceManager.vue'
+import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import ExperienceCard from '@/components/experience/ExperienceCard.vue'
 import ExperienceDetail from '@/components/experience/ExperienceDetail.vue'
 import ExperienceFormModal from '@/components/experience/ExperienceFormModal.vue'
@@ -12,6 +13,7 @@ import {
   uploadExperienceFile,
 } from '@/api/experience'
 import { downloadFileBlob, fetchFiles } from '@/api/file'
+import { experienceTypes } from '@/constants/experience'
 import { useExperiences } from '@/composables/useExperiences'
 import { useExperienceTags } from '@/composables/useExperienceTags'
 import { useNotification } from '@/composables/useNotification'
@@ -29,6 +31,9 @@ const {
   selectedExperience,
   isEditingExperience,
   sortedExperiences,
+  confirmation: experienceConfirmation,
+  confirmAction: confirmExperienceAction,
+  cancelConfirm: cancelExperienceConfirm,
   loadExperiences,
   selectExperience,
   openCreateModal,
@@ -48,6 +53,9 @@ const {
   errorMessage: tagErrorMessage,
   successMessage: tagSuccessMessage,
   tagForm,
+  confirmation: tagConfirmation,
+  confirmAction: confirmTagAction,
+  cancelConfirm: cancelTagConfirm,
   loadTags,
   resetTagForm,
   startTagEdit,
@@ -58,11 +66,36 @@ const {
 const pageErrorMessage = computed(
   () => experienceErrorMessage.value || tagErrorMessage.value,
 )
-const pageSuccessMessage = computed(
-  () => experienceSuccessMessage.value || tagSuccessMessage.value,
-)
-
 const availableFiles = ref([])
+const isTagModalOpen = ref(false)
+const isEditingInDetail = ref(false)
+
+const groupedExperiences = computed(() => {
+  const groups = experienceTypes
+    .map((type) => ({
+      value: type.value,
+      label: type.label,
+      items: sortedExperiences.value.filter(
+        (experience) => experience.experienceType === type.value,
+      ),
+    }))
+    .filter((group) => group.items.length)
+
+  const knownTypes = new Set(experienceTypes.map((type) => type.value))
+  const unknownItems = sortedExperiences.value.filter(
+    (experience) => !knownTypes.has(experience.experienceType),
+  )
+
+  if (unknownItems.length) {
+    groups.push({
+      value: 'UNKNOWN',
+      label: '기타',
+      items: unknownItems,
+    })
+  }
+
+  return groups
+})
 
 const loadFiles = async () => {
   try {
@@ -84,6 +117,39 @@ const handleExperienceSubmit = async () => {
 const handleExperienceDelete = async (experienceId) => {
   await removeExperience(experienceId)
   if (experienceSuccessMessage.value) notify(experienceSuccessMessage.value)
+}
+
+const closeDetailModal = () => {
+  if (isEditingInDetail.value) {
+    closeExperienceModal()
+    isEditingInDetail.value = false
+  }
+  selectedExperienceId.value = null
+}
+
+const openEditFromDetail = (experience) => {
+  openEditModal(experience)
+  isExperienceModalOpen.value = false
+  isEditingInDetail.value = true
+}
+
+const cancelDetailEdit = () => {
+  closeExperienceModal()
+  isEditingInDetail.value = false
+}
+
+const handleDetailEditSubmit = async () => {
+  await handleExperienceSubmit()
+  isEditingInDetail.value = false
+}
+
+const openTagModal = () => {
+  isTagModalOpen.value = true
+}
+
+const closeTagModal = () => {
+  isTagModalOpen.value = false
+  resetTagForm()
 }
 
 const handleTagSubmit = async () => {
@@ -149,7 +215,12 @@ onMounted(loadExperiencePage)
         <p class="eyebrow">Experience</p>
         <h1>경험 관리</h1>
       </div>
-      <button type="button" @click="openCreateModal">경험 등록</button>
+      <div class="page-actions">
+        <button type="button" class="secondary-button" @click="openTagModal">
+          태그 관리
+        </button>
+        <button type="button" @click="openCreateModal">경험 등록</button>
+      </div>
     </div>
 
     <p v-if="isLoading" class="status-message">경험 정보를 불러오는 중...</p>
@@ -159,58 +230,106 @@ onMounted(loadExperiencePage)
         {{ pageErrorMessage }}
       </p>
 
-      <div class="experience-layout">
-        <section class="list-panel">
-          <div class="panel-header">
-            <h2>경험 목록</h2>
-            <span>{{ experiences.length }}개</span>
-          </div>
+      <section v-if="!selectedExperience" class="list-panel">
+        <div class="panel-header">
+          <h2>경험 목록</h2>
+          <span>{{ experiences.length }}개</span>
+        </div>
 
-          <p v-if="!experiences.length" class="empty-message">
-            등록된 경험이 없습니다.
-          </p>
+        <p v-if="!experiences.length" class="empty-message">
+          등록된 경험이 없습니다.
+        </p>
 
-          <div v-else class="card-grid">
-            <ExperienceCard
-              v-for="experience in sortedExperiences"
-              :key="experience.experienceId"
-              :experience="experience"
-              :selected="experience.experienceId === selectedExperienceId"
-              @select="selectExperience"
-            />
-          </div>
-        </section>
+        <div v-else class="experience-groups">
+          <section
+            v-for="group in groupedExperiences"
+            :key="group.value"
+            class="experience-group"
+          >
+            <div class="group-header">
+              <h3>#{{ group.label }}</h3>
+              <span>{{ group.items.length }}개</span>
+            </div>
 
-        <ExperienceDetail
-          :experience="selectedExperience"
-          :is-deleting="isDeletingExperience"
-          @edit="openEditModal"
-          @delete="handleExperienceDelete"
+            <div class="card-grid">
+              <ExperienceCard
+                v-for="experience in group.items"
+                :key="experience.experienceId"
+                :experience="experience"
+                :selected="experience.experienceId === selectedExperienceId"
+                @select="selectExperience"
+              />
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section v-else class="detail-screen">
+        <button
+          type="button"
+          class="back-button"
+          @click="closeDetailModal"
         >
-          <EvidenceManager
-            v-if="selectedExperience"
-            :files="selectedExperience.files || []"
-            :available-files="availableFiles"
-            default-file-type="EXPERIENCE_PROOF"
-            @upload="handleEvidenceUpload"
-            @connect="handleEvidenceConnect"
-            @remove="handleEvidenceRemove"
-            @download="handleEvidenceDownload"
+          목록으로
+        </button>
+          <ExperienceFormModal
+            v-if="isEditingInDetail"
+            :open="isEditingInDetail"
+            embedded
+            :is-editing="isEditingExperience"
+            :form="experienceForm"
+            :tags="tags"
+            :is-saving="isSavingExperience"
+            @close="cancelDetailEdit"
+            @submit="handleDetailEditSubmit"
           />
-        </ExperienceDetail>
-      </div>
+          <ExperienceDetail
+            v-else
+            :experience="selectedExperience"
+            :is-deleting="isDeletingExperience"
+            @edit="openEditFromDetail"
+            @delete="handleExperienceDelete"
+          >
+            <EvidenceManager
+              :files="selectedExperience.files || []"
+              :available-files="availableFiles"
+              default-file-type="EXPERIENCE_PROOF"
+              @upload="handleEvidenceUpload"
+              @connect="handleEvidenceConnect"
+              @remove="handleEvidenceRemove"
+              @download="handleEvidenceDownload"
+            />
+          </ExperienceDetail>
+      </section>
 
-      <ExperienceTagManager
-        :tags="tags"
-        :form="tagForm"
-        :editing-tag-id="editingTagId"
-        :is-saving="isSavingTag"
-        :is-deleting="isDeletingTag"
-        @submit="handleTagSubmit"
-        @edit="startTagEdit"
-        @delete="handleTagDelete"
-        @cancel="resetTagForm"
-      />
+      <div
+        v-if="isTagModalOpen"
+        class="tag-modal-backdrop"
+        role="presentation"
+        @click.self="closeTagModal"
+      >
+        <div class="tag-modal" role="dialog" aria-modal="true">
+          <button
+            type="button"
+            class="tag-close-button"
+            aria-label="태그 관리 닫기"
+            @click="closeTagModal"
+          >
+            x
+          </button>
+          <ExperienceTagManager
+            :tags="tags"
+            :form="tagForm"
+            :editing-tag-id="editingTagId"
+            :is-saving="isSavingTag"
+            :is-deleting="isDeletingTag"
+            @submit="handleTagSubmit"
+            @edit="startTagEdit"
+            @delete="handleTagDelete"
+            @cancel="resetTagForm"
+          />
+        </div>
+      </div>
     </div>
 
     <ExperienceFormModal
@@ -228,6 +347,26 @@ onMounted(loadExperiencePage)
       :title="notification.title"
       :message="notification.message"
       @close="closeNotification"
+    />
+    <ConfirmModal
+      :open="experienceConfirmation.open"
+      :title="experienceConfirmation.title"
+      :message="experienceConfirmation.message"
+      :confirm-text="experienceConfirmation.confirmText"
+      :cancel-text="experienceConfirmation.cancelText"
+      :danger="experienceConfirmation.danger"
+      @confirm="confirmExperienceAction"
+      @cancel="cancelExperienceConfirm"
+    />
+    <ConfirmModal
+      :open="tagConfirmation.open"
+      :title="tagConfirmation.title"
+      :message="tagConfirmation.message"
+      :confirm-text="tagConfirmation.confirmText"
+      :cancel-text="tagConfirmation.cancelText"
+      :danger="tagConfirmation.danger"
+      @confirm="confirmTagAction"
+      @cancel="cancelTagConfirm"
     />
   </section>
 </template>
@@ -255,6 +394,13 @@ onMounted(loadExperiencePage)
   margin-bottom: 28px;
 }
 
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 .eyebrow {
   margin: 0 0 6px;
   color: #2563eb;
@@ -273,18 +419,33 @@ h1 {
   font-size: 32px;
 }
 
-.experience-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(360px, 0.85fr);
-  gap: 24px;
-  align-items: start;
-}
-
 .list-panel {
   border: 1px solid #e5e7eb;
   border-radius: 8px;
   background: #fff;
   padding: 22px;
+}
+
+.detail-screen {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  padding: 22px;
+}
+
+.detail-screen :deep(.detail-panel) {
+  position: static;
+  border: 0;
+  padding: 0;
+}
+
+.detail-screen :deep(.embedded-panel) {
+  padding: 0;
+}
+
+.back-button {
+  margin-bottom: 18px;
+  background: #1f2937;
 }
 
 .panel-header {
@@ -304,10 +465,81 @@ h1 {
   color: #6b7280;
 }
 
+.experience-groups {
+  display: grid;
+  gap: 24px;
+}
+
+.experience-group {
+  display: grid;
+  gap: 12px;
+}
+
+.group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 8px;
+}
+
+.group-header h3 {
+  margin: 0;
+  color: #111827;
+  font-size: 17px;
+}
+
+.group-header span {
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 8px;
+}
+
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 14px;
+}
+
+.tag-modal-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(17 24 39 / 55%);
+  padding: 24px;
+}
+
+.tag-modal {
+  position: relative;
+  width: min(860px, 100%);
+  max-height: min(92vh, 860px);
+  overflow: auto;
+}
+
+.tag-modal :deep(.tag-panel) {
+  padding-top: 58px;
+}
+
+.tag-close-button {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  background: #fff;
+  color: #111827;
+  padding: 0;
 }
 
 button {
@@ -318,6 +550,10 @@ button {
   padding: 10px 14px;
   font-weight: 700;
   cursor: pointer;
+}
+
+.secondary-button {
+  background: #1f2937;
 }
 
 .error-message,
@@ -335,13 +571,13 @@ button {
 }
 
 @media (max-width: 980px) {
-  .experience-layout {
-    grid-template-columns: 1fr;
-  }
-
   .page-header {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .page-actions {
+    justify-content: flex-start;
   }
 }
 </style>
