@@ -22,6 +22,7 @@ const handleLogout = async () => {
       <RouterLink to="/experiences">경험관리</RouterLink>
       <RouterLink to="/cover-letters">자기소개서</RouterLink>
       <RouterLink to="/resumes">이력관리</RouterLink>
+      <RouterLink to="/files">파일관리</RouterLink>
       <RouterLink to="/mypage">마이페이지</RouterLink>
     </nav>
 
