@@ -11,6 +11,7 @@ import ResumeView from '@/views/resume/ResumeView.vue'
 import MyPageView from '@/views/user/MyPageView.vue'
 import FileView from '@/views/file/FileView.vue'
 import AdminUserView from '@/views/admin/AdminUserView.vue'
+import ApplicationListView from '@/views/application/ApplicationListView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -51,6 +52,12 @@ const router = createRouter({
       path: '/cover-letters',
       name: 'cover-letter',
       component: CoverLetterView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/applications',
+      name: 'application-list',
+      component: ApplicationListView,
       meta: { requiresAuth: true },
     },
     {
