@@ -108,6 +108,30 @@
 			AND deleted_at IS NULL
 	</update>
 	
+	<select id="selectFilesByCoverLetterId" resultType="File">
+	    SELECT
+	        f.file_id,
+	        f.user_id,
+	        f.original_name,
+	        f.stored_name,
+	        f.storage_path,
+	        f.file_type,
+	        f.mime_type,
+	        f.size,
+	        f.created_at,
+	        f.updated_at,
+	        f.deleted_at
+	    FROM cover_letter_files clf
+	    JOIN files f ON f.file_id = clf.file_id
+	    JOIN cover_letters cl ON cl.cover_letter_id = clf.cover_letter_id
+	    WHERE clf.cover_letter_id = #{coverLetterId}
+	      AND cl.user_id = #{userId}
+	      AND f.user_id = #{userId}
+	      AND f.deleted_at IS NULL
+	      AND cl.deleted_at IS NULL
+	    ORDER BY clf.created_at DESC
+	</select>
+	
 	<select id="selectCoverLetterByUserId" resultType="CoverLetter">
 	    SELECT <include refid="coverLetterColumns"/>
 	    FROM cover_letters
