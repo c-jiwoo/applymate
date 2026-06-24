@@ -48,6 +48,20 @@ public class FileServiceImpl implements FileService {
         File existingFile = fileMapper.selectFileByUserIdAndFileHash(userId, fileHash);
 
         if (existingFile != null) {
+            if (fileType != null && existingFile.getFileType() != fileType) {
+                int result = fileMapper.updateFileType(
+                        userId,
+                        existingFile.getFileId(),
+                        fileType
+                );
+
+                if (result == 0) {
+                    throw new ApplyMateException(ErrorCode.FILE_UPDATE_FAILED);
+                }
+
+                existingFile.setFileType(fileType);
+            }
+
             return FileResponse.from(existingFile);
         }
     	
