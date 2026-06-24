@@ -11,6 +11,7 @@ import com.ssafy.applymate.domain.experience.dto.response.ExperienceResponse;
 import com.ssafy.applymate.domain.experience.dto.response.TagCreateResponse;
 import com.ssafy.applymate.domain.experience.dto.response.TagResponse;
 import com.ssafy.applymate.domain.file.dto.response.FileResponse;
+import com.ssafy.applymate.domain.file.entity.FileType;
 
 public interface ExperienceService {
 
@@ -20,7 +21,7 @@ public interface ExperienceService {
     ExperienceCreateResponse createExperience(Long userId, ExperienceRequest request);
     void updateExperience(Long userId, Long experienceId, ExperienceRequest request);
     void deleteExperience(Long userId, Long experienceId);
-    FileResponse uploadAndLinkExperienceFile(Long userId, Long experienceId, MultipartFile file);
+    FileResponse uploadAndLinkExperienceFile(Long userId, Long experienceId, MultipartFile file, FileType fileType);
     void linkExperienceFile(Long userId, Long experienceId, Long fileId);
     void unlinkExperienceFile(Long userId, Long experienceId, Long fileId);
 

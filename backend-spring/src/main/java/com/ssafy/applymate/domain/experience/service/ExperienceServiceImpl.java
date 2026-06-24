@@ -1,5 +1,6 @@
 package com.ssafy.applymate.domain.experience.service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -62,6 +63,9 @@ public class ExperienceServiceImpl implements ExperienceService {
 	@Override
 	@Transactional
 	public ExperienceCreateResponse createExperience(Long userId, ExperienceRequest request) {
+		
+		validateExperienceDate(request.getStartDate(), request.getEndDate());
+		
 		Experience experience = new Experience();
 		
 		experience.setUserId(userId);
@@ -84,6 +88,8 @@ public class ExperienceServiceImpl implements ExperienceService {
 	@Override
 	@Transactional
 	public void updateExperience(Long userId, Long experienceId, ExperienceRequest request) {
+		
+		validateExperienceDate(request.getStartDate(), request.getEndDate());
 
 		Experience experience = new Experience();
 		experience.setExperienceId(experienceId);
@@ -116,9 +122,9 @@ public class ExperienceServiceImpl implements ExperienceService {
 
 	@Override
 	@Transactional
-	public FileResponse uploadAndLinkExperienceFile(Long userId, Long experienceId, MultipartFile file) {
+	public FileResponse uploadAndLinkExperienceFile(Long userId, Long experienceId, MultipartFile file, FileType fileType) {
 		validateExperience(userId, experienceId);
-		FileResponse response = fileService.uploadFile(userId, file, FileType.EXPERIENCE_PROOF);
+		FileResponse response = fileService.uploadFile(userId, file, fileType);
 		linkExperienceFile(userId, experienceId, response.getFileId());
 		return response;
 	}
@@ -127,9 +133,10 @@ public class ExperienceServiceImpl implements ExperienceService {
 	@Transactional
 	public void linkExperienceFile(Long userId, Long experienceId, Long fileId) {
 		validateExperience(userId, experienceId);
-		fileService.validateFileType(userId, fileId, FileType.EXPERIENCE_PROOF);
+		
+		fileService.getFile(userId, fileId);
 
-		int result = experienceMapper.linkExperienceFile(userId, experienceId, fileId, FileType.EXPERIENCE_PROOF);
+		int result = experienceMapper.linkExperienceFile(userId, experienceId, fileId);
 		if (result == 0) {
 			throw new ApplyMateException(ErrorCode.FILE_LINK_FAILED);
 		}
@@ -242,6 +249,12 @@ public class ExperienceServiceImpl implements ExperienceService {
 				.stream()
 				.map(FileResponse::from)
 				.toList();
+	}
+	
+	private void validateExperienceDate(LocalDate startDate, LocalDate endDate) {
+	    if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
+	        throw new ApplyMateException(ErrorCode.INVALID_EXPERIENCE_DATE);
+	    }
 	}
 
 }

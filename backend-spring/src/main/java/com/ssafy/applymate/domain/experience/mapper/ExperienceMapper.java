@@ -64,8 +64,7 @@ public interface ExperienceMapper {
     int linkExperienceFile(
             @Param("userId") Long userId,
             @Param("experienceId") Long experienceId,
-            @Param("fileId") Long fileId,
-            @Param("fileType") FileType fileType
+            @Param("fileId") Long fileId
     );
 
     int unlinkExperienceFile(
