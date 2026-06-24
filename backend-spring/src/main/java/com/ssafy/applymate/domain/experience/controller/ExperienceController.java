@@ -25,6 +25,7 @@ import com.ssafy.applymate.domain.experience.dto.response.TagCreateResponse;
 import com.ssafy.applymate.domain.experience.dto.response.TagResponse;
 import com.ssafy.applymate.domain.experience.service.ExperienceService;
 import com.ssafy.applymate.domain.file.dto.response.FileResponse;
+import com.ssafy.applymate.domain.file.entity.FileType;
 import com.ssafy.applymate.global.security.CustomUserDetails;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -93,9 +94,10 @@ public class ExperienceController {
 	public ResponseEntity<FileResponse> uploadAndLinkExperienceFile(
 			@AuthenticationPrincipal CustomUserDetails userDetails,
 			@PathVariable Long experienceId,
-			@RequestParam("file") MultipartFile file) {
+			@RequestParam("file") MultipartFile file,
+			@RequestParam("fileType") FileType fileType) {
 		Long userId = userDetails.getUserId();
-		FileResponse response = experienceService.uploadAndLinkExperienceFile(userId, experienceId, file);
+		FileResponse response = experienceService.uploadAndLinkExperienceFile(userId, experienceId, file, fileType);
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
 	}
 

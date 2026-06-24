@@ -235,7 +235,6 @@
           AND e.user_id = #{userId}
           AND e.deleted_at IS NULL
           AND f.user_id = #{userId}
-          AND f.file_type = #{fileType}
           AND f.deleted_at IS NULL
         ON DUPLICATE KEY UPDATE
             deleted_at = NULL,
