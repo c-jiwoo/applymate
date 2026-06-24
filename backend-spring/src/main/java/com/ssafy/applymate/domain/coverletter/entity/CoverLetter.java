@@ -18,6 +18,9 @@ public class CoverLetter {
 	private String position;
 	
 	private CoverLetterStatus status;
+
+	private Integer questionCount;
+	private Integer completedQuestionCount;
 	
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;

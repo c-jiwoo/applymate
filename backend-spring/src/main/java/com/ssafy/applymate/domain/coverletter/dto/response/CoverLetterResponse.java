@@ -21,6 +21,9 @@ public class CoverLetterResponse {
     
     private CoverLetterStatus status;
 
+    private Integer questionCount;
+    private Integer completedQuestionCount;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     
@@ -33,6 +36,8 @@ public class CoverLetterResponse {
                 .companyName(coverLetter.getCompanyName())
                 .position(coverLetter.getPosition())
                 .status(coverLetter.getStatus())
+                .questionCount(coverLetter.getQuestionCount())
+                .completedQuestionCount(coverLetter.getCompletedQuestionCount())
                 .createdAt(coverLetter.getCreatedAt())
                 .updatedAt(coverLetter.getUpdatedAt())
                 .build();

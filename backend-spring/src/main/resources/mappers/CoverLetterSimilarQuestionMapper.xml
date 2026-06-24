@@ -26,20 +26,53 @@
 
     <select id="selectSimilarQuestionList" parameterType="long" resultType="CoverLetterSimilarQuestionResponse">
         SELECT
-		    sq.similar_question_ref_id AS questionId,
-		    q.cover_letter_id AS coverLetterId,
-		    q.question_text AS questionText,
-		    q.answer_text AS answerText,
-		    q.question_type AS questionType,
-		    sq.similarity_score AS similarityScore,
-		    sq.reason AS reason
-		FROM cover_letter_similar_questions sq
-		JOIN cover_letter_questions q
-		    ON sq.similar_question_ref_id = q.question_id
-		WHERE sq.question_id = #{questionId}
-		  AND sq.deleted_at IS NULL
-		  AND q.deleted_at IS NULL
-		ORDER BY sq.similarity_score DESC, sq.similar_question_id ASC
+            questionId,
+            coverLetterId,
+            questionText,
+            answerText,
+            questionType,
+            MAX(similarityScore) AS similarityScore,
+            MAX(reason) AS reason
+        FROM (
+            SELECT
+                sq.similar_question_ref_id AS questionId,
+                q.cover_letter_id AS coverLetterId,
+                q.question_text AS questionText,
+                q.answer_text AS answerText,
+                q.question_type AS questionType,
+                sq.similarity_score AS similarityScore,
+                sq.reason AS reason
+            FROM cover_letter_similar_questions sq
+            JOIN cover_letter_questions q
+                ON sq.similar_question_ref_id = q.question_id
+            WHERE sq.question_id = #{questionId}
+              AND sq.deleted_at IS NULL
+              AND q.deleted_at IS NULL
+
+            UNION ALL
+
+            SELECT
+                sq.question_id AS questionId,
+                q.cover_letter_id AS coverLetterId,
+                q.question_text AS questionText,
+                q.answer_text AS answerText,
+                q.question_type AS questionType,
+                sq.similarity_score AS similarityScore,
+                sq.reason AS reason
+            FROM cover_letter_similar_questions sq
+            JOIN cover_letter_questions q
+                ON sq.question_id = q.question_id
+            WHERE sq.similar_question_ref_id = #{questionId}
+              AND sq.deleted_at IS NULL
+              AND q.deleted_at IS NULL
+        ) similar_questions
+        GROUP BY
+            questionId,
+            coverLetterId,
+            questionText,
+            answerText,
+            questionType
+        ORDER BY similarityScore DESC, questionId ASC
     </select>
 
     <update id="deleteSimilarQuestionsByQuestionId" parameterType="long">

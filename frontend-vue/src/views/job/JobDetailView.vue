@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
+import { fetchCoverLetters } from '@/api/coverLetter'
 import { fetchJobDetail } from '@/api/job'
 import { formatDateTime, getRecruitmentStatusLabel } from '@/constants/job'
 
@@ -13,7 +14,9 @@ const props = defineProps({
 
 const job = ref(null)
 const isLoading = ref(true)
+const isCheckingCoverLetter = ref(false)
 const errorMessage = ref('')
+const router = useRouter()
 
 const summaries = computed(() => [
   {
@@ -49,47 +52,89 @@ const loadJobDetail = async () => {
   }
 }
 
+const goToCoverLetter = async () => {
+  if (!job.value || isCheckingCoverLetter.value) return
+
+  errorMessage.value = ''
+  isCheckingCoverLetter.value = true
+
+  try {
+    const coverLetters = await fetchCoverLetters()
+    const existingCoverLetter = coverLetters.find(
+      (coverLetter) => Number(coverLetter.jobId) === Number(job.value.jobId),
+    )
+
+    if (existingCoverLetter) {
+      await router.push({
+        name: 'cover-letter',
+        query: {
+          coverLetterId: existingCoverLetter.coverLetterId,
+          message: '이미 작성된 자기소개서가 존재합니다.',
+        },
+      })
+      return
+    }
+
+    await router.push({
+      name: 'cover-letter',
+      query: { jobId: job.value.jobId },
+    })
+  } catch (error) {
+    errorMessage.value = getErrorMessage(
+      error,
+      '자기소개서 목록을 확인하지 못했습니다.',
+    )
+  } finally {
+    isCheckingCoverLetter.value = false
+  }
+}
+
 onMounted(loadJobDetail)
 </script>
 
 <template>
   <section class="job-detail-page">
-    <RouterLink to="/jobs" class="back-link">목록으로</RouterLink>
-
     <p v-if="isLoading" class="status-message">채용공고를 불러오는 중...</p>
     <p v-else-if="errorMessage" class="error-message">{{ errorMessage }}</p>
 
     <article v-else-if="job" class="job-detail">
-      <header class="detail-header">
+      <RouterLink to="/jobs" class="back-button">목록으로</RouterLink>
+
+      <div class="detail-header">
         <div>
-          <p class="company-name">{{ job.companyName }}</p>
-          <h1>{{ job.title }}</h1>
-          <p class="sub-info">
-            {{ job.position || '-' }} ·
-            {{ job.location || '-' }} ·
+          <span class="status-badge">
             {{ getRecruitmentStatusLabel(job.recruitmentStatus) }}
+          </span>
+          <h2>{{ job.title }}</h2>
+          <p class="sub-info">
+            {{ job.companyName || '-' }} · {{ job.position || '직무 미입력' }} ·
+            {{ job.location || '지역 미입력' }}
           </p>
         </div>
 
-        <RouterLink
-          class="primary-link"
-          :to="{ name: 'cover-letter', query: { jobId: job.jobId } }"
-        >
-          자기소개서 작성
-        </RouterLink>
+        <div class="header-actions">
+          <button
+            type="button"
+            class="primary-link"
+            :disabled="isCheckingCoverLetter"
+            @click="goToCoverLetter"
+          >
+            {{ isCheckingCoverLetter ? '확인 중...' : '자기소개서 작성' }}
+          </button>
 
-        <a
-          v-if="job.originalUrl"
-          class="primary-link"
-          :href="job.originalUrl"
-          target="_blank"
-          rel="noreferrer"
-        >
-          원문 보기
-        </a>
-      </header>
+          <a
+            v-if="job.originalUrl"
+            class="primary-link"
+            :href="job.originalUrl"
+            target="_blank"
+            rel="noreferrer"
+          >
+            원문 보기
+          </a>
+        </div>
+      </div>
 
-      <dl class="info-grid">
+      <dl class="summary-grid">
         <div>
           <dt>고용형태</dt>
           <dd>{{ job.employmentType || '-' }}</dd>
@@ -108,29 +153,37 @@ onMounted(loadJobDetail)
         </div>
       </dl>
 
-      <section class="keyword-section">
-        <h2>키워드</h2>
+      <section class="content-section">
+        <div class="section-header">
+          <div>
+            <h3>키워드</h3>
+          </div>
+        </div>
         <div class="keyword-grid">
           <div>
-            <h3>자격 요건</h3>
+            <h4>자격 요건</h4>
             <p>{{ job.qualificationKeywords || '분석된 키워드가 없습니다.' }}</p>
           </div>
           <div>
-            <h3>우대 사항</h3>
+            <h4>우대 사항</h4>
             <p>{{ job.preferenceKeywords || '분석된 키워드가 없습니다.' }}</p>
           </div>
         </div>
       </section>
 
-      <section class="summary-section">
-        <h2>AI 분석 요약</h2>
-        <div class="summary-grid">
+      <section class="content-section">
+        <div class="section-header">
+          <div>
+            <h3>AI 분석 요약</h3>
+          </div>
+        </div>
+        <div class="analysis-grid">
           <article
             v-for="summary in summaries"
             :key="summary.title"
             class="summary-card"
           >
-            <h3>{{ summary.title }}</h3>
+            <h4>{{ summary.title }}</h4>
             <p>{{ summary.content || '분석 결과가 없습니다.' }}</p>
           </article>
         </div>
@@ -144,18 +197,21 @@ onMounted(loadJobDetail)
   color: #1f2937;
 }
 
-.back-link {
+.back-button {
   display: inline-flex;
-  margin-bottom: 24px;
-  color: #2563eb;
-  font-weight: 800;
+  width: fit-content;
+  border-radius: 6px;
+  background: #1f2937;
+  color: #fff;
+  padding: 10px 14px;
+  font-weight: 700;
   text-decoration: none;
 }
 
 .job-detail {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 18px;
 }
 
 .detail-header {
@@ -163,88 +219,121 @@ onMounted(loadJobDetail)
   align-items: flex-start;
   justify-content: space-between;
   gap: 24px;
-  border-bottom: 1px solid #e5e7eb;
-  padding-bottom: 24px;
+  margin-bottom: 0;
 }
 
-.company-name {
-  margin: 0 0 8px;
-  color: #2563eb;
-  font-weight: 800;
-}
-
-h1,
 h2,
 h3,
+h4,
 p {
   margin-top: 0;
 }
 
-h1 {
-  margin-bottom: 12px;
-  font-size: 34px;
-  line-height: 1.3;
+.status-badge {
+  display: inline-flex;
+  width: fit-content;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 8px;
+}
+
+.detail-header h2 {
+  margin: 10px 0 6px;
+  font-size: 26px;
+  line-height: 1.35;
 }
 
 .sub-info,
 .status-message {
+  margin-bottom: 0;
   color: #6b7280;
 }
 
-.primary-link {
+.header-actions,
+.section-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.header-actions {
   flex: 0 0 auto;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.section-header {
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.section-header h3 {
+  margin-bottom: 0;
+  font-size: 20px;
+}
+
+.primary-link {
+  border: 0;
   border-radius: 6px;
   background: #2563eb;
   color: #fff;
   padding: 11px 16px;
+  font: inherit;
   font-weight: 800;
+  cursor: pointer;
   text-decoration: none;
 }
 
-.info-grid,
+.primary-link:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.summary-grid,
 .keyword-grid,
-.summary-grid {
+.analysis-grid {
   display: grid;
-  gap: 14px;
+  gap: 12px;
 }
 
-.info-grid {
+.summary-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0;
+  margin: 0 0 6px;
 }
 
-.info-grid div,
+.summary-grid div,
 .keyword-grid div,
 .summary-card {
   border: 1px solid #e5e7eb;
   border-radius: 8px;
   background: #fff;
-  padding: 18px;
+  padding: 12px;
 }
 
-.info-grid dt {
-  margin-bottom: 6px;
+.summary-grid dt {
+  margin-bottom: 5px;
   color: #6b7280;
   font-size: 13px;
 }
 
-.info-grid dd {
+.summary-grid dd {
   margin: 0;
-  font-weight: 800;
-}
-
-.keyword-section h2,
-.summary-section h2 {
-  margin-bottom: 14px;
-  font-size: 22px;
+  font-weight: 700;
 }
 
 .keyword-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.keyword-grid h3,
-.summary-card h3 {
+.analysis-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.keyword-grid h4,
+.summary-card h4 {
   margin-bottom: 8px;
   font-size: 17px;
 }
@@ -257,10 +346,6 @@ h1 {
   white-space: pre-wrap;
 }
 
-.summary-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
 .error-message {
   color: #dc2626;
   font-weight: 700;
@@ -268,12 +353,17 @@ h1 {
 
 @media (max-width: 860px) {
   .detail-header {
+    align-items: stretch;
     flex-direction: column;
   }
 
-  .info-grid,
+  .header-actions {
+    justify-content: flex-start;
+  }
+
+  .summary-grid,
   .keyword-grid,
-  .summary-grid {
+  .analysis-grid {
     grid-template-columns: 1fr;
   }
 }

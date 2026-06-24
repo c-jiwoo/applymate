@@ -28,6 +28,9 @@ public class CoverLetterQuestionCreateRequest {
     @Schema(description = "공백 포함 여부", example = "true")
     private Boolean isSpaceIncluded;
 
+    @Schema(description = "작성 완료 여부", example = "false")
+    private Boolean isCompleted;
+
     public CoverLetterQuestion toEntity(Long coverLetterId) {
         CoverLetterQuestion question = new CoverLetterQuestion();
 
@@ -38,6 +41,7 @@ public class CoverLetterQuestionCreateRequest {
         question.setMaxLength(maxLength);
         question.setLengthUnit(lengthUnit);
         question.setIsSpaceIncluded(isSpaceIncluded);
+        question.setIsCompleted(Boolean.TRUE.equals(isCompleted));
 
         return question;
     }

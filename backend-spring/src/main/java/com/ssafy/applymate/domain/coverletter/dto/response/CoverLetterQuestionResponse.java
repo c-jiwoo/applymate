@@ -23,14 +23,24 @@ public class CoverLetterQuestionResponse {
     private Integer maxLength;
     private String lengthUnit;
     private Boolean isSpaceIncluded;
+    private Boolean isCompleted;
 
     private CoverLetterQuestionType questionType;
+
+    private List<CoverLetterSimilarQuestionResponse> similarQuestions;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
 	public static CoverLetterQuestionResponse from(
 			CoverLetterQuestion question) {
+
+		return from(question, List.of());
+	}
+
+	public static CoverLetterQuestionResponse from(
+			CoverLetterQuestion question,
+			List<CoverLetterSimilarQuestionResponse> similarQuestions) {
 		
 		return CoverLetterQuestionResponse.builder()
 				.questionId(question.getQuestionId())
@@ -41,7 +51,9 @@ public class CoverLetterQuestionResponse {
 				.maxLength(question.getMaxLength())
 				.lengthUnit(question.getLengthUnit())
 				.isSpaceIncluded(question.getIsSpaceIncluded())
+				.isCompleted(question.getIsCompleted())
 				.questionType(question.getQuestionType())
+				.similarQuestions(similarQuestions)
 				.createdAt(question.getCreatedAt())
 				.updatedAt(question.getUpdatedAt())
 				.build();

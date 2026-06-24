@@ -14,6 +14,7 @@
 		max_length,
 		length_unit,
 		is_space_included,
+		is_completed,
 		question_type,
 		embedding_json,
 		embedding_model,
@@ -31,6 +32,7 @@
 			max_length,
 			length_unit,
 			is_space_included,
+			is_completed,
 			question_type,
 			embedding_json,
 			embedding_model,
@@ -45,6 +47,7 @@
 			#{maxLength},
 			#{lengthUnit},
 			#{isSpaceIncluded},
+			#{isCompleted},
 			#{questionType},
 			#{embeddingJson},
 			#{embeddingModel},
@@ -88,6 +91,9 @@
 			</if>
 			<if test="isSpaceIncluded != null">
 				is_space_included = #{isSpaceIncluded},
+			</if>
+			<if test="isCompleted != null">
+				is_completed = #{isCompleted},
 			</if>
 			<if test="questionType != null">
 				question_type = #{questionType},
@@ -138,7 +144,10 @@
 	        q.max_length,
 	        q.length_unit,
 	        q.is_space_included,
+	        q.is_completed,
 	        q.question_type,
+	        q.embedding_json,
+	        q.embedding_model,
 	        q.created_at,
 	        q.updated_at,
 	        q.deleted_at
