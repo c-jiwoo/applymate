@@ -125,7 +125,15 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	            ))
 	            .toList();
 	    
-	    return CoverLetterDetailResponse.of(coverLetter, questionResponses);
+	    List<FileResponse> files = coverLetterMapper.selectFilesByCoverLetterId(userId, coverLetterId)
+	            .stream()
+	            .map(FileResponse::from)
+	            .toList();
+	    
+	    System.out.println("files size = " + files.size());
+	    System.out.println("files = " + files);
+	    
+	    return CoverLetterDetailResponse.of(coverLetter, questionResponses, files);
 	}
 	
 	@Override

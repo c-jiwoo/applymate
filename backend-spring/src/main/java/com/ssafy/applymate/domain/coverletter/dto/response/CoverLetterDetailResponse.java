@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.ssafy.applymate.domain.coverletter.entity.CoverLetter;
 import com.ssafy.applymate.domain.coverletter.entity.CoverLetterStatus;
+import com.ssafy.applymate.domain.file.dto.response.FileResponse;
 
 import lombok.Builder;
 import lombok.Getter;
@@ -27,7 +28,9 @@ public class CoverLetterDetailResponse {
 
     private List<CoverLetterQuestionResponse> questions;
     
-    public static CoverLetterDetailResponse of(CoverLetter coverLetter, List<CoverLetterQuestionResponse> questions) {
+    private List<FileResponse> files;
+    
+    public static CoverLetterDetailResponse of(CoverLetter coverLetter, List<CoverLetterQuestionResponse> questions, List<FileResponse> files) {
 
         return CoverLetterDetailResponse.builder()
                 .coverLetterId(coverLetter.getCoverLetterId())
@@ -39,6 +42,7 @@ public class CoverLetterDetailResponse {
                 .createdAt(coverLetter.getCreatedAt())
                 .updatedAt(coverLetter.getUpdatedAt())
                 .questions(questions)
+                .files(files)
                 .build();
     }
 	
