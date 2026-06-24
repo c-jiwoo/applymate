@@ -352,7 +352,6 @@ CREATE TABLE cover_letter_questions (
     max_length INT NULL,
     length_unit VARCHAR(20) NOT NULL DEFAULT 'CHAR',
     is_space_included BOOLEAN NOT NULL DEFAULT TRUE,
-    is_completed BOOLEAN NOT NULL DEFAULT FALSE,
     question_type VARCHAR(50) NULL,
     embedding_json JSON NULL,
     embedding_model VARCHAR(50) NULL,
