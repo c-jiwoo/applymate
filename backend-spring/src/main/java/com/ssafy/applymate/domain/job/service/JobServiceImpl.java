@@ -24,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 public class JobServiceImpl implements JobService {
 
 	private final JobMapper jobMapper;
+	private final JobQualificationMatchService qualificationMatchService;
 
 	@Override
 	public List<JobListResponse> getJobList(JobSearchRequest request) {
@@ -57,6 +58,11 @@ public class JobServiceImpl implements JobService {
 
 	@Override
 	public JobDetailResponse getJobDetail(Long jobId) {
+		return getJobDetail(jobId, null);
+	}
+
+	@Override
+	public JobDetailResponse getJobDetail(Long jobId, Long userId) {
 		Job job = jobMapper.findApprovedJobById(jobId);
 		
 		if (job == null) {
@@ -65,7 +71,7 @@ public class JobServiceImpl implements JobService {
 		
 		JobAiResult aiResult = jobMapper.findAiResultByJobId(jobId);
 		
-		return JobDetailResponse.from(job, aiResult);
+		return JobDetailResponse.from(job, aiResult, qualificationMatchService.match(userId, job, aiResult));
 	}
 	
 }

@@ -11,5 +11,7 @@ public interface JobService {
 	List<JobListResponse> getJobList(JobSearchRequest request);
 
 	JobDetailResponse getJobDetail(Long jobId);
+
+	JobDetailResponse getJobDetail(Long jobId, Long userId);
 	
 }

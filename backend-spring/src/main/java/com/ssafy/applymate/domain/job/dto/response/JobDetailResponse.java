@@ -31,8 +31,19 @@ public class JobDetailResponse {
     private String qualificationSummary;
     private String preferenceSummary;
     private String processSummary;
+    private String qualificationKeywords;
+    private String preferenceKeywords;
+    private JobQualificationMatchResponse qualificationMatch;
 
     public static JobDetailResponse from(Job job, JobAiResult aiResult) {
+        return from(job, aiResult, null);
+    }
+
+    public static JobDetailResponse from(
+            Job job,
+            JobAiResult aiResult,
+            JobQualificationMatchResponse qualificationMatch
+    ) {
         return JobDetailResponse.builder()
                 .jobId(job.getJobId())
                 .companyName(job.getCompanyName())
@@ -48,6 +59,9 @@ public class JobDetailResponse {
                 .qualificationSummary(aiResult != null ? aiResult.getQualificationSummary() : null)
                 .preferenceSummary(aiResult != null ? aiResult.getPreferenceSummary() : null)
                 .processSummary(aiResult != null ? aiResult.getProcessSummary() : null)
+                .qualificationKeywords(aiResult != null ? aiResult.getQualificationKeywords() : null)
+                .preferenceKeywords(aiResult != null ? aiResult.getPreferenceKeywords() : null)
+                .qualificationMatch(qualificationMatch)
                 .build();
     }
 }

@@ -33,6 +33,53 @@ const summaries = computed(() => [
   },
 ])
 
+const qualificationMatch = computed(() => job.value?.qualificationMatch)
+
+const matchTitle = computed(() => {
+  const match = qualificationMatch.value
+  if (!match?.available) return '지원 자격 매칭'
+  if (match.recommended) return '지원해볼 만한 공고예요'
+  if (match.recommendationLevel === 'MODERATE') return '일부 조건이 맞아요'
+  return '자격 요건을 더 확인해보세요'
+})
+
+const matchMessage = computed(() => {
+  const match = qualificationMatch.value
+  if (!match) return ''
+  if (!match.available) {
+    if (match.recommendationLevel === 'LOGIN_REQUIRED') {
+      return '로그인하면 내 이력과 공고 자격 요건을 비교할 수 있어요.'
+    }
+    if (match.recommendationLevel === 'NO_RESUME') {
+      return '이력서에 학력, 자격증, 어학, 경력, 기술을 등록하면 추천 정확도가 올라가요.'
+    }
+    return '아직 비교할 수 있는 자격 요건 분석 정보가 부족해요.'
+  }
+  if (match.recommended) {
+    return '내 이력과 맞는 신호가 많아서 지원을 추천해요.'
+  }
+  if (match.recommendationLevel === 'MODERATE') {
+    return '맞는 항목이 있지만 부족한 키워드도 있어요. 상세 요건을 확인해보세요.'
+  }
+  return '현재 이력 기준으로는 맞는 항목이 적어요. 부족한 항목을 보완해보세요.'
+})
+
+const limitedMatchedItems = computed(() =>
+  qualificationMatch.value?.matchedItems?.slice(0, 6) ?? [],
+)
+
+const limitedMissingItems = computed(() =>
+  qualificationMatch.value?.missingItems?.slice(0, 6) ?? [],
+)
+
+const limitedPreferenceMatchedItems = computed(() =>
+  qualificationMatch.value?.preferenceMatchedItems?.slice(0, 6) ?? [],
+)
+
+const limitedPreferenceUnverifiedItems = computed(() =>
+  qualificationMatch.value?.preferenceUnverifiedItems?.slice(0, 6) ?? [],
+)
+
 const getErrorMessage = (error, fallbackMessage) =>
   error.response?.data?.message || fallbackMessage
 
@@ -152,6 +199,74 @@ onMounted(loadJobDetail)
           <dd>{{ formatDateTime(job.endDate) }}</dd>
         </div>
       </dl>
+
+      <section v-if="qualificationMatch" class="match-section">
+        <div class="match-main">
+          <div>
+            <span
+              class="match-badge"
+              :class="{ recommended: qualificationMatch.recommended }"
+            >
+              {{ qualificationMatch.available ? `${qualificationMatch.matchRate}%` : '확인 필요' }}
+            </span>
+            <h3>{{ matchTitle }}</h3>
+            <p>{{ matchMessage }}</p>
+          </div>
+          <div v-if="qualificationMatch.available" class="match-count">
+            {{ qualificationMatch.matchedCount }} / {{ qualificationMatch.totalCount }}
+          </div>
+        </div>
+
+        <div v-if="qualificationMatch.available" class="match-columns">
+          <div>
+            <h4>충족한 항목</h4>
+            <ul v-if="limitedMatchedItems.length" class="match-list">
+              <li v-for="item in limitedMatchedItems" :key="`matched-${item.keyword}`">
+                <strong>{{ item.keyword }}</strong>
+                <span>{{ item.evidence }}</span>
+              </li>
+            </ul>
+            <p v-else class="empty-match">아직 맞는 항목을 찾지 못했어요.</p>
+          </div>
+
+          <div>
+            <h4>보완하면 좋은 정량 스펙</h4>
+            <ul v-if="limitedMissingItems.length" class="match-list missing">
+              <li v-for="item in limitedMissingItems" :key="`missing-${item.keyword}`">
+                <strong>{{ item.keyword }}</strong>
+              </li>
+            </ul>
+            <p v-else class="empty-match">큰 보완 항목이 보이지 않아요.</p>
+          </div>
+
+          <div>
+            <h4>충족한 우대사항</h4>
+            <ul v-if="limitedPreferenceMatchedItems.length" class="match-list">
+              <li
+                v-for="item in limitedPreferenceMatchedItems"
+                :key="`preference-matched-${item.keyword}`"
+              >
+                <strong>{{ item.keyword }}</strong>
+                <span>{{ item.evidence }}</span>
+              </li>
+            </ul>
+            <p v-else class="empty-match">이력에서 확인된 우대사항은 아직 없어요.</p>
+          </div>
+
+          <div>
+            <h4>해당 여부 확인 필요</h4>
+            <ul v-if="limitedPreferenceUnverifiedItems.length" class="match-list missing">
+              <li
+                v-for="item in limitedPreferenceUnverifiedItems"
+                :key="`preference-unverified-${item.keyword}`"
+              >
+                <strong>{{ item.keyword }}</strong>
+              </li>
+            </ul>
+            <p v-else class="empty-match">추가 확인이 필요한 우대사항이 없어요.</p>
+          </div>
+        </div>
+      </section>
 
       <section class="content-section">
         <div class="section-header">
@@ -324,6 +439,110 @@ p {
   font-weight: 700;
 }
 
+.match-section {
+  border: 1px solid #dbeafe;
+  border-radius: 8px;
+  background: #f8fbff;
+  padding: 16px;
+}
+
+.match-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.match-main h3 {
+  margin: 8px 0 6px;
+  font-size: 20px;
+}
+
+.match-main p {
+  margin-bottom: 0;
+  color: #4b5563;
+  line-height: 1.6;
+}
+
+.match-badge {
+  display: inline-flex;
+  width: fit-content;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 9px;
+}
+
+.match-badge.recommended {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.match-count {
+  flex: 0 0 auto;
+  color: #1d4ed8;
+  font-size: 26px;
+  font-weight: 900;
+}
+
+.match-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.match-columns > div {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  padding: 12px;
+}
+
+.match-columns h4 {
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+
+.match-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.match-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: #1f2937;
+  line-height: 1.45;
+}
+
+.match-list strong {
+  font-size: 14px;
+}
+
+.match-list span,
+.empty-match {
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.match-list.missing li {
+  border-radius: 6px;
+  background: #fff7ed;
+  padding: 7px 8px;
+}
+
+.empty-match {
+  margin-bottom: 0;
+}
+
 .keyword-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -362,9 +581,14 @@ p {
   }
 
   .summary-grid,
+  .match-columns,
   .keyword-grid,
   .analysis-grid {
     grid-template-columns: 1fr;
+  }
+
+  .match-main {
+    flex-direction: column;
   }
 }
 </style>

@@ -363,7 +363,9 @@ public class AdminJobServiceImpl implements AdminJobService {
         return """
                 다음 채용공고 원문에서 지원 자격, 우대사항, 전형절차를 정리하세요.
                 원문에 없는 내용을 추측하거나 추가하지 마세요.
-                qualificationKeywords는 최대 3개, preferenceKeywords는 최대 5개로 작성하세요.
+                qualificationKeywords는 학력, 전공, 자격증, 어학, 경력, 기술, 교육처럼 이력서 정보로 비교 가능한 필수 자격만 최대 3개 작성하세요.
+                preferenceKeywords는 보훈대상자, 장애인, 청년, 지역인재, 자격증, 어학 등 우대 조건만 최대 5개 작성하세요.
+                보훈대상자, 장애인, 청년, 다자녀, 병역, 즉시 근무 가능 여부는 사용자가 보완할 스펙처럼 표현하지 마세요.
 
                 반환 형식:
                 {
