@@ -18,6 +18,7 @@ public class File {
     private FileType fileType;
     private String mimeType;
     private Long size;
+    private String fileHash;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

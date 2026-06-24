@@ -424,11 +424,13 @@ CREATE TABLE files (
     file_type VARCHAR(50) NULL,
     mime_type VARCHAR(100) NULL,
     size BIGINT NULL,
+    file_hash VARCHAR(64) NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     deleted_at DATETIME NULL,
     INDEX idx_files_user_id (user_id),
     INDEX idx_files_file_type (file_type),
+    UNIQUE KEY uk_files_user_hash (user_id, file_hash),
     CONSTRAINT fk_files_user
         FOREIGN KEY (user_id) REFERENCES users(user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -15,4 +15,9 @@ public interface FileMapper {
     File selectFile(@Param("userId") Long userId, @Param("fileId") Long fileId);
     int deleteFile(@Param("userId") Long userId, @Param("fileId") Long fileId);
     
+    File selectFileByUserIdAndFileHash(
+            @Param("userId") Long userId,
+            @Param("fileHash") String fileHash
+    );
+    
 }

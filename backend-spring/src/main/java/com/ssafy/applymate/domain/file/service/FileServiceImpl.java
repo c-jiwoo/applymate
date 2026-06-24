@@ -1,5 +1,8 @@
 package com.ssafy.applymate.domain.file.service;
 
+import java.io.IOException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -31,6 +34,22 @@ public class FileServiceImpl implements FileService {
     @Transactional
     public FileResponse uploadFile(Long userId, MultipartFile multipartFile, FileType fileType) {
     	
+        byte[] fileBytes;
+
+        try {
+            fileBytes = multipartFile.getBytes();
+        } catch (IOException e) {
+            throw new ApplyMateException(ErrorCode.FILE_UPLOAD_FAILED);
+        }
+
+        String fileHash = generateSha256Hash(fileBytes);
+
+        File existingFile = fileMapper.selectFileByUserIdAndFileHash(userId, fileHash);
+
+        if (existingFile != null) {
+            return FileResponse.from(existingFile);
+        }
+    	
         StoredFile storedFile = fileStorageService.store(multipartFile);
 
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -50,6 +69,7 @@ public class FileServiceImpl implements FileService {
         file.setFileType(fileType);
         file.setMimeType(storedFile.getMimeType());
         file.setSize(storedFile.getSize());
+        file.setFileHash(fileHash);
 
         int result = fileMapper.insertFile(file);
 
@@ -123,4 +143,21 @@ public class FileServiceImpl implements FileService {
 
         return file;
     }
+    
+    private String generateSha256Hash(byte[] bytes) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hashBytes = digest.digest(bytes);
+
+            StringBuilder sb = new StringBuilder();
+            for (byte hashByte : hashBytes) {
+                sb.append(String.format("%02x", hashByte));
+            }
+
+            return sb.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new ApplyMateException(ErrorCode.FILE_UPLOAD_FAILED);
+        }
+    }
+    
 }
