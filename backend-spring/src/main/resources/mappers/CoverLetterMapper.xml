@@ -41,11 +41,32 @@
 	</insert>
 	
 	<select id="selectCoverLetterList" parameterType="long" resultType="CoverLetter">
-		SELECT <include refid="coverLetterColumns"></include>
-		FROM cover_letters
-		WHERE user_id = #{userId}
-			AND deleted_at IS NULL
-		ORDER BY updated_at DESC
+		SELECT
+			cl.cover_letter_id,
+			cl.user_id,
+			cl.job_id,
+			cl.deadline,
+			cl.company_name,
+			cl.position,
+			cl.status,
+			COALESCE(q.question_count, 0) AS question_count,
+			COALESCE(q.completed_question_count, 0) AS completed_question_count,
+			cl.created_at,
+			cl.updated_at,
+			cl.deleted_at
+		FROM cover_letters cl
+		LEFT JOIN (
+			SELECT
+				cover_letter_id,
+				COUNT(*) AS question_count,
+				SUM(CASE WHEN is_completed = TRUE THEN 1 ELSE 0 END) AS completed_question_count
+			FROM cover_letter_questions
+			WHERE deleted_at IS NULL
+			GROUP BY cover_letter_id
+		) q ON q.cover_letter_id = cl.cover_letter_id
+		WHERE cl.user_id = #{userId}
+			AND cl.deleted_at IS NULL
+		ORDER BY cl.updated_at DESC
 	</select>
 	
 	<select id="selectCoverLetter" parameterType="long" resultType="CoverLetter">

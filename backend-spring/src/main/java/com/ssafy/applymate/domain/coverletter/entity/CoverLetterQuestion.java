@@ -19,6 +19,7 @@ public class CoverLetterQuestion {
 	private Integer maxLength;
 	private String lengthUnit;
 	private Boolean isSpaceIncluded;
+	private Boolean isCompleted;
 	
 	private CoverLetterQuestionType questionType;
 	

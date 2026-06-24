@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -118,7 +119,10 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	    List<CoverLetterQuestion> questions = questionMapper.selectQuestionList(coverLetterId);
 	    
 	    List<CoverLetterQuestionResponse> questionResponses = questions.stream()
-	            .map(CoverLetterQuestionResponse::from)
+	            .map(question -> CoverLetterQuestionResponse.from(
+	            		question,
+	            		getSavedSimilarQuestions(question.getQuestionId())
+	            ))
 	            .toList();
 	    
 	    return CoverLetterDetailResponse.of(coverLetter, questionResponses);
@@ -180,6 +184,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		updateQuestionEmbedding(coverLetterId, question.getQuestionId());
 		
 		saveSimilarQuestionsResult(userId, coverLetterId, question.getQuestionId(), false);
+		refreshRelatedSimilarQuestions(userId, question.getQuestionId(), analyzeResult.getQuestionType());
 		
 		return question.getQuestionId();
 	}
@@ -197,7 +202,10 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		List<CoverLetterQuestion> questions = questionMapper.selectQuestionList(coverLetterId);
 		
 		return questions.stream()
-				.map(CoverLetterQuestionResponse::from)
+				.map(question -> CoverLetterQuestionResponse.from(
+						question,
+						getSavedSimilarQuestions(question.getQuestionId())
+				))
 				.toList();
 	}
 
@@ -221,17 +229,9 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 		
 		questionMapper.updateQuestion(question);
 		
-		CoverLetterQuestionAnalyzeResponse analyzeResult =
-				analyzeQuestionAndSaveResult(userId, coverLetterId, questionId, false);
-		
-		if(analyzeResult == null) {
-			similarQuestionMapper.deleteSimilarQuestionsByQuestionId(questionId);
-	        return;
-	    }
-		
-		updateQuestionEmbedding(coverLetterId, questionId);
-		
-		saveSimilarQuestionsResult(userId, coverLetterId, questionId, false);
+		if(isQuestionTextChanged(originQuestion, request)) {
+			refreshQuestionAnalysisAndSimilarQuestions(userId, coverLetterId, questionId);
+		}
 
 	}
 
@@ -535,14 +535,9 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	}
 
 	private String buildEmbeddingInput(CoverLetterQuestion question) {
-	    return """
-	            문항유형: %s
-	            문항: %s
-	            답변: %s
-	            """.formatted(
+	    return "questionType: %s%nquestion: %s".formatted(
 	            question.getQuestionType(),
-	            question.getQuestionText(),
-	            question.getAnswerText() == null ? "" : question.getAnswerText()
+	            question.getQuestionText()
 	    );
 	}
 	
@@ -748,6 +743,52 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	
 	private List<CoverLetterSimilarQuestionResponse> getSavedSimilarQuestions(Long questionId) {
 		return similarQuestionMapper.selectSimilarQuestionList(questionId);
+	}
+
+	private boolean isQuestionTextChanged(
+			CoverLetterQuestion originQuestion,
+			CoverLetterQuestionUpdateRequest request
+	) {
+		return request.getQuestionText() != null
+				&& !Objects.equals(originQuestion.getQuestionText(), request.getQuestionText());
+	}
+
+	private void refreshQuestionAnalysisAndSimilarQuestions(Long userId, Long coverLetterId, Long questionId) {
+		CoverLetterQuestionAnalyzeResponse analyzeResult =
+				analyzeQuestionAndSaveResult(userId, coverLetterId, questionId, false);
+
+		if(analyzeResult == null) {
+			similarQuestionMapper.deleteSimilarQuestionsByQuestionId(questionId);
+			return;
+		}
+
+		updateQuestionEmbedding(coverLetterId, questionId);
+
+		saveSimilarQuestionsResult(userId, coverLetterId, questionId, false);
+		CoverLetterQuestion refreshedQuestion = questionMapper.selectQuestionByCoverLetterId(coverLetterId, questionId);
+		refreshRelatedSimilarQuestions(userId, questionId, refreshedQuestion.getQuestionType());
+	}
+
+	private void refreshRelatedSimilarQuestions(
+			Long userId,
+			Long baseQuestionId,
+			CoverLetterQuestionType questionType
+	) {
+		if(questionType == null) {
+			return;
+		}
+
+		List<CoverLetterQuestion> relatedQuestions =
+				questionMapper.selectSimilarQuestionCandidates(baseQuestionId, questionType, userId);
+
+		for(CoverLetterQuestion relatedQuestion : relatedQuestions) {
+			saveSimilarQuestionsResult(
+					userId,
+					relatedQuestion.getCoverLetterId(),
+					relatedQuestion.getQuestionId(),
+					false
+			);
+		}
 	}
 
 	private List<CoverLetterExperienceRecommendationResponse> getSavedExperienceRecommendations(Long questionId) {
