@@ -6,6 +6,7 @@ import {
   fetchFileBlob,
   fetchFiles,
   uploadFile,
+  updateFileType,
 } from '@/api/file'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import NotificationModal from '@/components/common/NotificationModal.vue'
@@ -240,6 +241,30 @@ const removeFile = async (file) => {
   }
 }
 
+const changeFileType = async (file, fileType) => {
+  if (file.fileType === fileType) return
+
+  const previousFileType = file.fileType
+
+  errorMessage.value = ''
+  successMessage.value = ''
+  activeActionId.value = file.fileId
+
+  try {
+    await updateFileType(file.fileId, fileType)
+    file.fileType = fileType
+    successMessage.value = '파일 유형이 수정되었습니다.'
+  } catch (error) {
+    file.fileType = previousFileType
+    errorMessage.value = getErrorMessage(
+      error,
+      '파일 유형 수정에 실패했습니다.',
+    )
+  } finally {
+    activeActionId.value = null
+  }
+}
+
 onMounted(loadFiles)
 onBeforeUnmount(closePreview)
 
@@ -317,7 +342,20 @@ watch(successMessage, (message) => {
           <div class="file-main">
             <strong>{{ file.originalName }}</strong>
             <div class="file-meta">
-              <span>{{ fileTypeLabelMap[file.fileType] || file.fileType }}</span>
+              <select
+                class="file-type-select"
+                :value="file.fileType"
+                :disabled="activeActionId === file.fileId"
+                @change="changeFileType(file, $event.target.value)"
+              >
+                <option
+                  v-for="fileType in fileTypes"
+                  :key="fileType.value"
+                  :value="fileType.value"
+                >
+                  {{ fileType.label }}
+                </option>
+              </select>
               <span>{{ formatFileSize(file.size) }}</span>
               <span>{{ formatDateTime(file.updatedAt || file.createdAt) }}</span>
             </div>
@@ -617,8 +655,29 @@ button:disabled {
 .file-meta {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px 14px;
   font-size: 14px;
+}
+
+.file-type-select {
+  width: auto;
+  min-width: 86px;
+  max-width: 140px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  color: #374151;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  padding: 4px 20px 4px 8px;
+  cursor: pointer;
+}
+
+.file-type-select:focus {
+  outline: 2px solid #bfdbfe;
+  border-color: #2563eb;
 }
 
 .file-actions {

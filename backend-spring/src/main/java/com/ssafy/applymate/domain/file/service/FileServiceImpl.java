@@ -11,6 +11,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.ssafy.applymate.domain.file.dto.request.FileTypeUpdateRequest;
 import com.ssafy.applymate.domain.file.dto.response.FileResourceResponse;
 import com.ssafy.applymate.domain.file.dto.response.FileResponse;
 import com.ssafy.applymate.domain.file.entity.File;
@@ -157,6 +158,27 @@ public class FileServiceImpl implements FileService {
             return sb.toString();
         } catch (NoSuchAlgorithmException e) {
             throw new ApplyMateException(ErrorCode.FILE_UPLOAD_FAILED);
+        }
+    }
+    
+    @Override
+    @Transactional
+    public void updateFileType(Long userId, Long fileId, FileTypeUpdateRequest request) {
+
+        if (request.getFileType() == null) {
+            throw new ApplyMateException(ErrorCode.INVALID_FILE_TYPE);
+        }
+
+        File file = findFile(userId, fileId);
+
+        int result = fileMapper.updateFileType(
+                userId,
+                file.getFileId(),
+                request.getFileType()
+        );
+
+        if (result == 0) {
+        	throw new ApplyMateException(ErrorCode.FILE_UPDATE_FAILED);
         }
     }
     

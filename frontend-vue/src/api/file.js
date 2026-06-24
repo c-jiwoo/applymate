@@ -41,3 +41,7 @@ export const downloadFileBlob = async (fileId) => {
 export const deleteFile = async (fileId) => {
   await api.delete(`/files/${fileId}`)
 }
+
+export const updateFileType = async (fileId, fileType) => {
+  await api.patch(`/files/${fileId}/type`, { fileType })
+}

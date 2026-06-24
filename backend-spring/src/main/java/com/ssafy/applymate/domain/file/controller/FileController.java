@@ -13,13 +13,16 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.ssafy.applymate.domain.file.dto.request.FileTypeUpdateRequest;
 import com.ssafy.applymate.domain.file.dto.response.FileResourceResponse;
 import com.ssafy.applymate.domain.file.dto.response.FileResponse;
 import com.ssafy.applymate.domain.file.entity.FileType;
@@ -110,5 +113,17 @@ public class FileController {
     private String encodeFileName(String fileName) {
         return URLEncoder.encode(fileName, StandardCharsets.UTF_8)
                 .replaceAll("\\+", "%20");
+    }
+    
+    @Operation(summary = "파일 유형 수정", description = "파일 보관함에 등록된 파일의 유형을 수정합니다.")
+    @PatchMapping("/{fileId}/type")
+    public ResponseEntity<Void> updateFileType(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long fileId,
+            @RequestBody FileTypeUpdateRequest request
+    ) {
+        fileService.updateFileType(userDetails.getUserId(), fileId, request);
+
+        return ResponseEntity.noContent().build();
     }
 }

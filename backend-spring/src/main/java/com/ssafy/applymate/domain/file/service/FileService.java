@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.web.multipart.MultipartFile;
 
+import com.ssafy.applymate.domain.file.dto.request.FileTypeUpdateRequest;
 import com.ssafy.applymate.domain.file.dto.response.FileResourceResponse;
 import com.ssafy.applymate.domain.file.dto.response.FileResponse;
 import com.ssafy.applymate.domain.file.entity.File;
@@ -17,5 +18,6 @@ public interface FileService {
     void deleteFile(Long userId, Long fileId);
     File getFile(Long userId, Long fileId);
     void validateFileType(Long userId, Long fileId, FileType fileType);
+    void updateFileType(Long userId, Long fileId, FileTypeUpdateRequest request);
 
 }
