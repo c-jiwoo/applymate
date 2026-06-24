@@ -230,7 +230,7 @@ onMounted(loadExperiencePage)
         {{ pageErrorMessage }}
       </p>
 
-      <section v-if="!selectedExperience" class="list-panel">
+      <section class="list-panel">
         <div class="panel-header">
           <h2>경험 목록</h2>
           <span>{{ experiences.length }}개</span>
@@ -264,14 +264,21 @@ onMounted(loadExperiencePage)
         </div>
       </section>
 
-      <section v-else class="detail-screen">
-        <button
-          type="button"
-          class="back-button"
-          @click="closeDetailModal"
-        >
-          목록으로
-        </button>
+      <div
+        v-if="selectedExperience"
+        class="detail-drawer-backdrop"
+        role="presentation"
+        @click.self="closeDetailModal"
+      >
+        <aside class="detail-drawer" role="dialog" aria-modal="true">
+          <button
+            type="button"
+            class="detail-close-button"
+            aria-label="경험 상세 닫기"
+            @click="closeDetailModal"
+          >
+            x
+          </button>
           <ExperienceFormModal
             v-if="isEditingInDetail"
             :open="isEditingInDetail"
@@ -300,7 +307,8 @@ onMounted(loadExperiencePage)
               @download="handleEvidenceDownload"
             />
           </ExperienceDetail>
-      </section>
+        </aside>
+      </div>
 
       <div
         v-if="isTagModalOpen"
@@ -426,28 +434,6 @@ h1 {
   padding: 22px;
 }
 
-.detail-screen {
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #fff;
-  padding: 22px;
-}
-
-.detail-screen :deep(.detail-panel) {
-  position: static;
-  border: 0;
-  padding: 0;
-}
-
-.detail-screen :deep(.embedded-panel) {
-  padding: 0;
-}
-
-.back-button {
-  margin-bottom: 18px;
-  background: #1f2937;
-}
-
 .panel-header {
   justify-content: space-between;
   gap: 12px;
@@ -505,6 +491,50 @@ h1 {
   gap: 14px;
 }
 
+.detail-drawer-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  background: rgb(17 24 39 / 28%);
+}
+
+.detail-drawer {
+  position: relative;
+  width: min(620px, 100%);
+  height: 100%;
+  overflow: auto;
+  background: #fff;
+  box-shadow: -24px 0 55px rgb(15 23 42 / 20%);
+  animation: drawer-in 180ms ease-out;
+}
+
+.detail-drawer :deep(.detail-panel) {
+  position: static;
+  min-height: 100%;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 0;
+  padding-top: 58px;
+}
+
+.detail-close-button {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  background: #fff;
+  color: #111827;
+  padding: 0;
+}
+
 .tag-modal-backdrop {
   position: fixed;
   z-index: 20;
@@ -540,6 +570,16 @@ h1 {
   background: #fff;
   color: #111827;
   padding: 0;
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(32px);
+  }
+
+  to {
+    transform: translateX(0);
+  }
 }
 
 button {
