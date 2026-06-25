@@ -130,9 +130,6 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	            .map(FileResponse::from)
 	            .toList();
 	    
-	    System.out.println("files size = " + files.size());
-	    System.out.println("files = " + files);
-	    
 	    return CoverLetterDetailResponse.of(coverLetter, questionResponses, files);
 	}
 	
@@ -712,7 +709,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	            "당신은 자기소개서 초안을 작성하는 전문가입니다. 반드시 JSON만 반환하세요.";
 
 	    String userMessage =
-	            createDraftPrompt(question, similarQuestions, recommendedExperiences);
+	            createDraftPrompt(coverLetter, question, similarQuestions, recommendedExperiences);
 
 	    String aiResult = gmsClient.chat(developerMessage, userMessage);
 
@@ -804,6 +801,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	}
 	
 	private String createDraftPrompt(
+			CoverLetter coverLetter,
 	        CoverLetterQuestion question,
 	        List<CoverLetterSimilarQuestionResponse> similarQuestions,
 	        List<CoverLetterExperienceRecommendationResponse> recommendedExperiences
@@ -851,16 +849,27 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	            설명 문장, 마크다운, 코드블록은 쓰지 마세요.
 
 	            작성 기준:
-	            1. 문항의 의도에 맞게 작성하세요.
-	            2. 추천 경험이 있으면 우선적으로 활용하세요.
-	            3. 유사 문항 답변은 표현을 그대로 복사하지 말고 참고만 하세요.
-	            4. 답변은 자연스러운 자기소개서 문체로 작성하세요.
-	            5. 과장된 표현은 피하고 구체적인 행동, 과정, 결과 중심으로 작성하세요.
-	            6. 글자 수 제한이 있으면 최대한 그 기준을 고려하세요.
+	            1. 지원 회사명과 지원 직무를 반드시 고려하세요.
+	            2. 문항의 의도에 맞게 작성하세요.
+	            3. 추천 경험이 있으면 우선적으로 활용하세요.
+	            4. 유사 문항 답변은 표현을 그대로 복사하지 말고 참고만 하세요.
+	            5. 답변은 자연스러운 자기소개서 문체로 작성하세요.
+	            6. 회사명이나 직무명이 제공된 경우, 엉뚱한 회사명이나 직무명을 새로 만들지 마세요.
+	            7. 과장된 표현은 피하고 구체적인 행동, 과정, 결과 중심으로 작성하세요.
+	            8. 기존에 작성된 답변이나 유사 문항 답변이 있다면, 사용자의 문체를 참고하세요.
+	               단, 문장을 그대로 복사하지 말고 문장 길이, 어휘 수준, 말투, 전개 방식만 참고하세요.
+	            9. 글자 수 제한이 있으면 최대한 그 기준을 고려하세요.
 
 	            반환 형식:
 	            {
 	              "draftText": "초안 내용"
+	            }
+	            
+	            지원 정보:
+	            {
+	              "companyName": "%s",
+	              "position": "%s",
+	              "deadline": "%s"
 	            }
 
 	            자기소개서 문항:
@@ -868,6 +877,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	              "questionId": %d,
 	              "questionType": "%s",
 	              "questionText": "%s",
+	              "answerText": "%s",
 	              "maxLength": "%s",
 	              "lengthUnit": "%s",
 	              "isSpaceIncluded": "%s"
@@ -883,9 +893,13 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	            %s
 	            ]
 	            """.formatted(
+	            coverLetter.getCompanyName(),
+				coverLetter.getPosition(),
+				coverLetter.getDeadline(),
 	            question.getQuestionId(),
 	            question.getQuestionType(),
 	            question.getQuestionText(),
+	            question.getAnswerText() == null ? "" : question.getAnswerText(),
 	            question.getMaxLength(),
 	            question.getLengthUnit(),
 	            question.getIsSpaceIncluded(),
@@ -895,6 +909,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	}
 	
 	private String createDraftUpdatePrompt(
+			CoverLetter coverLetter,
 	        CoverLetterQuestion question,
 	        CoverLetterDraft draft,
 	        CoverLetterDraftUpdateRequest request,
@@ -1057,6 +1072,7 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	            "당신은 자기소개서 초안을 사용자의 요청에 맞게 수정하는 전문가입니다. 반드시 JSON만 반환하세요.";
 
 	    String userMessage = createDraftUpdatePrompt(
+	    		coverLetter,
 	            question,
 	            draft,
 	            request,
