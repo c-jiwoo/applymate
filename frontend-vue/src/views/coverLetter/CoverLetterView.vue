@@ -15,6 +15,11 @@ import {
   fetchCoverLetters,
   fetchCoverLetterQuestions,
   recommendCoverLetterExperiences,
+  applyCoverLetterDraft,
+  createCoverLetterDraft,
+  deleteCoverLetterDraft,
+  fetchCoverLetterDrafts,
+  updateCoverLetterDraft,
   updateCoverLetter,
   updateCoverLetterQuestion,
   uploadCoverLetterFile,
@@ -46,6 +51,15 @@ const isSubmittingApplication = ref(false)
 const isSavingQuestion = ref(false)
 const isDeletingQuestion = ref(false)
 const isRecommendingExperiences = ref(false)
+const isGeneratingDraft = ref(false)
+const isLoadingDrafts = ref(false)
+const isUpdatingDraft = ref(false)
+const isDeletingDraft = ref(false)
+const isDraftModalOpen = ref(false)
+const draftQuestion = ref(null)
+const draftsForModal = ref([])
+const draftInstruction = ref('')
+const selectedDraftForEdit = ref(null)
 const isCoverLetterModalOpen = ref(false)
 const isQuestionModalOpen = ref(false)
 const isExperienceRecommendationModalOpen = ref(false)
@@ -1184,6 +1198,175 @@ const closeExperienceRecommendationModal = () => {
   isExperienceRecommendationModalOpen.value = false
 }
 
+const openDraftPanel = async (question) => {
+  if (!selectedCoverLetter.value) return
+
+  draftQuestion.value = question
+  isDraftModalOpen.value = true
+  draftInstruction.value = ''
+  selectedDraftForEdit.value = null
+  await loadDrafts(question)
+}
+
+const closeDraftPanel = () => {
+  isDraftModalOpen.value = false
+  draftQuestion.value = null
+  draftsForModal.value = []
+  draftInstruction.value = ''
+  selectedDraftForEdit.value = null
+}
+
+const loadDrafts = async (question = draftQuestion.value) => {
+  if (!selectedCoverLetter.value || !question) return
+
+  isLoadingDrafts.value = true
+  errorMessage.value = ''
+
+  try {
+    draftsForModal.value = await fetchCoverLetterDrafts(
+      selectedCoverLetter.value.coverLetterId,
+      question.questionId,
+    )
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error, '초안 목록을 불러오지 못했습니다.')
+  } finally {
+    isLoadingDrafts.value = false
+  }
+}
+
+const generateDraft = async () => {
+  if (!selectedCoverLetter.value || !draftQuestion.value || isGeneratingDraft.value) {
+    return
+  }
+
+  isGeneratingDraft.value = true
+  errorMessage.value = ''
+  successMessage.value = ''
+
+  try {
+    const draft = await createCoverLetterDraft(
+      selectedCoverLetter.value.coverLetterId,
+      draftQuestion.value.questionId,
+    )
+
+    draftsForModal.value = [draft, ...draftsForModal.value]
+    successMessage.value = '초안이 생성되었습니다.'
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error, '초안 생성에 실패했습니다.')
+  } finally {
+    isGeneratingDraft.value = false
+  }
+}
+
+const startEditDraft = (draft) => {
+  selectedDraftForEdit.value = draft
+  draftInstruction.value = ''
+}
+
+const regenerateDraft = async () => {
+  if (
+    !selectedCoverLetter.value ||
+    !draftQuestion.value ||
+    !selectedDraftForEdit.value ||
+    isUpdatingDraft.value
+  ) {
+    return
+  }
+
+  isUpdatingDraft.value = true
+  errorMessage.value = ''
+  successMessage.value = ''
+
+  try {
+    const updatedDraft = await updateCoverLetterDraft(
+      selectedCoverLetter.value.coverLetterId,
+      draftQuestion.value.questionId,
+      selectedDraftForEdit.value.draftId,
+      {
+        instruction: draftInstruction.value,
+      },
+    )
+
+    draftsForModal.value = draftsForModal.value.map((draft) =>
+      draft.draftId === updatedDraft.draftId ? updatedDraft : draft,
+    )
+    selectedDraftForEdit.value = updatedDraft
+    draftInstruction.value = ''
+    successMessage.value = '초안이 수정되었습니다.'
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error, '초안 수정에 실패했습니다.')
+  } finally {
+    isUpdatingDraft.value = false
+  }
+}
+
+const applyDraftToAnswer = async (draft) => {
+  if (!selectedCoverLetter.value || !draftQuestion.value) return
+
+  const confirmed = await confirm({
+    title: '초안 적용',
+    message: '선택한 초안을 현재 문항의 답변으로 적용할까요?',
+    confirmText: '적용',
+  })
+  if (!confirmed) return
+
+  errorMessage.value = ''
+  successMessage.value = ''
+
+  try {
+    await applyCoverLetterDraft(
+      selectedCoverLetter.value.coverLetterId,
+      draftQuestion.value.questionId,
+      draft.draftId,
+    )
+
+    setAnswerDraft(draftQuestion.value, draft.draftText)
+    successMessage.value = '초안이 답변으로 적용되었습니다.'
+
+    await selectCoverLetter(
+      selectedCoverLetter.value.coverLetterId,
+      draftQuestion.value.questionId,
+    )
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error, '초안 적용에 실패했습니다.')
+  }
+}
+
+const removeDraft = async (draft) => {
+  if (!selectedCoverLetter.value || !draftQuestion.value || isDeletingDraft.value) {
+    return
+  }
+
+  const confirmed = await confirm({
+    title: '초안 삭제',
+    message: '선택한 초안을 삭제하시겠습니까?',
+    confirmText: '삭제',
+    danger: true,
+  })
+  if (!confirmed) return
+
+  isDeletingDraft.value = true
+  errorMessage.value = ''
+  successMessage.value = ''
+
+  try {
+    await deleteCoverLetterDraft(
+      selectedCoverLetter.value.coverLetterId,
+      draftQuestion.value.questionId,
+      draft.draftId,
+    )
+
+    draftsForModal.value = draftsForModal.value.filter(
+      (item) => item.draftId !== draft.draftId,
+    )
+    successMessage.value = '초안이 삭제되었습니다.'
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error, '초안 삭제에 실패했습니다.')
+  } finally {
+    isDeletingDraft.value = false
+  }
+}
+
 const removeQuestion = async (question) => {
   if (!selectedCoverLetter.value) return
 
@@ -1703,6 +1886,14 @@ onBeforeUnmount(() => {
                       <div class="question-actions">
                         <button
                           type="button"
+                          class="secondary-button"
+                          @click.stop="openDraftPanel(question)"
+                        >
+                          초안 작성
+                        </button>
+
+                        <button
+                          type="button"
                           class="danger-button"
                           :disabled="isDeletingQuestion"
                           @click.stop="removeQuestion(question)"
@@ -2021,6 +2212,107 @@ onBeforeUnmount(() => {
           </button>
         </div>
       </form>
+    </div>
+
+    <div
+      v-if="isDraftModalOpen"
+      class="modal-backdrop"
+      role="presentation"
+      @click.self="closeDraftPanel"
+    >
+      <section class="modal-panel wide-modal draft-modal">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">AI Draft</p>
+            <h2>초안 작성</h2>
+          </div>
+          <button
+            type="button"
+            class="icon-button"
+            aria-label="닫기"
+            @click="closeDraftPanel"
+          >
+            x
+          </button>
+        </div>
+
+        <div v-if="draftQuestion" class="recommendation-question">
+          <strong>{{ draftQuestion.questionOrder }}번 문항</strong>
+          <p>{{ draftQuestion.questionText }}</p>
+        </div>
+
+        <div class="actions draft-modal-actions">
+          <button
+            type="button"
+            :disabled="isGeneratingDraft"
+            @click="generateDraft"
+          >
+            {{ isGeneratingDraft ? '생성 중...' : '초안 생성' }}
+          </button>
+        </div>
+
+        <p v-if="isLoadingDrafts" class="status-message">
+          초안 목록을 불러오는 중...
+        </p>
+
+        <div v-else-if="draftsForModal.length" class="draft-list">
+          <article
+            v-for="draft in draftsForModal"
+            :key="draft.draftId"
+            class="draft-item"
+          >
+            <div class="draft-item-header">
+              <strong>초안 {{ draft.draftOrder }}</strong>
+              <div class="draft-item-actions">
+                <button type="button" @click="applyDraftToAnswer(draft)">
+                  답변에 적용
+                </button>
+                <button
+                  type="button"
+                  class="secondary-button"
+                  @click="startEditDraft(draft)"
+                >
+                  수정 요청
+                </button>
+                <button
+                  type="button"
+                  class="danger-button"
+                  :disabled="isDeletingDraft"
+                  @click="removeDraft(draft)"
+                >
+                  삭제
+                </button>
+              </div>
+            </div>
+
+            <p class="draft-text">{{ draft.draftText }}</p>
+
+            <div
+              v-if="selectedDraftForEdit?.draftId === draft.draftId"
+              class="answer-editor"
+            >
+              <textarea
+                v-model="draftInstruction"
+                rows="3"
+                placeholder="예: 직무 역량 중심으로 더 구체화해줘."
+              />
+              <div class="answer-editor-actions">
+                <button
+                  type="button"
+                  :disabled="isUpdatingDraft"
+                  @click="regenerateDraft"
+                >
+                  {{ isUpdatingDraft ? '수정 중...' : '재생성' }}
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <p v-else class="empty-message">
+          생성된 초안이 없습니다. 초안 생성 버튼을 눌러 주세요.
+        </p>
+      </section>
     </div>
 
     <NotificationModal
@@ -3108,11 +3400,15 @@ button:disabled {
 }
 
 .icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 36px;
   height: 36px;
   border-radius: 50%;
   padding: 0;
-  font-size: 24px;
+  font-size: 18px;
+  font-weight: 800;
   line-height: 1;
 }
 
@@ -3300,5 +3596,64 @@ textarea:focus {
   .full-field {
     grid-column: auto;
   }
+}
+
+.question-actions {
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.question-actions button {
+  min-width: 86px;
+  padding: 10px 14px;
+}
+
+.draft-modal {
+  display: grid;
+  gap: 16px;
+}
+
+.draft-modal-actions {
+  margin-top: 0;
+}
+
+.draft-list {
+  display: grid;
+  gap: 14px;
+}
+
+.draft-item {
+  display: grid;
+  gap: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  padding: 16px;
+}
+
+.draft-item-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.draft-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.draft-item-actions button {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.draft-text {
+  margin-bottom: 0;
+  color: #374151;
+  line-height: 1.7;
+  white-space: pre-line;
 }
 </style>

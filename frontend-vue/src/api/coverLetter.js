@@ -78,6 +78,45 @@ export const recommendCoverLetterExperiences = async (
   return response.data
 }
 
+export const createCoverLetterDraft = async (coverLetterId, questionId) => {
+  const response = await api.post(
+    `/cover-letters/${coverLetterId}/questions/${questionId}/drafts`,
+  )
+  return response.data
+}
+
+export const fetchCoverLetterDrafts = async (coverLetterId, questionId) => {
+  const response = await api.get(
+    `/cover-letters/${coverLetterId}/questions/${questionId}/drafts`,
+  )
+  return response.data
+}
+
+export const updateCoverLetterDraft = async (
+  coverLetterId,
+  questionId,
+  draftId,
+  draftData,
+) => {
+  const response = await api.patch(
+    `/cover-letters/${coverLetterId}/questions/${questionId}/drafts/${draftId}`,
+    draftData,
+  )
+  return response.data
+}
+
+export const applyCoverLetterDraft = async (coverLetterId, questionId, draftId) => {
+  await api.patch(
+    `/cover-letters/${coverLetterId}/questions/${questionId}/drafts/${draftId}/apply`,
+  )
+}
+
+export const deleteCoverLetterDraft = async (coverLetterId, questionId, draftId) => {
+  await api.delete(
+    `/cover-letters/${coverLetterId}/questions/${questionId}/drafts/${draftId}`,
+  )
+}
+
 export const uploadCoverLetterFile = async (
   coverLetterId,
   file,
