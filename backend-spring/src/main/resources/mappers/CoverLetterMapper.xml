@@ -59,7 +59,14 @@
 			SELECT
 				cover_letter_id,
 				COUNT(*) AS question_count,
-				SUM(CASE WHEN is_completed = TRUE THEN 1 ELSE 0 END) AS completed_question_count
+				SUM(
+			        CASE
+			            WHEN answer_text IS NOT NULL
+			                 AND TRIM(answer_text) != ''
+			            THEN 1
+			            ELSE 0
+			        END
+			    ) AS completed_question_count
 			FROM cover_letter_questions
 			WHERE deleted_at IS NULL
 			GROUP BY cover_letter_id

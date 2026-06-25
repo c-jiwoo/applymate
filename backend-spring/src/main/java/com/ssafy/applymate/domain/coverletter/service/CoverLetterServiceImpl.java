@@ -130,9 +130,6 @@ public class CoverLetterServiceImpl implements CoverLetterService {
 	            .map(FileResponse::from)
 	            .toList();
 	    
-	    System.out.println("files size = " + files.size());
-	    System.out.println("files = " + files);
-	    
 	    return CoverLetterDetailResponse.of(coverLetter, questionResponses, files);
 	}
 	
