@@ -50,3 +50,5 @@ export const useConfirm = () => {
     cancelConfirm: () => closeConfirm(false),
   }
 }
+
+export default useConfirm

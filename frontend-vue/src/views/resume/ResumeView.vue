@@ -502,8 +502,14 @@ watch(successMessage, (message) => {
               <h2>{{ section.title }}</h2>
               <p>{{ (resume[section.key] || []).length }}개의 항목이 등록되어 있습니다.</p>
             </div>
-            <button type="button" @click="openCreateModal(section)">
-              추가
+            <button
+              type="button"
+              class="section-add-button"
+              :aria-label="`${section.title} 추가`"
+              :title="`${section.title} 추가`"
+              @click="openCreateModal(section)"
+            >
+              +
             </button>
           </div>
 
@@ -541,16 +547,24 @@ watch(successMessage, (message) => {
                 </div>
 
                 <div class="card-actions">
-                  <button type="button" @click="openEditModal(section, item)">
-                    수정
+                  <button
+                    type="button"
+                    class="item-edit-button"
+                    :aria-label="`${getItemTitle(section, item)} 수정`"
+                    :title="`${getItemTitle(section, item)} 수정`"
+                    @click="openEditModal(section, item)"
+                  >
+                    ✎
                   </button>
                   <button
-                    class="danger-button"
+                    class="item-delete-button"
                     type="button"
                     :disabled="isDeleting"
+                    :aria-label="`${getItemTitle(section, item)} 삭제`"
+                    :title="`${getItemTitle(section, item)} 삭제`"
                     @click="removeItem(section, item)"
                   >
-                    삭제
+                    ×
                   </button>
                 </div>
               </div>
@@ -960,6 +974,54 @@ button:disabled {
 
 .danger-button {
   background: #dc2626;
+}
+
+.section-add-button,
+.item-edit-button,
+.item-delete-button {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  padding: 0;
+  line-height: 1;
+}
+
+.section-add-button {
+  width: 36px;
+  height: 36px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  font-size: 24px;
+}
+
+.section-add-button:hover,
+.item-edit-button:hover {
+  background: #dbeafe;
+}
+
+.item-edit-button,
+.item-delete-button {
+  width: 32px;
+  height: 32px;
+}
+
+.item-edit-button {
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 18px;
+}
+
+.item-delete-button {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 24px;
+}
+
+.item-delete-button:hover {
+  background: #fee2e2;
 }
 
 .error-message,

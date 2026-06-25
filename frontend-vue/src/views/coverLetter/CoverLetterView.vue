@@ -19,9 +19,14 @@ import {
   updateCoverLetterQuestion,
   uploadCoverLetterFile,
 } from '@/api/coverLetter'
-import { createApplication, fetchApplications } from '@/api/application'
+import {
+  createApplication,
+  deleteApplication,
+  fetchApplications,
+} from '@/api/application'
 import { downloadFileBlob, fetchFiles } from '@/api/file'
 import { fetchJobs } from '@/api/job'
+import { createSchedule, fetchSchedules } from '@/api/schedule'
 import { useConfirm } from '@/composables/useConfirm'
 import { useNotification } from '@/composables/useNotification'
 import {
@@ -72,6 +77,7 @@ let countdownTimer = null
 const coverLetterSearchKeyword = ref('')
 const coverLetterStatusFilter = ref('')
 const coverLetterQuestionCounts = ref({})
+const openStatusMenuCoverLetterId = ref(null)
 const { notification, notify, closeNotification } = useNotification()
 const { confirmation, confirm, confirmAction, cancelConfirm } = useConfirm()
 const route = useRoute()
@@ -94,12 +100,35 @@ const questionForm = reactive({
   questionType: 'OTHER',
 })
 
+const getDeadlineTime = (deadline) => {
+  if (!deadline) return null
+
+  const time = new Date(deadline).getTime()
+
+  return Number.isNaN(time) ? null : time
+}
+
+const compareByDeadlineUrgency = (a, b) => {
+  const nowMs = now.value.getTime()
+  const aDeadlineTime = getDeadlineTime(a.deadline)
+  const bDeadlineTime = getDeadlineTime(b.deadline)
+  const aRank =
+    aDeadlineTime == null ? 2 : aDeadlineTime >= nowMs ? 0 : 1
+  const bRank =
+    bDeadlineTime == null ? 2 : bDeadlineTime >= nowMs ? 0 : 1
+
+  if (aRank !== bRank) return aRank - bRank
+  if (aRank === 0) return aDeadlineTime - bDeadlineTime
+  if (aRank === 1) return bDeadlineTime - aDeadlineTime
+
+  const aFallback = a.updatedAt || a.createdAt || ''
+  const bFallback = b.updatedAt || b.createdAt || ''
+
+  return bFallback.localeCompare(aFallback)
+}
+
 const sortedCoverLetters = computed(() =>
-  [...coverLetters.value].sort((a, b) => {
-    const aUpdatedAt = a.updatedAt || a.createdAt || ''
-    const bUpdatedAt = b.updatedAt || b.createdAt || ''
-    return bUpdatedAt.localeCompare(aUpdatedAt)
-  }),
+  [...coverLetters.value].sort(compareByDeadlineUrgency),
 )
 
 const filteredCoverLetters = computed(() => {
@@ -355,6 +384,30 @@ const isDeadlineOver = (deadline) => {
   return deadlineDate.getTime() <= now.value.getTime()
 }
 
+const isDeadlineUrgent = (deadline) => {
+  if (!deadline || isDeadlineOver(deadline)) return false
+
+  const deadlineDate = new Date(deadline)
+  if (Number.isNaN(deadlineDate.getTime())) return false
+
+  const diffMs = deadlineDate.getTime() - now.value.getTime()
+
+  return diffMs <= 3 * 24 * 60 * 60 * 1000
+}
+
+const isDeadlineCaution = (deadline) => {
+  if (!deadline || isDeadlineOver(deadline) || isDeadlineUrgent(deadline)) {
+    return false
+  }
+
+  const deadlineDate = new Date(deadline)
+  if (Number.isNaN(deadlineDate.getTime())) return false
+
+  const diffMs = deadlineDate.getTime() - now.value.getTime()
+
+  return diffMs <= 7 * 24 * 60 * 60 * 1000
+}
+
 const getRecommendedExperienceTitle = (experience) =>
   experience.title || experience.experienceTitle || experience.name || '제목 없음'
 
@@ -508,6 +561,47 @@ const normalizeDateTime = (value) => {
   return String(value).replace('T', ' ').slice(0, 16)
 }
 
+const normalizeScheduleDateTime = (value) =>
+  value ? String(value).replace(' ', 'T').slice(0, 19) : ''
+
+const buildDeadlineScheduleTitle = (item) =>
+  [item.companyName, item.position, '서류 마감'].filter(Boolean).join(' ')
+
+const createDeadlineScheduleIfNeeded = async (item, applicationId = null) => {
+  if (!item?.deadline) return false
+
+  try {
+    const title = buildDeadlineScheduleTitle(item)
+    const startAt = normalizeScheduleDateTime(toApiDateTime(item.deadline))
+    const schedules = await fetchSchedules()
+    const exists = schedules.some(
+      (schedule) =>
+        schedule.scheduleTypeCode === 'DEADLINE' &&
+        normalizeScheduleDateTime(schedule.startAt) === startAt &&
+        schedule.title === title,
+    )
+
+    if (exists) return false
+
+    await createSchedule({
+      applicationId,
+      scheduleTypeCode: 'DEADLINE',
+      title,
+      startAt,
+      endAt: null,
+      location: null,
+      memo: applicationId
+        ? '지원내역 마감일에서 자동 등록'
+        : '자기소개서 마감일에서 자동 등록',
+      reminderAt: null,
+    })
+
+    return true
+  } catch {
+    return false
+  }
+}
+
 const isApplicationLinkedToCoverLetter = (application, coverLetter) => {
   if (
     application.coverLetterId &&
@@ -531,6 +625,19 @@ const isApplicationLinkedToCoverLetter = (application, coverLetter) => {
     normalizeDateTime(application.deadline) ===
       normalizeDateTime(toApiDateTime(coverLetter.deadline)) &&
     String(application.memo || '').includes('자기소개서 제출')
+  )
+}
+
+const isAutoSubmittedApplication = (application, coverLetter) =>
+  application.applicationStatus === 'SUBMITTED' &&
+  isApplicationLinkedToCoverLetter(application, coverLetter) &&
+  String(application.memo || '').includes('자기소개서 제출')
+
+const findAutoSubmittedApplication = async (coverLetter) => {
+  const applications = await fetchApplications()
+
+  return applications.find((application) =>
+    isAutoSubmittedApplication(application, coverLetter),
   )
 }
 
@@ -829,12 +936,42 @@ const saveCoverLetter = async () => {
     const payload = buildCoverLetterPayload()
 
     if (isEditingCoverLetter.value) {
+      const currentCoverLetter = selectedCoverLetter.value
+      const previousStatus = currentCoverLetter?.status || 'DRAFT'
+
+      if (payload.status === 'SUBMITTED' && previousStatus !== 'SUBMITTED') {
+        const changed = await submitCoverLetterApplication({
+          ...currentCoverLetter,
+          ...payload,
+          coverLetterId: editingCoverLetterId.value,
+        })
+
+        if (changed) {
+          closeCoverLetterModal()
+        }
+        return
+      }
+
+      const linkedApplication =
+        previousStatus === 'SUBMITTED' && payload.status !== 'SUBMITTED'
+          ? await findAutoSubmittedApplication(currentCoverLetter)
+          : null
+
       await updateCoverLetter(editingCoverLetterId.value, payload)
-      successMessage.value = '자기소개서 정보가 수정되었습니다.'
+      if (linkedApplication) {
+        await deleteApplication(linkedApplication.applicationId)
+      }
+      successMessage.value =
+        linkedApplication
+          ? '자기소개서 정보가 수정되고 지원내역에서 삭제되었습니다.'
+          : '자기소개서 정보가 수정되었습니다.'
     } else {
       const createdId = await createCoverLetter(payload)
+      const isScheduleCreated = await createDeadlineScheduleIfNeeded(payload)
       selectedCoverLetterId.value = createdId
-      successMessage.value = '자기소개서가 등록되었습니다.'
+      successMessage.value = isScheduleCreated
+        ? '자기소개서와 서류 마감 일정이 등록되었습니다.'
+        : '자기소개서가 등록되었습니다.'
     }
 
     closeCoverLetterModal()
@@ -898,16 +1035,20 @@ const submitCoverLetterApplication = async (
   setCoverLetterStatusUpdating(coverLetter.coverLetterId, true)
 
   try {
-    const applications = await fetchApplications()
-    const existingApplication = applications.find((application) =>
-      isApplicationLinkedToCoverLetter(application, coverLetter),
-    )
+    const existingApplication = await findAutoSubmittedApplication(coverLetter)
+
+    let createdApplicationId = null
 
     if (!existingApplication) {
-      await createApplication(
+      createdApplicationId = await createApplication(
         buildSubmittedApplicationPayload(coverLetter),
       )
     }
+
+    const isScheduleCreated = await createDeadlineScheduleIfNeeded(
+      coverLetter,
+      existingApplication?.applicationId ?? createdApplicationId,
+    )
 
     await updateCoverLetter(
       coverLetter.coverLetterId,
@@ -915,8 +1056,12 @@ const submitCoverLetterApplication = async (
     )
 
     successMessage.value = existingApplication
-      ? '이미 등록된 지원내역이 있어 자기소개서 상태만 제출완료로 변경했습니다.'
-      : '지원내역에 제출완료 상태로 추가되었습니다.'
+      ? isScheduleCreated
+        ? '이미 등록된 지원내역이 있어 상태만 변경하고 서류 마감 일정을 등록했습니다.'
+        : '이미 등록된 지원내역이 있어 자기소개서 상태만 제출완료로 변경했습니다.'
+      : isScheduleCreated
+        ? '지원내역과 서류 마감 일정이 제출완료 상태로 추가되었습니다.'
+        : '지원내역에 제출완료 상태로 추가되었습니다.'
     await loadCoverLetters()
     return true
   } catch (error) {
@@ -931,15 +1076,28 @@ const submitCoverLetterApplication = async (
   }
 }
 
-const changeCoverLetterStatus = async (coverLetter, event) => {
-  const nextStatus = event.target.value
+const toggleCoverLetterStatusMenu = (coverLetterId) => {
+  openStatusMenuCoverLetterId.value =
+    Number(openStatusMenuCoverLetterId.value) === Number(coverLetterId)
+      ? null
+      : coverLetterId
+}
+
+const handleDocumentClick = (event) => {
+  if (!openStatusMenuCoverLetterId.value) return
+  if (event.target.closest('.status-menu-wrap')) return
+
+  openStatusMenuCoverLetterId.value = null
+}
+
+const changeCoverLetterStatus = async (coverLetter, nextStatus) => {
   const previousStatus = coverLetter.status || 'DRAFT'
+  openStatusMenuCoverLetterId.value = null
 
   if (nextStatus === previousStatus) return
 
   if (nextStatus === 'SUBMITTED') {
-    const changed = await submitCoverLetterApplication(coverLetter)
-    if (!changed) event.target.value = previousStatus
+    await submitCoverLetterApplication(coverLetter)
     return
   }
 
@@ -948,14 +1106,28 @@ const changeCoverLetterStatus = async (coverLetter, event) => {
   setCoverLetterStatusUpdating(coverLetter.coverLetterId, true)
 
   try {
+    const linkedApplication =
+      previousStatus === 'SUBMITTED'
+        ? await findAutoSubmittedApplication(coverLetter)
+        : null
+
     await updateCoverLetter(
       coverLetter.coverLetterId,
       buildCoverLetterStatusPayload(coverLetter, nextStatus),
     )
-    successMessage.value = '자기소개서 상태가 변경되었습니다.'
+
+    if (previousStatus === 'SUBMITTED') {
+      if (linkedApplication) {
+        await deleteApplication(linkedApplication.applicationId)
+      }
+    }
+
+    successMessage.value =
+      previousStatus === 'SUBMITTED'
+        ? '자기소개서 상태를 변경하고 지원내역에서 삭제했습니다.'
+        : '자기소개서 상태가 변경되었습니다.'
     await loadCoverLetters()
   } catch (error) {
-    event.target.value = previousStatus
     errorMessage.value = getErrorMessage(
       error,
       '자기소개서 상태 변경에 실패했습니다.',
@@ -1298,6 +1470,7 @@ watch(successMessage, (message) => {
 })
 
 onMounted(async () => {
+  document.addEventListener('click', handleDocumentClick)
   countdownTimer = window.setInterval(() => {
     now.value = new Date()
   }, 1000)
@@ -1322,6 +1495,8 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  document.removeEventListener('click', handleDocumentClick)
+
   if (countdownTimer) {
     window.clearInterval(countdownTimer)
   }
@@ -1420,28 +1595,35 @@ onBeforeUnmount(() => {
                   @click="selectCoverLetter(coverLetter.coverLetterId)"
                 >
                   <div class="cover-letter-card-header">
-                    <label class="status-select-label" aria-label="자기소개서 상태" @click.stop>
-                      <span class="status-select-text">
-                        {{ getCoverLetterStatusLabel(coverLetter.status) }}
-                      </span>
-                      <select
-                        class="status-select"
-                        :value="coverLetter.status"
+                    <div class="status-menu-wrap" @click.stop>
+                      <button
+                        type="button"
+                        class="status-menu-trigger"
                         :disabled="
                           isCoverLetterStatusUpdating(coverLetter.coverLetterId)
                         "
-                        @click.stop
-                        @change.stop="changeCoverLetterStatus(coverLetter, $event)"
+                        @click="toggleCoverLetterStatusMenu(coverLetter.coverLetterId)"
                       >
-                        <option
+                        {{ getCoverLetterStatusLabel(coverLetter.status) }}
+                      </button>
+                      <div
+                        v-if="
+                          Number(openStatusMenuCoverLetterId) ===
+                          Number(coverLetter.coverLetterId)
+                        "
+                        class="status-menu"
+                      >
+                        <button
                           v-for="option in coverLetterStatusOptions"
                           :key="option.value"
-                          :value="option.value"
+                          type="button"
+                          :class="{ active: coverLetter.status === option.value }"
+                          @click="changeCoverLetterStatus(coverLetter, option.value)"
                         >
                           {{ option.label }}
-                        </option>
-                      </select>
-                    </label>
+                        </button>
+                      </div>
+                    </div>
                     <span
                       v-if="formatCoverLetterQuestionProgress(coverLetter)"
                       class="question-count-badge"
@@ -1453,7 +1635,11 @@ onBeforeUnmount(() => {
                   <span>{{ coverLetter.position || '직무 미입력' }}</span>
                   <dl
                     class="cover-letter-card-meta deadline-only"
-                    :class="{ overdue: isDeadlineOver(coverLetter.deadline) }"
+                    :class="{
+                      caution: isDeadlineCaution(coverLetter.deadline),
+                      urgent: isDeadlineUrgent(coverLetter.deadline),
+                      overdue: isDeadlineOver(coverLetter.deadline),
+                    }"
                   >
                     <div>
                       <dt>마감</dt>
@@ -1500,31 +1686,49 @@ onBeforeUnmount(() => {
               <div class="header-actions">
                 <button
                   type="button"
-                  class="primary-button"
+                  class="detail-submit-button"
                   :disabled="
                     isSubmittingApplication ||
                     selectedCoverLetter.status === 'SUBMITTED'
+                  "
+                  :aria-label="
+                    selectedCoverLetter.status === 'SUBMITTED'
+                      ? '제출완료'
+                      : '지원완료'
+                  "
+                  :title="
+                    selectedCoverLetter.status === 'SUBMITTED'
+                      ? '제출완료'
+                      : '지원완료'
                   "
                   @click="submitCoverLetterApplication()"
                 >
                   {{
                     isSubmittingApplication
-                      ? '처리 중...'
+                      ? '…'
                       : selectedCoverLetter.status === 'SUBMITTED'
-                        ? '제출완료'
-                        : '지원완료'
+                        ? '✓'
+                        : '✓'
                   }}
-                </button>
-                <button type="button" @click="openEditCoverLetterModal">
-                  수정
                 </button>
                 <button
                   type="button"
-                  class="danger-button"
+                  class="detail-edit-button"
+                  aria-label="자기소개서 수정"
+                  title="자기소개서 수정"
+                  @click="openEditCoverLetterModal"
+                >
+                  ✎
+                </button>
+                <button
+                  type="button"
+                  class="detail-delete-button"
                   :disabled="isDeletingCoverLetter"
+                  aria-label="자기소개서 삭제"
+                  title="자기소개서 삭제"
                   @click="removeCoverLetter"
                 >
-                  삭제
+                  ×
                 </button>
               </div>
             </div>
@@ -1552,7 +1756,14 @@ onBeforeUnmount(() => {
                     <dt>마감일</dt>
                     <dd>
                       <span>{{ formatDateTime(selectedCoverLetter.deadline) }}</span>
-                      <small class="deadline-remaining">
+                      <small
+                        class="deadline-remaining"
+                        :class="{
+                          caution: isDeadlineCaution(selectedCoverLetter.deadline),
+                          urgent: isDeadlineUrgent(selectedCoverLetter.deadline),
+                          overdue: isDeadlineOver(selectedCoverLetter.deadline),
+                        }"
+                      >
                         {{ formatDetailDeadlineRemaining(selectedCoverLetter.deadline) }}
                       </small>
                     </dd>
@@ -2246,32 +2457,29 @@ h1 {
   gap: 8px;
 }
 
-.status-select-label {
+.status-menu-wrap {
+  position: relative;
+  z-index: 2;
+}
+
+.status-menu-trigger {
   position: relative;
   display: inline-flex;
+  min-height: 34px;
   align-items: center;
-  gap: 6px;
-  color: #6b7280;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.status-select-text {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid #bbf7d0;
+  border: 1px solid #bfdbfe;
   border-radius: 999px;
-  background: #dcfce7;
-  color: #166534;
+  background: #eff6ff;
+  color: #1d4ed8;
   font-size: 12px;
   font-weight: 800;
-  padding: 5px 24px 5px 9px;
+  padding: 5px 26px 5px 10px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 55%);
 }
 
-.status-select-text::after {
+.status-menu-trigger::after {
   position: absolute;
-  right: 9px;
+  right: 11px;
   width: 6px;
   height: 6px;
   border-right: 2px solid currentColor;
@@ -2280,13 +2488,33 @@ h1 {
   transform: rotate(45deg) translateY(-2px);
 }
 
-.status-select {
+.status-menu {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-  opacity: 0;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  min-width: 130px;
+  overflow: hidden;
+  border: 1px solid #dbeafe;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 14px 28px rgb(15 23 42 / 14%);
+  padding: 4px;
+}
+
+.status-menu button {
+  border-radius: 6px;
+  background: transparent;
+  color: #374151;
+  padding: 9px 10px;
+  text-align: left;
+}
+
+.status-menu button:hover,
+.status-menu button.active {
+  background: #eff6ff;
+  color: #1d4ed8;
 }
 
 .back-button {
@@ -2333,25 +2561,43 @@ h1 {
 
 .cover-letter-card-meta div {
   min-width: 0;
-  border: 1px solid #fde68a;
+  border: 1px solid #dbeafe;
   border-radius: 6px;
-  background: #fffbeb;
+  background: #f8fbff;
   padding: 10px;
 }
 
-.cover-letter-card-meta.deadline-only.overdue div {
+.cover-letter-card-meta.deadline-only.caution div {
+  border-color: #fde68a;
+  background: #fffbeb;
+}
+
+.cover-letter-card-meta.deadline-only.urgent div {
   border-color: #fecaca;
   background: #fef2f2;
 }
 
+.cover-letter-card-meta.deadline-only.overdue div {
+  border-color: #d1d5db;
+  background: #f9fafb;
+}
+
 .cover-letter-card-meta dt {
-  color: #92400e;
+  color: #1d4ed8;
   font-size: 12px;
   font-weight: 800;
 }
 
-.cover-letter-card-meta.deadline-only.overdue dt {
+.cover-letter-card-meta.deadline-only.caution dt {
+  color: #92400e;
+}
+
+.cover-letter-card-meta.deadline-only.urgent dt {
   color: #b91c1c;
+}
+
+.cover-letter-card-meta.deadline-only.overdue dt {
+  color: #374151;
 }
 
 .cover-letter-card-meta dd {
@@ -2367,13 +2613,21 @@ h1 {
 }
 
 .cover-letter-card-meta dd small {
-  color: #92400e;
+  color: #2563eb;
   font-size: 13px;
   font-weight: 900;
 }
 
-.cover-letter-card-meta.deadline-only.overdue dd small {
+.cover-letter-card-meta.deadline-only.caution dd small {
+  color: #92400e;
+}
+
+.cover-letter-card-meta.deadline-only.urgent dd small {
   color: #b91c1c;
+}
+
+.cover-letter-card-meta.deadline-only.overdue dd small {
+  color: #374151;
 }
 
 .status-badge {
@@ -2461,9 +2715,21 @@ dd {
 .deadline-remaining {
   display: block;
   margin-top: 4px;
-  color: #dc2626;
+  color: #2563eb;
   font-size: 12px;
   font-weight: 800;
+}
+
+.deadline-remaining.caution {
+  color: #92400e;
+}
+
+.deadline-remaining.urgent {
+  color: #b91c1c;
+}
+
+.deadline-remaining.overdue {
+  color: #374151;
 }
 
 .question-section {
@@ -2745,6 +3011,9 @@ dd {
   gap: 8px;
 }
 
+.detail-submit-button,
+.detail-delete-button,
+.detail-edit-button,
 .question-edit-button,
 .question-complete-button {
   display: grid;
@@ -2760,6 +3029,26 @@ dd {
   padding: 0;
 }
 
+.detail-submit-button {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #16a34a;
+  font-size: 16px;
+}
+
+.detail-submit-button:disabled {
+  background: #16a34a;
+  color: #fff;
+  opacity: 0.75;
+}
+
+.detail-delete-button {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 22px;
+}
+
 .question-complete-button {
   border-color: #bbf7d0;
   background: #f0fdf4;
@@ -2772,6 +3061,15 @@ dd {
   color: #fff;
 }
 
+.detail-submit-button:hover {
+  background: #dcfce7;
+}
+
+.detail-delete-button:hover {
+  background: #fee2e2;
+}
+
+.detail-edit-button:hover,
 .question-edit-button:hover {
   background: #dbeafe;
 }

@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import { fetchApplications } from '@/api/application'
+import { getApplicationStatusLabel } from '@/constants/application'
 import {
   createSchedule,
   deleteSchedule,
@@ -12,17 +13,16 @@ import {
 } from '@/api/schedule'
 import { useAuthStore } from '@/stores/auth'
 import {
-  formatDate,
   formatDateTime,
   formatTime,
   getScheduleTypeLabel,
   getScheduleTypeVariant,
   scheduleTypeOptions,
 } from '@/constants/schedule'
-import { useConfirm } from '@/composables/useConfirm'
 
 const authStore = useAuthStore()
 const today = new Date()
+let resolveConfirm = null
 
 const schedules = ref([])
 const applications = ref([])
@@ -43,7 +43,48 @@ const notification = reactive({
   title: '',
   message: '',
 })
-const { confirmation, confirm, confirmAction, cancelConfirm } = useConfirm()
+const confirmation = reactive({
+  open: false,
+  title: '확인',
+  message: '',
+  confirmText: '확인',
+  cancelText: '취소',
+  danger: false,
+})
+
+const confirm = ({
+  title = '확인',
+  message,
+  confirmText = '확인',
+  cancelText = '취소',
+  danger = false,
+}) =>
+  new Promise((resolve) => {
+    resolveConfirm = resolve
+    confirmation.title = title
+    confirmation.message = message
+    confirmation.confirmText = confirmText
+    confirmation.cancelText = cancelText
+    confirmation.danger = danger
+    confirmation.open = true
+  })
+
+const closeConfirm = (result = false) => {
+  confirmation.open = false
+  confirmation.title = '확인'
+  confirmation.message = ''
+  confirmation.confirmText = '확인'
+  confirmation.cancelText = '취소'
+  confirmation.danger = false
+
+  if (resolveConfirm) {
+    resolveConfirm(result)
+    resolveConfirm = null
+  }
+}
+
+const confirmAction = () => closeConfirm(true)
+const cancelConfirm = () => closeConfirm(false)
 
 const scheduleForm = reactive({
   applicationId: '',
@@ -57,8 +98,42 @@ const scheduleForm = reactive({
 })
 
 const weekDays = ['일', '월', '화', '수', '목', '금', '토']
+const progressStatuses = [
+  'SUBMITTED',
+  'DOCUMENT_PASSED',
+  'INTERVIEW',
+  'FINAL_PASSED',
+  'REJECTED',
+]
+const documentPassedStatuses = ['DOCUMENT_PASSED', 'INTERVIEW', 'FINAL_PASSED']
+const interviewReachedStatuses = ['INTERVIEW', 'FINAL_PASSED']
+const statusToneMap = {
+  INTERESTED: 'neutral',
+  PREPARING: 'prepare',
+  SUBMITTED: 'submit',
+  DOCUMENT_PASSED: 'document',
+  INTERVIEW: 'interview-status',
+  FINAL_PASSED: 'pass',
+  REJECTED: 'reject',
+}
 
 const pad = (value) => String(value).padStart(2, '0')
+
+const formatDate = (dateTime) => {
+  if (!dateTime) return '-'
+
+  const date = new Date(dateTime)
+
+  if (Number.isNaN(date.getTime())) {
+    return String(dateTime).slice(0, 10)
+  }
+
+  return new Intl.DateTimeFormat('ko-KR', {
+    month: '2-digit',
+    day: '2-digit',
+    weekday: 'short',
+  }).format(date)
+}
 
 const getDateKey = (dateLike) => {
   if (!dateLike) return ''
@@ -166,6 +241,112 @@ const timelineSchedules = computed(() => visibleSchedules.value.slice(0, 8))
 const timelineTitle = computed(() =>
   selectedDateKey.value ? `${selectedDateKey.value} 타임라인` : '다가오는 타임라인',
 )
+
+const dashboardPeriod = computed(() => {
+  const year = today.getFullYear()
+  const half = today.getMonth() < 6 ? '상반기' : '하반기'
+
+  return { year, half, label: `${year}년 ${half}` }
+})
+
+const currentPeriodApplications = computed(() =>
+  applications.value.filter((application) => {
+    const dateSource =
+      application.appliedAt || application.deadline || application.createdAt
+    if (!dateSource) return false
+
+    const date = new Date(dateSource)
+    if (Number.isNaN(date.getTime())) return false
+
+    const isSameYear = date.getFullYear() === dashboardPeriod.value.year
+    const isSameHalf =
+      dashboardPeriod.value.half === '상반기'
+        ? date.getMonth() < 6
+        : date.getMonth() >= 6
+
+    return isSameYear && isSameHalf
+  }),
+)
+
+const buildRate = (count, denominator) =>
+  denominator > 0 ? Math.round((count / denominator) * 100) : 0
+
+const applicationStats = computed(() => {
+  const periodApplications = currentPeriodApplications.value
+  const submittedCount = periodApplications.filter((application) =>
+    progressStatuses.includes(application.applicationStatus),
+  ).length
+  const documentPassedCount = periodApplications.filter((application) =>
+    documentPassedStatuses.includes(application.applicationStatus),
+  ).length
+  const interviewReachedCount = periodApplications.filter((application) =>
+    interviewReachedStatuses.includes(application.applicationStatus),
+  ).length
+  const finalPassedCount = periodApplications.filter(
+    (application) => application.applicationStatus === 'FINAL_PASSED',
+  ).length
+
+  return {
+    totalCount: periodApplications.length,
+    finalPassedCount,
+    submittedCount,
+    documentPassedCount,
+    interviewReachedCount,
+    documentPassRate: buildRate(documentPassedCount, submittedCount),
+    interviewPassRate: buildRate(finalPassedCount, interviewReachedCount),
+  }
+})
+
+const applicationStatCards = computed(() => [
+  {
+    label: '지원 회사',
+    value: `${applicationStats.value.totalCount}개`,
+    detail: dashboardPeriod.value.label,
+  },
+  {
+    label: '최종 합격',
+    value: `${applicationStats.value.finalPassedCount}개`,
+    detail: 'FINAL_PASSED 기준',
+  },
+  {
+    label: '서류 합격률',
+    value: `${applicationStats.value.documentPassRate}%`,
+    detail: `${applicationStats.value.documentPassedCount}/${applicationStats.value.submittedCount}건`,
+  },
+  {
+    label: '면접 합격률',
+    value: `${applicationStats.value.interviewPassRate}%`,
+    detail: `${applicationStats.value.finalPassedCount}/${applicationStats.value.interviewReachedCount}건`,
+  },
+])
+
+const applicationStatusSummary = computed(() => {
+  const total = currentPeriodApplications.value.length
+
+  return currentPeriodApplications.value
+    .reduce((summary, application) => {
+      const status = application.applicationStatus || 'UNKNOWN'
+      const found = summary.find((item) => item.status === status)
+
+      if (found) {
+        found.count += 1
+      } else {
+        summary.push({
+          status,
+          label: getApplicationStatusLabel(status),
+          count: 1,
+          tone: statusToneMap[status] || 'neutral',
+        })
+      }
+
+      return summary
+    }, [])
+    .map((item) => ({
+      ...item,
+      rate: buildRate(item.count, total),
+    }))
+    .sort((a, b) => b.count - a.count)
+})
 
 const selectedApplication = computed(() =>
   applications.value.find(
@@ -444,7 +625,61 @@ onMounted(async () => {
       <RouterLink to="/login">로그인</RouterLink>
     </section>
 
-    <section v-else class="schedule-dashboard">
+    <div v-else class="auth-dashboard">
+    <section class="application-dashboard">
+      <div class="dashboard-header">
+        <div>
+          <p class="eyebrow">Application Dashboard</p>
+          <h2>{{ dashboardPeriod.label }} 지원 현황</h2>
+        </div>
+        <RouterLink to="/applications" class="text-link">자세히 보기</RouterLink>
+      </div>
+
+      <div class="stat-grid">
+        <article
+          v-for="stat in applicationStatCards"
+          :key="stat.label"
+          class="stat-card"
+        >
+          <span>{{ stat.label }}</span>
+          <strong>{{ stat.value }}</strong>
+          <small>{{ stat.detail }}</small>
+        </article>
+      </div>
+
+      <div class="status-summary-panel">
+        <div class="panel-header">
+          <h3>상태별 분포</h3>
+          <span>{{ currentPeriodApplications.length }}개</span>
+        </div>
+
+        <p v-if="!applicationStatusSummary.length" class="empty-message">
+          이번 기간에 집계할 지원내역이 없습니다.
+        </p>
+
+        <div v-else class="status-bars">
+          <div
+            v-for="item in applicationStatusSummary"
+            :key="item.status"
+            class="status-row"
+          >
+            <div>
+              <strong>{{ item.label }}</strong>
+              <span>{{ item.count }}개 · {{ item.rate }}%</span>
+            </div>
+            <span class="status-track">
+              <span
+                class="status-fill"
+                :class="item.tone"
+                :style="{ width: `${item.rate}%` }"
+              />
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="schedule-dashboard">
       <div class="dashboard-header">
         <div>
           <p class="eyebrow">Schedule</p>
@@ -638,6 +873,7 @@ onMounted(async () => {
         </section>
       </div>
     </section>
+    </div>
 
     <div
       v-if="isModalOpen"
@@ -770,10 +1006,13 @@ onMounted(async () => {
 
 .intro-panel,
 .signin-panel,
+.application-dashboard,
 .schedule-dashboard,
 .calendar-panel,
 .timeline-panel,
 .schedule-detail-panel,
+.stat-card,
+.status-summary-panel,
 .modal-panel {
   border: 1px solid #e5e7eb;
   border-radius: 8px;
@@ -873,6 +1112,12 @@ dt {
   margin-bottom: 0;
 }
 
+.auth-dashboard {
+  display: grid;
+  gap: 24px;
+}
+
+.application-dashboard,
 .schedule-dashboard {
   padding: 24px;
 }
@@ -894,6 +1139,122 @@ dt {
 .panel-header h3,
 .modal-header h2 {
   margin-bottom: 0;
+}
+
+.text-link {
+  flex: 0 0 auto;
+  color: #2563eb;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.text-link:hover {
+  text-decoration: underline;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.stat-card {
+  display: grid;
+  gap: 8px;
+  min-height: 122px;
+  align-content: space-between;
+  padding: 18px;
+}
+
+.stat-card span,
+.stat-card small,
+.status-row span {
+  color: #6b7280;
+}
+
+.stat-card span {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.stat-card strong {
+  color: #111827;
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.stat-card small {
+  font-weight: 700;
+}
+
+.status-summary-panel {
+  padding: 18px;
+}
+
+.status-bars {
+  display: grid;
+  gap: 12px;
+}
+
+.status-row {
+  display: grid;
+  gap: 8px;
+}
+
+.status-row div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.status-row strong {
+  color: #1f2937;
+}
+
+.status-row span {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.status-track {
+  display: block;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f3f4f6;
+}
+
+.status-fill {
+  display: block;
+  min-width: 5px;
+  height: 100%;
+  border-radius: inherit;
+  background: #64748b;
+}
+
+.status-fill.prepare {
+  background: #0f766e;
+}
+
+.status-fill.submit {
+  background: #2563eb;
+}
+
+.status-fill.document {
+  background: #16a34a;
+}
+
+.status-fill.interview-status {
+  background: #7c3aed;
+}
+
+.status-fill.pass {
+  background: #ea580c;
+}
+
+.status-fill.reject {
+  background: #dc2626;
 }
 
 .schedule-layout {
@@ -1331,6 +1692,10 @@ textarea:focus {
 }
 
 @media (max-width: 1180px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .schedule-layout {
     grid-template-columns: 1fr;
   }
@@ -1358,6 +1723,16 @@ textarea:focus {
 }
 
 @media (max-width: 620px) {
+  .stat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .status-row div {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
   .calendar-day {
     min-height: 68px;
     padding: 6px;

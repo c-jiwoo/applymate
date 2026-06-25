@@ -27,16 +27,24 @@ defineEmits(['edit', 'delete'])
           <p>{{ experience.organization }}</p>
         </div>
         <div class="detail-actions">
-          <button type="button" @click="$emit('edit', experience)">
-            수정
+          <button
+            type="button"
+            class="detail-edit-button"
+            aria-label="경험 수정"
+            title="경험 수정"
+            @click="$emit('edit', experience)"
+          >
+            ✎
           </button>
           <button
-            class="danger-button"
+            class="detail-delete-button"
             type="button"
             :disabled="isDeleting"
+            aria-label="경험 삭제"
+            title="경험 삭제"
             @click="$emit('delete', experience.experienceId)"
           >
-            {{ isDeleting ? '삭제 중...' : '삭제' }}
+            {{ isDeleting ? '...' : '×' }}
           </button>
         </div>
       </div>
@@ -216,8 +224,34 @@ button:disabled {
   opacity: 0.6;
 }
 
-.danger-button {
-  background: #dc2626;
+.detail-edit-button,
+.detail-delete-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #bfdbfe;
+  border-radius: 50%;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 18px;
+  line-height: 1;
+  padding: 0;
+}
+
+.detail-edit-button:hover {
+  background: #dbeafe;
+}
+
+.detail-delete-button {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 24px;
+}
+
+.detail-delete-button:hover {
+  background: #fee2e2;
 }
 
 @media (max-width: 980px) {
