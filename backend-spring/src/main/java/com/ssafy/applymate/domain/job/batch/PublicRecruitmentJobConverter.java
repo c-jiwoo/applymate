@@ -32,6 +32,7 @@ public class PublicRecruitmentJobConverter {
         job.setEndDate(parseEndDate(item.getPbancEndYmd()));
 
         job.setOriginalUrl(item.getSrcUrl());
+        job.setRawContent(createRawContent(item));
         job.setQualificationText(item.getAplyQlfcCn());
         job.setPreferenceText(item.getPrefCn());
         job.setProcessText(item.getScrnprcdrMthdExpln());
@@ -40,6 +41,27 @@ public class PublicRecruitmentJobConverter {
         job.setAiStatus(JobAiStatus.NOT_STARTED);
 
         return job;
+    }
+
+    private String createRawContent(PublicRecruitmentItem item) {
+        StringBuilder content = new StringBuilder();
+
+        appendSection(content, "지원 자격", item.getAplyQlfcCn());
+        appendSection(content, "우대 사항", item.getPrefCn());
+        appendSection(content, "전형 절차", item.getScrnprcdrMthdExpln());
+
+        return content.isEmpty() ? null : content.toString();
+    }
+
+    private void appendSection(StringBuilder content, String title, String value) {
+        if (value == null || value.isBlank()) {
+            return;
+        }
+
+        if (!content.isEmpty()) {
+            content.append("\n\n");
+        }
+        content.append("[").append(title).append("]\n").append(value);
     }
 
     private LocalDateTime parseStartDate(String ymd) {
