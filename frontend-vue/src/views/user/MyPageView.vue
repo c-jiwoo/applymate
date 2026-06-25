@@ -279,10 +279,6 @@ const handleDeleteAccount = async () => {
             <dt>희망 직무</dt>
             <dd>{{ authStore.user.preferredJob || '-' }}</dd>
           </div>
-          <div>
-            <dt>권한</dt>
-            <dd>{{ authStore.user.role }}</dd>
-          </div>
         </dl>
       </aside>
 
