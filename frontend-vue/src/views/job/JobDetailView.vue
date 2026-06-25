@@ -18,20 +18,60 @@ const isCheckingCoverLetter = ref(false)
 const errorMessage = ref('')
 const router = useRouter()
 
+const normalizeKeywords = (keywords) => {
+  if (Array.isArray(keywords)) {
+    return keywords.filter(Boolean)
+  }
+
+  if (typeof keywords !== 'string' || keywords.trim() === '') {
+    return []
+  }
+
+  try {
+    const parsed = JSON.parse(keywords)
+    return Array.isArray(parsed) ? parsed.filter(Boolean) : [keywords]
+  } catch {
+    return keywords
+      .split(',')
+      .map((keyword) => keyword.trim())
+      .filter(Boolean)
+  }
+}
+
 const summaries = computed(() => [
   {
     title: '자격 요건 요약',
     content: job.value?.qualificationSummary,
+    keywords: normalizeKeywords(job.value?.qualificationKeywords),
   },
   {
     title: '우대 사항 요약',
     content: job.value?.preferenceSummary,
+    keywords: normalizeKeywords(job.value?.preferenceKeywords),
   },
   {
     title: '전형 절차 요약',
     content: job.value?.processSummary,
+    keywords: [],
   },
 ])
+
+const originalContent = computed(() => {
+  if (job.value?.rawContent) {
+    return job.value.rawContent
+  }
+
+  const sections = [
+    ['지원 자격', job.value?.qualificationText],
+    ['우대 사항', job.value?.preferenceText],
+    ['전형 절차', job.value?.processText],
+  ]
+
+  return sections
+    .filter(([, content]) => typeof content === 'string' && content.trim())
+    .map(([title, content]) => `[${title}]\n${content}`)
+    .join('\n\n')
+})
 
 const getErrorMessage = (error, fallbackMessage) =>
   error.response?.data?.message || fallbackMessage
@@ -129,7 +169,7 @@ onMounted(loadJobDetail)
             target="_blank"
             rel="noreferrer"
           >
-            원문 보기
+            채용공고 보기
           </a>
         </div>
       </div>
@@ -153,27 +193,10 @@ onMounted(loadJobDetail)
         </div>
       </dl>
 
-      <section class="content-section">
+      <section class="content-section ai-result-section">
         <div class="section-header">
           <div>
-            <h3>키워드</h3>
-          </div>
-        </div>
-        <div class="keyword-grid">
-          <div>
-            <h4>자격 요건</h4>
-            <p>{{ job.qualificationKeywords || '분석된 키워드가 없습니다.' }}</p>
-          </div>
-          <div>
-            <h4>우대 사항</h4>
-            <p>{{ job.preferenceKeywords || '분석된 키워드가 없습니다.' }}</p>
-          </div>
-        </div>
-      </section>
-
-      <section class="content-section">
-        <div class="section-header">
-          <div>
+            <span class="ai-label">AI 분석 결과</span>
             <h3>AI 분석 요약</h3>
           </div>
         </div>
@@ -181,12 +204,29 @@ onMounted(loadJobDetail)
           <article
             v-for="summary in summaries"
             :key="summary.title"
-            class="summary-card"
+            class="summary-card ai-result-card"
           >
             <h4>{{ summary.title }}</h4>
+            <div v-if="summary.keywords.length" class="keyword-chips">
+              <span v-for="keyword in summary.keywords" :key="keyword">
+                {{ keyword }}
+              </span>
+            </div>
             <p>{{ summary.content || '분석 결과가 없습니다.' }}</p>
           </article>
         </div>
+      </section>
+
+      <section class="content-section">
+        <div class="section-header">
+          <div>
+            <h3>채용공고 원문</h3>
+          </div>
+        </div>
+        <div v-if="originalContent" class="original-block">
+          <p>{{ originalContent }}</p>
+        </div>
+        <p v-else class="empty-message">등록된 원문이 없습니다.</p>
       </section>
     </article>
   </section>
@@ -275,6 +315,26 @@ p {
   font-size: 20px;
 }
 
+.ai-result-section {
+  border: 1px solid #dbeafe;
+  border-radius: 8px;
+  background: #f8fbff;
+  box-shadow: 0 12px 30px rgb(37 99 235 / 8%);
+  padding: 16px;
+}
+
+.ai-label {
+  display: inline-flex;
+  width: fit-content;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 800;
+  margin-bottom: 8px;
+  padding: 4px 8px;
+}
+
 .primary-link {
   border: 0;
   border-radius: 6px;
@@ -293,7 +353,6 @@ p {
 }
 
 .summary-grid,
-.keyword-grid,
 .analysis-grid {
   display: grid;
   gap: 12px;
@@ -305,12 +364,20 @@ p {
 }
 
 .summary-grid div,
-.keyword-grid div,
 .summary-card {
   border: 1px solid #e5e7eb;
   border-radius: 8px;
   background: #fff;
   padding: 12px;
+}
+
+.ai-result-card {
+  border-color: #bfdbfe;
+  background: #fff;
+}
+
+.ai-result-card h4 {
+  color: #1d4ed8;
 }
 
 .summary-grid dt {
@@ -324,25 +391,51 @@ p {
   font-weight: 700;
 }
 
-.keyword-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 .analysis-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.keyword-grid h4,
 .summary-card h4 {
   margin-bottom: 8px;
   font-size: 17px;
 }
 
-.keyword-grid p,
 .summary-card p {
   margin-bottom: 0;
   color: #4b5563;
   line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.keyword-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.keyword-chips span {
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.4;
+  padding: 4px 8px;
+}
+
+.original-block {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  padding: 14px;
+}
+
+.original-block p,
+.empty-message {
+  margin-bottom: 0;
+  color: #4b5563;
+  line-height: 1.7;
   white-space: pre-wrap;
 }
 
@@ -362,7 +455,6 @@ p {
   }
 
   .summary-grid,
-  .keyword-grid,
   .analysis-grid {
     grid-template-columns: 1fr;
   }
