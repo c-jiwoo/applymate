@@ -363,7 +363,7 @@ defineEmits(['close', 'submit'])
 
 .eyebrow {
   margin: 0 0 6px;
-  color: #2563eb;
+  color: var(--color-primary);
   font-size: 13px;
   font-weight: 700;
 }
@@ -413,7 +413,7 @@ input[type='checkbox'] {
   place-content: center;
   flex: 0 0 auto;
   appearance: none;
-  border-color: #bfdbfe;
+  border-color: var(--color-primary-border);
   border-radius: 5px;
   background: #fff;
   padding: 0;
@@ -424,15 +424,15 @@ input[type='checkbox']::before {
   width: 10px;
   height: 10px;
   border-radius: 3px;
-  background: #2563eb;
+  background: var(--color-primary);
   content: '';
   transform: scale(0);
   transition: transform 120ms ease;
 }
 
 input[type='checkbox']:checked {
-  border-color: #2563eb;
-  background: #eff6ff;
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
 }
 
 input[type='checkbox']:checked::before {
@@ -446,8 +446,8 @@ textarea {
 input:focus,
 select:focus,
 textarea:focus {
-  outline: 2px solid #bfdbfe;
-  border-color: #2563eb;
+  outline: 2px solid var(--color-primary-border);
+  border-color: var(--color-primary);
 }
 
 .tag-picker {
@@ -487,7 +487,7 @@ textarea:focus {
 button {
   border: 0;
   border-radius: 6px;
-  background: #2563eb;
+  background: var(--color-primary);
   color: #fff;
   padding: 10px 14px;
   font-weight: 700;

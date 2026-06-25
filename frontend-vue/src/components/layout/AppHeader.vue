@@ -15,7 +15,16 @@ const handleLogout = async () => {
 
 <template>
   <header class="header">
-    <RouterLink to="/" class="logo">ApplyMate</RouterLink>
+    <RouterLink to="/" class="logo">
+      <span class="logo-mark" aria-hidden="true">
+        <span class="briefcase-icon">
+          <span></span>
+        </span>
+      </span>
+      <span class="logo-word">
+        <span>Apply</span><span>Mate</span>
+      </span>
+    </RouterLink>
 
     <nav class="nav">
       <RouterLink to="/jobs">채용공고</RouterLink>
@@ -57,16 +66,89 @@ const handleLogout = async () => {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
+  background: var(--color-surface);
   padding: 20px 40px;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   flex: 0 0 auto;
   font-size: 24px;
-  font-weight: 700;
+  font-weight: 900;
   text-decoration: none;
-  color: #222;
+  color: #2f55d4;
+  letter-spacing: 0;
+}
+
+.logo-mark {
+  position: relative;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 8px;
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 16%), transparent 42%),
+    #4169e1;
+  box-shadow: 0 10px 22px rgb(37 99 235 / 24%);
+}
+
+.briefcase-icon {
+  position: relative;
+  display: block;
+  width: 22px;
+  height: 16px;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: inset 0 -5px 0 rgb(255 255 255 / 78%);
+}
+
+.briefcase-icon::before {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 10px;
+  height: 7px;
+  border: 3px solid #fff;
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  content: '';
+  transform: translateX(-50%);
+}
+
+.briefcase-icon::after {
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 22px;
+  height: 2px;
+  background: #4169e1;
+  opacity: 0.28;
+  content: '';
+}
+
+.briefcase-icon span {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  left: 50%;
+  width: 6px;
+  height: 4px;
+  border-radius: 0 0 2px 2px;
+  background: #4169e1;
+  opacity: 0.82;
+  transform: translateX(-50%);
+}
+
+.logo-word span:first-child {
+  color: #2f55d4;
+}
+
+.logo-word span:last-child {
+  color: #2f55d4;
 }
 
 .nav {
@@ -77,11 +159,11 @@ const handleLogout = async () => {
 
 .nav a {
   text-decoration: none;
-  color: #333;
+  color: var(--color-text-soft);
 }
 
 .nav a.router-link-active {
-  color: #2563eb;
+  color: var(--color-primary);
   font-weight: 800;
 }
 
@@ -117,22 +199,22 @@ const handleLogout = async () => {
 
 .admin-link,
 .auth-link.secondary {
-  border: 1px solid #dbeafe;
-  background: #eff6ff;
-  color: #1d4ed8;
+  border: 1px solid var(--color-primary-border);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
 }
 
 .auth-link.primary {
-  border: 1px solid #2563eb;
-  background: #2563eb;
+  border: 1px solid var(--color-primary);
+  background: var(--color-primary);
   color: #fff;
-  box-shadow: 0 8px 18px rgb(37 99 235 / 18%);
+  box-shadow: var(--shadow-action);
 }
 
 .logout-button {
-  border: 1px solid #e5e7eb;
-  background: #fff;
-  color: #374151;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-soft);
   font: inherit;
   cursor: pointer;
 }
@@ -145,12 +227,12 @@ const handleLogout = async () => {
 
 .admin-link:hover,
 .auth-link.secondary:hover {
-  border-color: #bfdbfe;
+  border-color: var(--color-primary-border);
   background: #dbeafe;
 }
 
 .auth-link.primary:hover {
-  background: #1d4ed8;
+  background: var(--color-primary-hover);
 }
 
 .logout-button:hover {
@@ -164,10 +246,10 @@ const handleLogout = async () => {
   justify-content: center;
   gap: 6px;
   min-height: 34px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: #fff;
-  color: #374151;
+  background: var(--color-surface);
+  color: var(--color-text-soft);
   font-size: 14px;
   font-weight: 800;
   line-height: 1;
@@ -181,9 +263,9 @@ const handleLogout = async () => {
 }
 
 .user-name:hover {
-  border-color: #bfdbfe;
-  background: #eff6ff;
-  color: #2563eb;
+  border-color: var(--color-primary-border);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
   transform: translateY(-1px);
 }
 

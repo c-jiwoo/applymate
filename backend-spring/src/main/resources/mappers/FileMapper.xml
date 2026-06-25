@@ -14,6 +14,7 @@
 	    file_type,
 	    mime_type,
 	    size,
+	    file_hash,
 	    created_at,
 	    updated_at,
 	    deleted_at
@@ -49,6 +50,23 @@
         )
     </insert>
 
+    <update id="restoreDeletedFile"
+            parameterType="File">
+        UPDATE files
+        SET original_name = #{originalName},
+            stored_name = #{storedName},
+            storage_path = #{storagePath},
+            file_type = #{fileType},
+            mime_type = #{mimeType},
+            size = #{size},
+            file_hash = #{fileHash},
+            updated_at = NOW(),
+            deleted_at = NULL
+        WHERE file_id = #{fileId}
+          AND user_id = #{userId}
+          AND deleted_at IS NOT NULL
+    </update>
+
     <select id="selectFileList"
             parameterType="long"
             resultType="File">
@@ -57,6 +75,184 @@
         WHERE user_id = #{userId}
           AND deleted_at IS NULL
         ORDER BY updated_at DESC
+    </select>
+
+    <select id="selectFileLinkedItems"
+            parameterType="long"
+            resultType="com.ssafy.applymate.domain.file.dto.response.FileLinkedItemResponse">
+        SELECT
+            linked.file_id,
+            linked.item_type,
+            linked.item_title,
+            linked.item_subtitle
+        FROM (
+            SELECT
+                ef.file_id,
+                '학력' AS item_type,
+                e.school_name AS item_title,
+                e.major AS item_subtitle,
+                ef.created_at
+            FROM education_files ef
+            JOIN educations e ON e.education_id = ef.education_id
+            JOIN files f ON f.file_id = ef.file_id
+            WHERE e.user_id = #{userId}
+              AND f.user_id = #{userId}
+              AND e.deleted_at IS NULL
+              AND f.deleted_at IS NULL
+              AND ef.deleted_at IS NULL
+
+            UNION ALL
+
+            SELECT
+                tf.file_id,
+                '교육' AS item_type,
+                t.name AS item_title,
+                t.institution AS item_subtitle,
+                tf.created_at
+            FROM training_files tf
+            JOIN trainings t ON t.training_id = tf.training_id
+            JOIN files f ON f.file_id = tf.file_id
+            WHERE t.user_id = #{userId}
+              AND f.user_id = #{userId}
+              AND t.deleted_at IS NULL
+              AND f.deleted_at IS NULL
+              AND tf.deleted_at IS NULL
+
+            UNION ALL
+
+            SELECT
+                cf.file_id,
+                '경력' AS item_type,
+                c.company_name AS item_title,
+                c.position AS item_subtitle,
+                cf.created_at
+            FROM career_files cf
+            JOIN careers c ON c.career_id = cf.career_id
+            JOIN files f ON f.file_id = cf.file_id
+            WHERE c.user_id = #{userId}
+              AND f.user_id = #{userId}
+              AND c.deleted_at IS NULL
+              AND f.deleted_at IS NULL
+              AND cf.deleted_at IS NULL
+
+            UNION ALL
+
+            SELECT
+                af.file_id,
+                '활동' AS item_type,
+                a.title AS item_title,
+                a.organization AS item_subtitle,
+                af.created_at
+            FROM activity_files af
+            JOIN activities a ON a.activity_id = af.activity_id
+            JOIN files f ON f.file_id = af.file_id
+            WHERE a.user_id = #{userId}
+              AND f.user_id = #{userId}
+              AND a.deleted_at IS NULL
+              AND f.deleted_at IS NULL
+              AND af.deleted_at IS NULL
+
+            UNION ALL
+
+            SELECT
+                awf.file_id,
+                '수상' AS item_type,
+                aw.name AS item_title,
+                aw.organization AS item_subtitle,
+                awf.created_at
+            FROM award_files awf
+            JOIN awards aw ON aw.award_id = awf.award_id
+            JOIN files f ON f.file_id = awf.file_id
+            WHERE aw.user_id = #{userId}
+              AND f.user_id = #{userId}
+              AND aw.deleted_at IS NULL
+              AND f.deleted_at IS NULL
+              AND awf.deleted_at IS NULL
+
+            UNION ALL
+
+            SELECT
+                cef.file_id,
+                '자격증' AS item_type,
+                ce.name AS item_title,
+                ce.issuer AS item_subtitle,
+                cef.created_at
+            FROM certification_files cef
+            JOIN certifications ce ON ce.certification_id = cef.certification_id
+            JOIN files f ON f.file_id = cef.file_id
+            WHERE ce.user_id = #{userId}
+              AND f.user_id = #{userId}
+              AND ce.deleted_at IS NULL
+              AND f.deleted_at IS NULL
+              AND cef.deleted_at IS NULL
+
+            UNION ALL
+
+            SELECT
+                lsf.file_id,
+                '어학' AS item_type,
+                ls.test_name AS item_title,
+                CONCAT_WS(' ', ls.language, ls.score) AS item_subtitle,
+                lsf.created_at
+            FROM language_score_files lsf
+            JOIN language_scores ls ON ls.language_score_id = lsf.language_score_id
+            JOIN files f ON f.file_id = lsf.file_id
+            WHERE ls.user_id = #{userId}
+              AND f.user_id = #{userId}
+              AND ls.deleted_at IS NULL
+              AND f.deleted_at IS NULL
+              AND lsf.deleted_at IS NULL
+
+            UNION ALL
+
+            SELECT
+                exf.file_id,
+                '경험' AS item_type,
+                ex.title AS item_title,
+                ex.organization AS item_subtitle,
+                exf.created_at
+            FROM experience_files exf
+            JOIN experiences ex ON ex.experience_id = exf.experience_id
+            JOIN files f ON f.file_id = exf.file_id
+            WHERE ex.user_id = #{userId}
+              AND f.user_id = #{userId}
+              AND ex.deleted_at IS NULL
+              AND f.deleted_at IS NULL
+              AND exf.deleted_at IS NULL
+
+            UNION ALL
+
+            SELECT
+                clf.file_id,
+                '자기소개서' AS item_type,
+                cl.company_name AS item_title,
+                cl.position AS item_subtitle,
+                clf.created_at
+            FROM cover_letter_files clf
+            JOIN cover_letters cl ON cl.cover_letter_id = clf.cover_letter_id
+            JOIN files f ON f.file_id = clf.file_id
+            WHERE cl.user_id = #{userId}
+              AND f.user_id = #{userId}
+              AND cl.deleted_at IS NULL
+              AND f.deleted_at IS NULL
+
+            UNION ALL
+
+            SELECT
+                apf.file_id,
+                '지원내역' AS item_type,
+                ap.company_name AS item_title,
+                ap.position AS item_subtitle,
+                apf.created_at
+            FROM application_files apf
+            JOIN applications ap ON ap.application_id = apf.application_id
+            JOIN files f ON f.file_id = apf.file_id
+            WHERE ap.user_id = #{userId}
+              AND f.user_id = #{userId}
+              AND ap.deleted_at IS NULL
+              AND f.deleted_at IS NULL
+        ) linked
+        ORDER BY linked.created_at DESC
     </select>
 
     <select id="selectFile"
@@ -95,7 +291,6 @@
 	    FROM files
 	    WHERE user_id = #{userId}
 	      AND file_hash = #{fileHash}
-	      AND deleted_at IS NULL
 	    LIMIT 1
 	</select>
 	

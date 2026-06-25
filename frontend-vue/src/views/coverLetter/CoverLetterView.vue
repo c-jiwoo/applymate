@@ -193,9 +193,6 @@ const getAiResult = (question, resultType) =>
       result.resultType === resultType && result.resultStatus === 'SUCCESS',
   )
 
-const getQuestionAnalysis = (question) =>
-  parseAiResult(getAiResult(question, 'QUESTION_ANALYSIS')?.result)
-
 const getSimilarQuestions = (question) => {
   if (Array.isArray(question.similarQuestions)) return question.similarQuestions
 
@@ -1374,19 +1371,27 @@ onBeforeUnmount(() => {
                 placeholder="회사명 또는 직무 검색"
               />
             </label>
-            <label>
-              상태
-              <select v-model="coverLetterStatusFilter">
-                <option value="">전체 상태</option>
-                <option
+            <div class="status-filter-field">
+              <span>상태</span>
+              <div class="status-segmented" aria-label="자기소개서 상태 필터">
+                <button
+                  type="button"
+                  :class="{ active: coverLetterStatusFilter === '' }"
+                  @click="coverLetterStatusFilter = ''"
+                >
+                  전체
+                </button>
+                <button
                   v-for="option in coverLetterStatusOptions"
                   :key="option.value"
-                  :value="option.value"
+                  type="button"
+                  :class="{ active: coverLetterStatusFilter === option.value }"
+                  @click="coverLetterStatusFilter = option.value"
                 >
                   {{ option.label }}
-                </option>
-              </select>
-            </label>
+                </button>
+              </div>
+            </div>
           </div>
 
           <p
@@ -1416,6 +1421,9 @@ onBeforeUnmount(() => {
                 >
                   <div class="cover-letter-card-header">
                     <label class="status-select-label" aria-label="자기소개서 상태" @click.stop>
+                      <span class="status-select-text">
+                        {{ getCoverLetterStatusLabel(coverLetter.status) }}
+                      </span>
                       <select
                         class="status-select"
                         :value="coverLetter.status"
@@ -2066,7 +2074,7 @@ onBeforeUnmount(() => {
 
 .eyebrow {
   margin: 0 0 6px;
-  color: #2563eb;
+  color: var(--color-primary);
   font-size: 13px;
   font-weight: 700;
 }
@@ -2153,7 +2161,7 @@ h1 {
 
 .list-controls {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -2168,8 +2176,17 @@ h1 {
   font-weight: 800;
 }
 
-.list-controls input,
-.list-controls select {
+.status-filter-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.list-controls input {
   width: 100%;
   box-sizing: border-box;
   border: 1px solid #d1d5db;
@@ -2177,6 +2194,34 @@ h1 {
   color: #111827;
   font: inherit;
   padding: 10px 11px;
+}
+
+.status-segmented {
+  display: inline-grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  border: 1px solid var(--color-primary-border);
+  border-radius: 8px;
+  background: var(--color-primary-soft);
+  padding: 4px;
+}
+
+.status-segmented button {
+  min-height: 34px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-primary-hover);
+  font-size: 13px;
+  font-weight: 800;
+  padding: 7px 9px;
+  white-space: nowrap;
+}
+
+.status-segmented button.active {
+  background: var(--color-primary);
+  color: #fff;
+  box-shadow: 0 6px 14px rgb(37 99 235 / 18%);
 }
 
 .cover-letter-card {
@@ -2202,6 +2247,7 @@ h1 {
 }
 
 .status-select-label {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -2210,16 +2256,37 @@ h1 {
   font-weight: 800;
 }
 
-.status-select {
-  width: auto;
-  min-width: 92px;
+.status-select-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border: 1px solid #bbf7d0;
   border-radius: 999px;
   background: #dcfce7;
   color: #166534;
   font-size: 12px;
   font-weight: 800;
-  padding: 4px 8px;
+  padding: 5px 24px 5px 9px;
+}
+
+.status-select-text::after {
+  position: absolute;
+  right: 9px;
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  content: '';
+  transform: rotate(45deg) translateY(-2px);
+}
+
+.status-select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
 }
 
 .back-button {
@@ -2230,7 +2297,7 @@ h1 {
 .cover-letter-card.active,
 .cover-letter-card:hover,
 .question-card.active {
-  border-color: #2563eb;
+  border-color: var(--color-primary);
   background: #f8fbff;
 }
 
@@ -2438,8 +2505,8 @@ dd {
 }
 
 .question-card.active {
-  border-color: #2563eb;
-  background: #eff6ff;
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
 }
 
 .ai-chip {
@@ -2525,10 +2592,10 @@ dd {
   place-items: center;
   width: 28px;
   height: 28px;
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--color-primary-border);
   border-radius: 999px;
   background: #fff;
-  color: #2563eb;
+  color: var(--color-primary);
   font-size: 14px;
   line-height: 1;
   padding: 0;
@@ -2574,7 +2641,7 @@ dd {
   display: block;
   max-width: calc(100% - 76px);
   margin-bottom: 6px;
-  color: #2563eb;
+  color: var(--color-primary);
   font-size: 12px;
   font-weight: 800;
 }
@@ -2593,8 +2660,8 @@ dd {
 
 .answer-toggle-button {
   margin-bottom: 8px;
-  border: 1px solid #bfdbfe;
-  background: #eff6ff;
+  border: 1px solid var(--color-primary-border);
+  background: var(--color-primary-soft);
   color: #1d4ed8;
   font-size: 12px;
   padding: 6px 9px;
@@ -2605,7 +2672,7 @@ dd {
 }
 
 .similar-float-item small {
-  color: #2563eb;
+  color: var(--color-primary);
   font-weight: 800;
 }
 
@@ -2684,9 +2751,9 @@ dd {
   place-items: center;
   width: 32px;
   height: 32px;
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--color-primary-border);
   border-radius: 50%;
-  background: #eff6ff;
+  background: var(--color-primary-soft);
   color: #1d4ed8;
   font-size: 18px;
   line-height: 1;
@@ -2803,7 +2870,7 @@ dd {
 button {
   border: 0;
   border-radius: 6px;
-  background: #2563eb;
+  background: var(--color-primary);
   color: #fff;
   padding: 10px 14px;
   font-weight: 700;
@@ -3124,7 +3191,7 @@ input[type='checkbox'] {
   place-content: center;
   flex: 0 0 auto;
   appearance: none;
-  border-color: #bfdbfe;
+  border-color: var(--color-primary-border);
   border-radius: 5px;
   background: #fff;
   padding: 0;
@@ -3135,15 +3202,15 @@ input[type='checkbox']::before {
   width: 10px;
   height: 10px;
   border-radius: 3px;
-  background: #2563eb;
+  background: var(--color-primary);
   content: '';
   transform: scale(0);
   transition: transform 120ms ease;
 }
 
 input[type='checkbox']:checked {
-  border-color: #2563eb;
-  background: #eff6ff;
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
 }
 
 input[type='checkbox']:checked::before {
@@ -3157,8 +3224,8 @@ textarea {
 input:focus,
 select:focus,
 textarea:focus {
-  outline: 2px solid #bfdbfe;
-  border-color: #2563eb;
+  outline: 2px solid var(--color-primary-border);
+  border-color: var(--color-primary);
 }
 
 .actions {

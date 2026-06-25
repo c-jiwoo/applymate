@@ -83,15 +83,15 @@ const handleSubmit = async () => {
   place-items: start center;
   min-height: calc(100vh - 96px);
   padding: 48px 16px;
-  color: #1f2937;
+  color: var(--color-text);
 }
 
 .auth-panel {
   width: min(100%, 420px);
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 18px 45px rgb(15 23 42 / 8%);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
   padding: 28px;
 }
 
@@ -101,7 +101,7 @@ const handleSubmit = async () => {
 
 .auth-header p {
   margin: 0 0 6px;
-  color: #2563eb;
+  color: var(--color-primary);
   font-size: 13px;
   font-weight: 800;
 }
@@ -122,7 +122,7 @@ label {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  color: #374151;
+  color: var(--color-text-soft);
   font-size: 14px;
   font-weight: 800;
 }
@@ -131,8 +131,8 @@ input {
   box-sizing: border-box;
   width: 100%;
   border: 1px solid #d1d5db;
-  border-radius: 8px;
-  color: #111827;
+  border-radius: var(--radius-md);
+  color: var(--color-text);
   font: inherit;
   padding: 12px;
   transition:
@@ -142,20 +142,20 @@ input {
 
 input:focus {
   outline: none;
-  border-color: #2563eb;
+  border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgb(37 99 235 / 14%);
 }
 
 button {
   border: 0;
-  border-radius: 8px;
-  background: #2563eb;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
   color: #fff;
   font: inherit;
   font-weight: 800;
   padding: 12px 16px;
   cursor: pointer;
-  box-shadow: 0 10px 20px rgb(37 99 235 / 18%);
+  box-shadow: var(--shadow-action);
   transition:
     background 160ms ease,
     transform 160ms ease,
@@ -163,7 +163,7 @@ button {
 }
 
 button:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: var(--color-primary-hover);
   transform: translateY(-1px);
   box-shadow: 0 14px 24px rgb(37 99 235 / 22%);
 }
@@ -175,9 +175,9 @@ button:disabled {
 
 .error-message {
   margin: 0;
-  border-radius: 8px;
-  background: #fef2f2;
-  color: #dc2626;
+  border-radius: var(--radius-md);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
   font-size: 14px;
   font-weight: 700;
   padding: 10px 12px;

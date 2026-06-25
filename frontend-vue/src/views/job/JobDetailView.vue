@@ -234,14 +234,14 @@ onMounted(loadJobDetail)
 
 <style scoped>
 .job-detail-page {
-  color: #1f2937;
+  color: var(--color-text);
 }
 
 .back-button {
   display: inline-flex;
   width: fit-content;
   border-radius: 6px;
-  background: #1f2937;
+  background: var(--color-text);
   color: #fff;
   padding: 10px 14px;
   font-weight: 700;
@@ -273,8 +273,8 @@ p {
   display: inline-flex;
   width: fit-content;
   border-radius: 999px;
-  background: #dcfce7;
-  color: #166534;
+  background: var(--color-success-soft);
+  color: var(--color-success);
   font-size: 12px;
   font-weight: 800;
   padding: 4px 8px;
@@ -289,7 +289,7 @@ p {
 .sub-info,
 .status-message {
   margin-bottom: 0;
-  color: #6b7280;
+  color: var(--color-muted);
 }
 
 .header-actions,
@@ -316,10 +316,10 @@ p {
 }
 
 .ai-result-section {
-  border: 1px solid #dbeafe;
+  border: 1px solid var(--color-ai-border);
   border-radius: 8px;
-  background: #f8fbff;
-  box-shadow: 0 12px 30px rgb(37 99 235 / 8%);
+  background: var(--color-ai-soft);
+  box-shadow: 0 12px 30px rgb(79 70 229 / 8%);
   padding: 16px;
 }
 
@@ -327,8 +327,8 @@ p {
   display: inline-flex;
   width: fit-content;
   border-radius: 999px;
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--color-ai-border);
+  color: var(--color-ai);
   font-size: 12px;
   font-weight: 800;
   margin-bottom: 8px;
@@ -338,7 +338,7 @@ p {
 .primary-link {
   border: 0;
   border-radius: 6px;
-  background: #2563eb;
+  background: var(--color-primary);
   color: #fff;
   padding: 11px 16px;
   font: inherit;
@@ -365,24 +365,24 @@ p {
 
 .summary-grid div,
 .summary-card {
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--color-surface);
   padding: 12px;
 }
 
 .ai-result-card {
-  border-color: #bfdbfe;
-  background: #fff;
+  border-color: var(--color-ai-border);
+  background: var(--color-surface);
 }
 
 .ai-result-card h4 {
-  color: #1d4ed8;
+  color: var(--color-ai);
 }
 
 .summary-grid dt {
   margin-bottom: 5px;
-  color: #6b7280;
+  color: var(--color-muted);
   font-size: 13px;
 }
 
@@ -402,7 +402,7 @@ p {
 
 .summary-card p {
   margin-bottom: 0;
-  color: #4b5563;
+  color: var(--color-text-soft);
   line-height: 1.6;
   white-space: pre-wrap;
 }
@@ -416,8 +416,8 @@ p {
 
 .keyword-chips span {
   border-radius: 999px;
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--color-ai-border);
+  color: var(--color-ai);
   font-size: 12px;
   font-weight: 800;
   line-height: 1.4;
@@ -425,22 +425,22 @@ p {
 }
 
 .original-block {
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--color-surface);
   padding: 14px;
 }
 
 .original-block p,
 .empty-message {
   margin-bottom: 0;
-  color: #4b5563;
+  color: var(--color-text-soft);
   line-height: 1.7;
   white-space: pre-wrap;
 }
 
 .error-message {
-  color: #dc2626;
+  color: var(--color-danger);
   font-weight: 700;
 }
 

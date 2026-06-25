@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,6 +14,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.multipart.MultipartFile;
 
 import com.ssafy.applymate.domain.file.dto.request.FileTypeUpdateRequest;
+import com.ssafy.applymate.domain.file.dto.response.FileLinkedItemResponse;
 import com.ssafy.applymate.domain.file.dto.response.FileResourceResponse;
 import com.ssafy.applymate.domain.file.dto.response.FileResponse;
 import com.ssafy.applymate.domain.file.entity.File;
@@ -48,6 +51,36 @@ public class FileServiceImpl implements FileService {
         File existingFile = fileMapper.selectFileByUserIdAndFileHash(userId, fileHash);
 
         if (existingFile != null) {
+            if (existingFile.getDeletedAt() != null) {
+                StoredFile restoredStoredFile = fileStorageService.store(multipartFile);
+
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCompletion(int status) {
+                        if (status == STATUS_ROLLED_BACK) {
+                            fileStorageService.delete(restoredStoredFile.getStoragePath());
+                        }
+                    }
+                });
+
+                existingFile.setOriginalName(restoredStoredFile.getOriginalName());
+                existingFile.setStoredName(restoredStoredFile.getStoredName());
+                existingFile.setStoragePath(restoredStoredFile.getStoragePath());
+                existingFile.setFileType(fileType);
+                existingFile.setMimeType(restoredStoredFile.getMimeType());
+                existingFile.setSize(restoredStoredFile.getSize());
+                existingFile.setFileHash(fileHash);
+                existingFile.setDeletedAt(null);
+
+                int result = fileMapper.restoreDeletedFile(existingFile);
+
+                if (result == 0) {
+                    throw new ApplyMateException(ErrorCode.FILE_UPLOAD_FAILED);
+                }
+
+                return FileResponse.from(existingFile);
+            }
+
             if (fileType != null && existingFile.getFileType() != fileType) {
                 int result = fileMapper.updateFileType(
                         userId,
@@ -98,9 +131,16 @@ public class FileServiceImpl implements FileService {
     @Override
     @Transactional(readOnly = true)
     public List<FileResponse> getFileList(Long userId) {
+        Map<Long, List<FileLinkedItemResponse>> linkedItemsByFileId = fileMapper.selectFileLinkedItems(userId)
+                .stream()
+                .collect(Collectors.groupingBy(FileLinkedItemResponse::getFileId));
+
         return fileMapper.selectFileList(userId)
                 .stream()
-                .map(FileResponse::from)
+                .map(file -> FileResponse.from(
+                        file,
+                        linkedItemsByFileId.getOrDefault(file.getFileId(), List.of())
+                ))
                 .toList();
     }
 

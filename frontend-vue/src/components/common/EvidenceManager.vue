@@ -25,7 +25,7 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['upload', 'connect', 'remove', 'download'])
+const emit = defineEmits(['upload', 'connect', 'remove', 'download', 'preview'])
 
 const uploadFile = ref(null)
 const uploadFileType = ref(props.defaultFileType)
@@ -89,11 +89,10 @@ const getFileTypeLabel = (fileType) => fileTypeLabelMap[fileType] || '기타'
   <section class="evidence-panel">
     <div class="section-title">
       <div>
-        <p>File</p>
         <h3>증빙자료</h3>
       </div>
       <div class="section-actions">
-        <span>{{ files.length }}개 연결됨</span>
+        <span>{{ files.length }}개</span>
         <button type="button" :disabled="disabled" @click="openFileModal">
           파일 추가
         </button>
@@ -106,12 +105,20 @@ const getFileTypeLabel = (fileType) => fileTypeLabelMap[fileType] || '기타'
 
     <div v-else class="file-list">
       <article v-for="file in files" :key="file.fileId" class="file-row">
+        <span class="file-icon" aria-hidden="true"></span>
         <div class="file-info">
-          <strong>{{ file.originalName }}</strong>
-          <p>{{ getFileTypeLabel(file.fileType) }} · {{ formatSize(file.size) }}</p>
+          <strong :title="file.originalName">{{ file.originalName }}</strong>
+          <div class="file-meta">
+            <span>{{ getFileTypeLabel(file.fileType) }}</span>
+            <span>{{ formatSize(file.size) }}</span>
+          </div>
         </div>
         <div class="row-actions">
+          <button type="button" class="secondary-button" @click="$emit('preview', file)">
+            보기
+          </button>
           <button type="button" class="secondary-button" @click="$emit('download', file)">
+            <span aria-hidden="true">↓</span>
             다운로드
           </button>
           <button type="button" class="danger-button" @click="$emit('remove', file.fileId)">
@@ -166,7 +173,13 @@ const getFileTypeLabel = (fileType) => fileTypeLabelMap[fileType] || '기타'
           </label>
           <label>
             새 파일
-            <input type="file" :disabled="disabled" @change="handleFileChange" />
+            <span class="file-picker">
+              <input type="file" :disabled="disabled" @change="handleFileChange" />
+              <span class="file-picker-button">파일 선택</span>
+              <span class="file-picker-name">
+                {{ uploadFile?.name || '선택된 파일 없음' }}
+              </span>
+            </span>
           </label>
           <button type="submit" :disabled="disabled || !uploadFile">업로드</button>
         </form>
@@ -199,17 +212,16 @@ const getFileTypeLabel = (fileType) => fileTypeLabelMap[fileType] || '기타'
 <style scoped>
 .evidence-panel {
   display: grid;
-  gap: 16px;
-  margin-top: 22px;
-  border: 1px solid #e5e7eb;
+  gap: 10px;
+  margin-top: 18px;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: #fbfdff;
-  padding: 18px;
+  background: var(--color-page);
+  padding: 12px;
 }
 
 .section-title,
 .section-actions,
-.file-row,
 .row-actions,
 .modal-header {
   display: flex;
@@ -218,14 +230,14 @@ const getFileTypeLabel = (fileType) => fileTypeLabelMap[fileType] || '기타'
 
 .section-title,
 .modal-header {
-  justify-content: space-between;
-  gap: 12px;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.section-title p,
 .modal-header p {
   margin: 0 0 4px;
-  color: #2563eb;
+  color: var(--color-primary);
   font-size: 12px;
   font-weight: 800;
 }
@@ -233,42 +245,81 @@ const getFileTypeLabel = (fileType) => fileTypeLabelMap[fileType] || '기타'
 .section-title h3,
 .modal-header h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .section-actions {
+  width: 100%;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.section-actions button {
+  padding: 7px 10px;
 }
 
 .section-actions span {
   border-radius: 999px;
-  background: #eef2ff;
-  color: #3730a3;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
   font-size: 12px;
   font-weight: 800;
-  padding: 5px 9px;
+  padding: 4px 8px;
 }
 
 .empty-message,
-.file-row p,
 .form-title p {
-  color: #6b7280;
+  color: var(--color-muted);
+}
+
+.empty-message {
+  margin: 0;
+  border: 1px dashed var(--color-primary-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  font-size: 13px;
+  padding: 12px;
 }
 
 .file-list {
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 
 .file-row {
-  justify-content: space-between;
-  gap: 12px;
-  border: 1px solid #dbeafe;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px 8px;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: #fff;
-  padding: 12px;
+  background: var(--color-surface);
+  padding: 10px;
+}
+
+.file-icon {
+  position: relative;
+  display: block;
+  width: 30px;
+  height: 34px;
+  border: 1px solid var(--color-primary-border);
+  border-radius: 7px;
+  background: var(--color-primary-soft);
+}
+
+.file-icon::before {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  width: 14px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  box-shadow:
+    0 7px 0 rgb(37 99 235 / 45%),
+    0 14px 0 rgb(37 99 235 / 28%);
+  content: '';
 }
 
 .file-info {
@@ -278,19 +329,37 @@ const getFileTypeLabel = (fileType) => fileTypeLabelMap[fileType] || '기타'
 .file-info strong {
   display: block;
   overflow: hidden;
-  color: #111827;
+  color: var(--color-text);
+  font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.file-row p {
-  margin: 5px 0 0;
+.file-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.file-meta span {
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 7px;
 }
 
 .row-actions {
+  grid-column: 2;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.row-actions button {
+  min-width: 48px;
 }
 
 .file-modal-backdrop {
@@ -310,7 +379,7 @@ const getFileTypeLabel = (fileType) => fileTypeLabelMap[fileType] || '기타'
   max-height: min(92vh, 820px);
   overflow: auto;
   border-radius: 8px;
-  background: #fff;
+  background: var(--color-surface);
   padding: 22px;
 }
 
@@ -319,9 +388,9 @@ const getFileTypeLabel = (fileType) => fileTypeLabelMap[fileType] || '기타'
   grid-template-columns: minmax(0, 150px) minmax(0, 1fr) auto;
   gap: 10px;
   align-items: end;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: #f9fafb;
+  background: var(--color-page);
   padding: 14px;
 }
 
@@ -353,7 +422,7 @@ label {
   min-width: 0;
   flex-direction: column;
   gap: 6px;
-  color: #374151;
+  color: var(--color-text-soft);
   font-size: 13px;
   font-weight: 800;
 }
@@ -364,18 +433,71 @@ select {
   box-sizing: border-box;
   border: 1px solid #d1d5db;
   border-radius: 6px;
-  background: #fff;
-  color: #111827;
+  background: var(--color-surface);
+  color: var(--color-text);
   font: inherit;
   padding: 9px 10px;
 }
 
+.file-picker {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: var(--color-surface);
+  padding: 5px;
+}
+
+.file-picker input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.file-picker-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+  font-size: 13px;
+  font-weight: 800;
+  padding: 6px 9px;
+}
+
+.file-picker-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-picker:focus-within {
+  outline: 2px solid var(--color-primary-border);
+  border-color: var(--color-primary);
+}
+
 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   border: 0;
   border-radius: 6px;
-  background: #2563eb;
+  background: var(--color-primary);
   color: #fff;
-  padding: 9px 12px;
+  padding: 8px 10px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -391,24 +513,26 @@ button:disabled {
   width: 34px;
   height: 34px;
   border: 1px solid #d1d5db;
-  background: #fff;
-  color: #111827;
+  background: var(--color-surface);
+  color: var(--color-text);
   padding: 0;
 }
 
 .secondary-button {
-  background: #1f2937;
+  border: 1px solid var(--color-primary-border);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
 }
 
 .danger-button {
-  background: #dc2626;
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 
 @media (max-width: 760px) {
   .section-title,
   .file-row {
     align-items: stretch;
-    flex-direction: column;
   }
 
   .section-actions,
