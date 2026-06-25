@@ -40,6 +40,7 @@ public enum ErrorCode {
     INVALID_FILE_TYPE(HttpStatus.BAD_REQUEST, "FILE_009", "파일 타입이 올바르지 않습니다."),
     FILE_LINK_FAILED(HttpStatus.BAD_REQUEST, "FILE_010", "파일 연결에 실패했습니다."),
     FILE_UNLINK_FAILED(HttpStatus.NOT_FOUND, "FILE_011", "파일 연결 정보를 찾을 수 없습니다."),
+    FILE_UPDATE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "FILE_012", "파일 수정에 실패했습니다."),
 
     // Resume
     RESUME_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "RESUME_001", "이력 항목을 찾을 수 없습니다."),

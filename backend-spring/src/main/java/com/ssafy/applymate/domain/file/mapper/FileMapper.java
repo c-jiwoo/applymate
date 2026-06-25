@@ -6,6 +6,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import com.ssafy.applymate.domain.file.entity.File;
+import com.ssafy.applymate.domain.file.entity.FileType;
 
 @Mapper
 public interface FileMapper {
@@ -14,5 +15,16 @@ public interface FileMapper {
     List<File> selectFileList(Long userId);
     File selectFile(@Param("userId") Long userId, @Param("fileId") Long fileId);
     int deleteFile(@Param("userId") Long userId, @Param("fileId") Long fileId);
+    
+    File selectFileByUserIdAndFileHash(
+            @Param("userId") Long userId,
+            @Param("fileHash") String fileHash
+    );
+    
+    int updateFileType(
+            @Param("userId") Long userId,
+            @Param("fileId") Long fileId,
+            @Param("fileType") FileType fileType
+    );
     
 }

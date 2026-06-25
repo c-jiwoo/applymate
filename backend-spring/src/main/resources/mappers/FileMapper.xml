@@ -31,6 +31,7 @@
             file_type,
             mime_type,
             size,
+            file_hash,
             created_at,
             updated_at
         )
@@ -42,6 +43,7 @@
             #{fileType},
             #{mimeType},
             #{size},
+            #{fileHash},
             NOW(),
             NOW()
         )
@@ -74,5 +76,37 @@
           AND user_id = #{userId}
           AND deleted_at IS NULL
     </update>
+    
+	<select id="selectFileByUserIdAndFileHash"
+	        resultType="File">
+	    SELECT
+	        file_id,
+	        user_id,
+	        original_name,
+	        stored_name,
+	        storage_path,
+	        file_type,
+	        mime_type,
+	        size,
+	        file_hash,
+	        created_at,
+	        updated_at,
+	        deleted_at
+	    FROM files
+	    WHERE user_id = #{userId}
+	      AND file_hash = #{fileHash}
+	      AND deleted_at IS NULL
+	    LIMIT 1
+	</select>
+	
+	<update id="updateFileType">
+	    UPDATE files
+	    SET
+	        file_type = #{fileType},
+	        updated_at = NOW()
+	    WHERE user_id = #{userId}
+	      AND file_id = #{fileId}
+	      AND deleted_at IS NULL
+	</update>
 
 </mapper>
