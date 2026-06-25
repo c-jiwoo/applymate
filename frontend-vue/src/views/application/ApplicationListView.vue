@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import NotificationModal from '@/components/common/NotificationModal.vue'
+import EvidenceManager from '@/components/common/EvidenceManager.vue'
 import {
   connectApplicationFile,
   createApplication,
@@ -28,6 +29,7 @@ import { useNotification } from '@/composables/useNotification'
 const applications = ref([])
 const jobs = ref([])
 const files = ref([])
+const applicationFileMap = ref({})
 const selectedApplicationId = ref(null)
 const selectedFiles = ref([])
 const linkedCoverLetter = ref(null)
@@ -203,6 +205,20 @@ const loadApplications = async ({ keepSelection = true } = {}) => {
 
   try {
     applications.value = await fetchApplications()
+
+    const fileEntries = await Promise.all(
+      applications.value.map(async (application) => {
+        try {
+          const applicationFiles = await fetchApplicationFiles(application.applicationId)
+          return [application.applicationId, applicationFiles]
+        } catch {
+          return [application.applicationId, []]
+        }
+      }),
+    )
+
+    applicationFileMap.value = Object.fromEntries(fileEntries)
+
     selectedApplicationId.value = null
     selectedFiles.value = []
     linkedCoverLetter.value = null
@@ -425,6 +441,46 @@ const downloadLinkedFile = async (file) => {
   }
 }
 
+const refreshApplicationFiles = async (applicationId) => {
+  const applicationFiles = await fetchApplicationFiles(applicationId)
+
+  applicationFileMap.value = {
+    ...applicationFileMap.value,
+    [applicationId]: applicationFiles,
+  }
+
+  await loadFiles()
+}
+
+const handleApplicationFileUpload = async (applicationId, { file, fileType }) => {
+  await uploadApplicationFile(applicationId, file, fileType)
+  notify('제출 파일이 업로드되었습니다.')
+  await refreshApplicationFiles(applicationId)
+}
+
+const handleApplicationFileConnect = async (applicationId, fileId) => {
+  await connectApplicationFile(applicationId, fileId)
+  notify('기존 파일이 연결되었습니다.')
+  await refreshApplicationFiles(applicationId)
+}
+
+const handleApplicationFileRemove = async (applicationId, fileId) => {
+  await deleteApplicationFile(applicationId, fileId)
+  notify('파일 연결이 해제되었습니다.')
+  await refreshApplicationFiles(applicationId)
+}
+
+const handleApplicationFileDownload = async (file) => {
+  const { blob } = await downloadFileBlob(file.fileId)
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+
+  anchor.href = url
+  anchor.download = file.originalName || `file-${file.fileId}`
+  anchor.click()
+  URL.revokeObjectURL(url)
+}
+
 onMounted(async () => {
   isLoading.value = true
   await loadFiles()
@@ -555,6 +611,17 @@ watch(successMessage, (message) => {
               <h3>메모</h3>
               <p>{{ application.memo || '등록된 메모가 없습니다.' }}</p>
             </section>
+            <div class="application-evidence-section">
+              <EvidenceManager
+                :files="applicationFileMap[application.applicationId] || []"
+                :available-files="files"
+                default-file-type="APPLICATION"
+                @upload="(payload) => handleApplicationFileUpload(application.applicationId, payload)"
+                @connect="(fileId) => handleApplicationFileConnect(application.applicationId, fileId)"
+                @remove="(fileId) => handleApplicationFileRemove(application.applicationId, fileId)"
+                @download="handleApplicationFileDownload"
+              />
+            </div>
           </article>
         </div>
       </section>
@@ -907,6 +974,18 @@ dd {
   color: #4b5563;
   line-height: 1.6;
   white-space: pre-line;
+}
+
+.application-evidence-section {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 18px;
+}
+
+.application-evidence-section :deep(.evidence-manager),
+.application-evidence-section :deep(.file-section) {
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .file-actions {
