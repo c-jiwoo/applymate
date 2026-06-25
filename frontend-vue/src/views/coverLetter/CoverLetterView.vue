@@ -3118,7 +3118,36 @@ textarea {
 }
 
 input[type='checkbox'] {
-  width: auto;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-content: center;
+  flex: 0 0 auto;
+  appearance: none;
+  border-color: #bfdbfe;
+  border-radius: 5px;
+  background: #fff;
+  padding: 0;
+  cursor: pointer;
+}
+
+input[type='checkbox']::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: #2563eb;
+  content: '';
+  transform: scale(0);
+  transition: transform 120ms ease;
+}
+
+input[type='checkbox']:checked {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+input[type='checkbox']:checked::before {
+  transform: scale(1);
 }
 
 textarea {
