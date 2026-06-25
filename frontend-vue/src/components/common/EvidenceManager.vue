@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { fileTypeLabelMap, fileTypes } from '@/constants/file'
 
 const props = defineProps({
@@ -31,6 +31,11 @@ const uploadFile = ref(null)
 const uploadFileType = ref(props.defaultFileType)
 const selectedFileId = ref('')
 const isFileModalOpen = ref(false)
+const isFileTypeMenuOpen = ref(false)
+const isConnectFileMenuOpen = ref(false)
+const fileTypeMenuRef = ref(null)
+const connectFileMenuRef = ref(null)
+const getFileTypeLabel = (fileType) => fileTypeLabelMap[fileType] || '기타'
 
 const linkedFileIds = computed(
   () => new Set(props.files.map((file) => Number(file.fileId))),
@@ -42,6 +47,16 @@ const connectableFiles = computed(() =>
     return isUnlinked
   }),
 )
+const selectedUploadFileTypeLabel = computed(() =>
+  getFileTypeLabel(uploadFileType.value),
+)
+const selectedConnectFileLabel = computed(() => {
+  const selectedFile = connectableFiles.value.find(
+    (file) => Number(file.fileId) === Number(selectedFileId.value),
+  )
+
+  return selectedFile?.originalName || '파일 선택'
+})
 
 const openFileModal = () => {
   if (props.disabled) return
@@ -50,6 +65,47 @@ const openFileModal = () => {
 
 const closeFileModal = () => {
   isFileModalOpen.value = false
+  isFileTypeMenuOpen.value = false
+  isConnectFileMenuOpen.value = false
+}
+
+const toggleFileTypeMenu = () => {
+  if (props.disabled) return
+  isFileTypeMenuOpen.value = !isFileTypeMenuOpen.value
+  isConnectFileMenuOpen.value = false
+}
+
+const selectUploadFileType = (fileType) => {
+  uploadFileType.value = fileType
+  isFileTypeMenuOpen.value = false
+}
+
+const toggleConnectFileMenu = () => {
+  if (props.disabled || !connectableFiles.value.length) return
+  isConnectFileMenuOpen.value = !isConnectFileMenuOpen.value
+  isFileTypeMenuOpen.value = false
+}
+
+const selectConnectFile = (fileId) => {
+  selectedFileId.value = fileId
+  isConnectFileMenuOpen.value = false
+}
+
+const closeMenus = () => {
+  isFileTypeMenuOpen.value = false
+  isConnectFileMenuOpen.value = false
+}
+
+const handleDocumentClick = (event) => {
+  if (!isFileTypeMenuOpen.value && !isConnectFileMenuOpen.value) return
+
+  const target = event.target
+  const isInsideFileTypeMenu = fileTypeMenuRef.value?.contains(target)
+  const isInsideConnectFileMenu = connectFileMenuRef.value?.contains(target)
+
+  if (!isInsideFileTypeMenu && !isInsideConnectFileMenu) {
+    closeMenus()
+  }
 }
 
 const handleFileChange = (event) => {
@@ -72,6 +128,7 @@ const submitConnect = () => {
 
   emit('connect', Number(selectedFileId.value))
   selectedFileId.value = ''
+  isConnectFileMenuOpen.value = false
   closeFileModal()
 }
 
@@ -82,7 +139,13 @@ const formatSize = (size) => {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
-const getFileTypeLabel = (fileType) => fileTypeLabelMap[fileType] || '기타'
+onMounted(() => {
+  document.addEventListener('click', handleDocumentClick)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', handleDocumentClick)
+})
 </script>
 
 <template>
@@ -146,7 +209,7 @@ const getFileTypeLabel = (fileType) => fileTypeLabelMap[fileType] || '기타'
             aria-label="닫기"
             @click="closeFileModal"
           >
-            x
+            ×
           </button>
         </div>
 
@@ -159,18 +222,34 @@ const getFileTypeLabel = (fileType) => fileTypeLabelMap[fileType] || '기타'
             <strong>새 파일 업로드</strong>
             <p>새 증빙자료를 업로드하고 바로 연결합니다.</p>
           </div>
-          <label v-if="showFileType">
-            파일 유형
-            <select v-model="uploadFileType" :disabled="disabled">
-              <option
-                v-for="fileType in fileTypes"
-                :key="fileType.value"
-                :value="fileType.value"
+          <div v-if="showFileType" class="form-field">
+            <span>파일 유형</span>
+            <div ref="fileTypeMenuRef" class="custom-menu-wrap">
+              <button
+                type="button"
+                class="custom-menu-trigger"
+                :disabled="disabled"
+                :aria-expanded="isFileTypeMenuOpen"
+                aria-haspopup="listbox"
+                @click="toggleFileTypeMenu"
               >
-                {{ fileType.label }}
-              </option>
-            </select>
-          </label>
+                {{ selectedUploadFileTypeLabel }}
+              </button>
+              <div v-if="isFileTypeMenuOpen" class="custom-menu" role="listbox">
+                <button
+                  v-for="fileType in fileTypes"
+                  :key="fileType.value"
+                  type="button"
+                  role="option"
+                  :aria-selected="uploadFileType === fileType.value"
+                  :class="{ active: uploadFileType === fileType.value }"
+                  @click="selectUploadFileType(fileType.value)"
+                >
+                  {{ fileType.label }}
+                </button>
+              </div>
+            </div>
+          </div>
           <label>
             새 파일
             <span class="file-picker">
@@ -189,19 +268,38 @@ const getFileTypeLabel = (fileType) => fileTypeLabelMap[fileType] || '기타'
             <strong>기존 파일 연결</strong>
             <p>이미 업로드된 파일을 선택해 연결합니다.</p>
           </div>
-          <label>
-            파일 선택
-            <select v-model="selectedFileId" :disabled="disabled">
-              <option value="">파일 선택</option>
-              <option
-                v-for="file in connectableFiles"
-                :key="file.fileId"
-                :value="file.fileId"
+          <div class="form-field">
+            <span>파일 선택</span>
+            <div ref="connectFileMenuRef" class="custom-menu-wrap">
+              <button
+                type="button"
+                class="custom-menu-trigger"
+                :disabled="disabled || !connectableFiles.length"
+                :aria-expanded="isConnectFileMenuOpen"
+                aria-haspopup="listbox"
+                @click="toggleConnectFileMenu"
               >
-                {{ file.originalName }}
-              </option>
-            </select>
-          </label>
+                {{
+                  connectableFiles.length
+                    ? selectedConnectFileLabel
+                    : '연결 가능한 파일 없음'
+                }}
+              </button>
+              <div v-if="isConnectFileMenuOpen" class="custom-menu" role="listbox">
+                <button
+                  v-for="file in connectableFiles"
+                  :key="file.fileId"
+                  type="button"
+                  role="option"
+                  :aria-selected="Number(selectedFileId) === Number(file.fileId)"
+                  :class="{ active: Number(selectedFileId) === Number(file.fileId) }"
+                  @click="selectConnectFile(file.fileId)"
+                >
+                  {{ file.originalName }}
+                </button>
+              </div>
+            </div>
+          </div>
           <button type="submit" :disabled="disabled || !selectedFileId">연결</button>
         </form>
       </div>
@@ -228,11 +326,16 @@ const getFileTypeLabel = (fileType) => fileTypeLabelMap[fileType] || '기타'
   align-items: center;
 }
 
-.section-title,
-.modal-header {
+.section-title {
   align-items: flex-start;
   flex-direction: column;
   gap: 10px;
+}
+
+.modal-header {
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
 }
 
 .modal-header p {
@@ -417,7 +520,8 @@ const getFileTypeLabel = (fileType) => fileTypeLabelMap[fileType] || '기타'
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
-label {
+label,
+.form-field {
   display: flex;
   min-width: 0;
   flex-direction: column;
@@ -427,8 +531,7 @@ label {
   font-weight: 800;
 }
 
-input,
-select {
+input {
   width: 100%;
   box-sizing: border-box;
   border: 1px solid #d1d5db;
@@ -437,6 +540,65 @@ select {
   color: var(--color-text);
   font: inherit;
   padding: 9px 10px;
+}
+
+.custom-menu-wrap {
+  position: relative;
+}
+
+.custom-menu-trigger {
+  position: relative;
+  width: 100%;
+  min-height: 38px;
+  justify-content: flex-start;
+  border: 1px solid var(--color-primary-border);
+  border-radius: 6px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+  padding: 8px 30px 8px 10px;
+  text-align: left;
+}
+
+.custom-menu-trigger::after {
+  position: absolute;
+  right: 12px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  content: '';
+  transform: rotate(45deg) translateY(-3px);
+}
+
+.custom-menu {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  width: 100%;
+  max-height: 240px;
+  overflow: auto;
+  border: 1px solid #dbeafe;
+  border-radius: 8px;
+  background: var(--color-surface);
+  box-shadow: 0 14px 28px rgb(15 23 42 / 14%);
+  padding: 4px;
+}
+
+.custom-menu button {
+  justify-content: flex-start;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text);
+  padding: 9px 10px;
+  text-align: left;
+}
+
+.custom-menu button:hover,
+.custom-menu button.active {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
 }
 
 .file-picker {

@@ -42,3 +42,14 @@ export const connectResumeItemFile = async (endpoint, itemId, fileId) => {
 export const deleteResumeItemFile = async (endpoint, itemId, fileId) => {
   await api.delete(`/resumes/${endpoint}/${itemId}/files/${fileId}`)
 }
+
+export default {
+  fetchResume,
+  fetchResumeSkillOptions,
+  createResumeItem,
+  updateResumeItem,
+  deleteResumeItem,
+  uploadResumeItemFile,
+  connectResumeItemFile,
+  deleteResumeItemFile,
+}

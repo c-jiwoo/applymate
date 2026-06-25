@@ -10,13 +10,15 @@ import {
 } from '@/api/file'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import NotificationModal from '@/components/common/NotificationModal.vue'
-import { fileTypes } from '@/constants/file'
+import { fileTypeLabelMap, fileTypes } from '@/constants/file'
 import { useConfirm } from '@/composables/useConfirm'
 import { useNotification } from '@/composables/useNotification'
 
 const files = ref([])
 const selectedFile = ref(null)
 const selectedFileType = ref('RESUME')
+const isUploadTypeMenuOpen = ref(false)
+const openFileTypeMenuId = ref(null)
 const isLoading = ref(true)
 const isUploading = ref(false)
 const isDeleting = ref(false)
@@ -115,6 +117,48 @@ const getLinkedItemLabel = (item) =>
 
 const getLinkedItemDetail = (item) =>
   [getLinkedItemLabel(item), item.itemSubtitle].filter(Boolean).join(' · ')
+
+const getFileTypeLabel = (fileType) => fileTypeLabelMap[fileType] || '기타'
+const selectedFileTypeLabel = computed(() =>
+  getFileTypeLabel(selectedFileType.value),
+)
+
+const toggleUploadTypeMenu = () => {
+  isUploadTypeMenuOpen.value = !isUploadTypeMenuOpen.value
+  openFileTypeMenuId.value = null
+}
+
+const selectUploadFileType = (fileType) => {
+  selectedFileType.value = fileType
+  isUploadTypeMenuOpen.value = false
+}
+
+const toggleFileTypeMenu = (file) => {
+  if (activeActionId.value === file.fileId) return
+
+  openFileTypeMenuId.value =
+    Number(openFileTypeMenuId.value) === Number(file.fileId)
+      ? null
+      : file.fileId
+  isUploadTypeMenuOpen.value = false
+}
+
+const selectListFileType = async (file, fileType) => {
+  openFileTypeMenuId.value = null
+  await changeFileType(file, fileType)
+}
+
+const closeMenus = () => {
+  isUploadTypeMenuOpen.value = false
+  openFileTypeMenuId.value = null
+}
+
+const handleDocumentClick = (event) => {
+  if (!isUploadTypeMenuOpen.value && !openFileTypeMenuId.value) return
+  if (event.target.closest('.custom-menu-wrap, .file-type-menu-wrap')) return
+
+  closeMenus()
+}
 
 const getDeleteMessage = (file) => {
   const linkedItems = getLinkedItems(file)
@@ -289,8 +333,15 @@ const changeFileType = async (file, fileType) => {
   }
 }
 
-onMounted(loadFiles)
-onBeforeUnmount(closePreview)
+onMounted(() => {
+  document.addEventListener('click', handleDocumentClick)
+  loadFiles()
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', handleDocumentClick)
+  closePreview()
+})
 
 watch(successMessage, (message) => {
   if (message) notify(message)
@@ -325,18 +376,33 @@ watch(successMessage, (message) => {
     </div>
 
     <form class="upload-panel" @submit.prevent="submitUpload">
-      <label>
-        파일 유형
-        <select v-model="selectedFileType" required>
-          <option
-            v-for="fileType in fileTypes"
-            :key="fileType.value"
-            :value="fileType.value"
+      <div class="upload-type-field">
+        <span>파일 유형</span>
+        <div class="custom-menu-wrap">
+          <button
+            type="button"
+            class="custom-menu-trigger"
+            :aria-expanded="isUploadTypeMenuOpen"
+            aria-haspopup="listbox"
+            @click="toggleUploadTypeMenu"
           >
-            {{ fileType.label }}
-          </option>
-        </select>
-      </label>
+            {{ selectedFileTypeLabel }}
+          </button>
+          <div v-if="isUploadTypeMenuOpen" class="custom-menu" role="listbox">
+            <button
+              v-for="fileType in fileTypes"
+              :key="fileType.value"
+              type="button"
+              role="option"
+              :aria-selected="selectedFileType === fileType.value"
+              :class="{ active: selectedFileType === fileType.value }"
+              @click="selectUploadFileType(fileType.value)"
+            >
+              {{ fileType.label }}
+            </button>
+          </div>
+        </div>
+      </div>
 
       <label class="file-field">
         파일 선택
@@ -373,20 +439,37 @@ watch(successMessage, (message) => {
             <div class="file-main">
               <strong>{{ file.originalName }}</strong>
               <div class="file-meta">
-                <select
-                  class="file-type-select"
-                  :value="file.fileType"
-                  :disabled="activeActionId === file.fileId"
-                  @change="changeFileType(file, $event.target.value)"
-                >
-                  <option
-                    v-for="fileType in fileTypes"
-                    :key="fileType.value"
-                    :value="fileType.value"
+                <div class="file-type-menu-wrap">
+                  <button
+                    type="button"
+                    class="file-type-trigger"
+                    :disabled="activeActionId === file.fileId"
+                    :aria-expanded="
+                      Number(openFileTypeMenuId) === Number(file.fileId)
+                    "
+                    aria-haspopup="listbox"
+                    @click="toggleFileTypeMenu(file)"
                   >
-                    {{ fileType.label }}
-                  </option>
-                </select>
+                    {{ getFileTypeLabel(file.fileType) }}
+                  </button>
+                  <div
+                    v-if="Number(openFileTypeMenuId) === Number(file.fileId)"
+                    class="custom-menu file-type-menu"
+                    role="listbox"
+                  >
+                    <button
+                      v-for="fileType in fileTypes"
+                      :key="fileType.value"
+                      type="button"
+                      role="option"
+                      :aria-selected="file.fileType === fileType.value"
+                      :class="{ active: file.fileType === fileType.value }"
+                      @click="selectListFileType(file, fileType.value)"
+                    >
+                      {{ fileType.label }}
+                    </button>
+                  </div>
+                </div>
                 <span>{{ formatFileSize(file.size) }}</span>
                 <span>{{ formatDateTime(file.updatedAt || file.createdAt) }}</span>
               </div>
@@ -595,7 +678,8 @@ h1 {
   padding: 18px;
 }
 
-label {
+label,
+.upload-type-field {
   display: flex;
   min-width: 0;
   flex: 0 0 220px;
@@ -608,7 +692,6 @@ label {
   flex: 1 1 280px;
 }
 
-select,
 input {
   width: 100%;
   box-sizing: border-box;
@@ -617,6 +700,80 @@ input {
   padding: 10px 12px;
   color: #111827;
   font: inherit;
+}
+
+.custom-menu-wrap,
+.file-type-menu-wrap {
+  position: relative;
+}
+
+.custom-menu-trigger,
+.file-type-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  justify-content: flex-start;
+  border: 1px solid var(--color-primary-border);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+  padding-right: 30px;
+  text-align: left;
+}
+
+.custom-menu-trigger {
+  min-height: 42px;
+}
+
+.file-type-trigger {
+  min-height: 30px;
+  border-radius: 999px;
+  font-size: 13px;
+  padding: 5px 28px 5px 10px;
+}
+
+.custom-menu-trigger::after,
+.file-type-trigger::after {
+  position: absolute;
+  right: 12px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  content: '';
+  transform: rotate(45deg) translateY(-3px);
+}
+
+.custom-menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  width: 100%;
+  min-width: 220px;
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid #dbeafe;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 14px 28px rgb(15 23 42 / 14%);
+  padding: 4px;
+}
+
+.custom-menu button {
+  justify-content: flex-start;
+  border-radius: 6px;
+  background: transparent;
+  color: #374151;
+  padding: 9px 10px;
+  text-align: left;
+}
+
+.custom-menu button:hover,
+.custom-menu button.active {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
 }
 
 .file-picker {
@@ -667,7 +824,6 @@ input {
   border-color: var(--color-primary);
 }
 
-select:focus,
 input:focus {
   outline: 2px solid #bfdbfe;
   border-color: #2563eb;
@@ -762,24 +918,14 @@ button:disabled {
   font-size: 14px;
 }
 
-.file-type-select {
-  width: auto;
-  min-width: 86px;
-  max-width: 140px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  background: #fff;
-  color: #374151;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 400;
-  padding: 4px 20px 4px 8px;
-  cursor: pointer;
+.file-type-menu-wrap {
+  flex: 0 0 auto;
 }
 
-.file-type-select:focus {
-  outline: 2px solid #bfdbfe;
-  border-color: #2563eb;
+.file-type-menu {
+  width: max-content;
+  min-width: 180px;
+  max-width: min(280px, 80vw);
 }
 
 .file-actions {

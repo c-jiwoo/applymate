@@ -25,3 +25,5 @@ export const useNotification = () => {
     closeNotification,
   }
 }
+
+export default useNotification

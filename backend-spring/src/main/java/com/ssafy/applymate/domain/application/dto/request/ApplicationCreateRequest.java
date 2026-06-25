@@ -15,6 +15,9 @@ public class ApplicationCreateRequest {
     @Schema(description = "채용공고 ID", example = "null")
     private Long jobId;
 
+    @Schema(description = "자기소개서 ID", example = "null")
+    private Long coverLetterId;
+
     @Schema(description = "회사명", example = "네이버")
     private String companyName;
 
@@ -39,6 +42,7 @@ public class ApplicationCreateRequest {
 
         application.setUserId(userId);
         application.setJobId(jobId);
+        application.setCoverLetterId(coverLetterId);
         application.setCompanyName(companyName);
         application.setPosition(position);
         application.setApplicationStatus(applicationStatus);

@@ -48,7 +48,7 @@ export const useAuthStore = defineStore('auth', () => {
       accessToken.value = response.data.accessToken
       await fetchMyInfo()
       return true
-    } catch (error) {
+    } catch {
       clearAuth()
       return false
     }
@@ -117,3 +117,5 @@ export const useAuthStore = defineStore('auth', () => {
     setAccessToken,
   }
 })
+
+export default useAuthStore

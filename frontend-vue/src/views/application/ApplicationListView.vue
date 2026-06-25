@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import NotificationModal from '@/components/common/NotificationModal.vue'
 import EvidenceManager from '@/components/common/EvidenceManager.vue'
@@ -16,6 +16,7 @@ import {
 } from '@/api/application'
 import { downloadFileBlob, fetchFiles } from '@/api/file'
 import { fetchJobs } from '@/api/job'
+import { createSchedule, fetchSchedules } from '@/api/schedule'
 import {
   applicationFileTypeOptions,
   applicationStatusOptions,
@@ -46,6 +47,7 @@ const formErrorMessage = ref('')
 const fileErrorMessage = ref('')
 const applicationSearchKeyword = ref('')
 const applicationStatusFilter = ref('')
+const openStatusMenuApplicationId = ref(null)
 const { confirmation, confirm, confirmAction, cancelConfirm } = useConfirm()
 const { notification, notify, closeNotification } = useNotification()
 
@@ -71,17 +73,35 @@ const selectedApplication = computed(() =>
   ),
 )
 
+const getDeadlineTime = (deadline) => {
+  if (!deadline) return null
+
+  const time = new Date(deadline).getTime()
+
+  return Number.isNaN(time) ? null : time
+}
+
+const compareByDeadlineUrgency = (a, b) => {
+  const nowMs = Date.now()
+  const aDeadlineTime = getDeadlineTime(a.deadline)
+  const bDeadlineTime = getDeadlineTime(b.deadline)
+  const aRank =
+    aDeadlineTime == null ? 2 : aDeadlineTime >= nowMs ? 0 : 1
+  const bRank =
+    bDeadlineTime == null ? 2 : bDeadlineTime >= nowMs ? 0 : 1
+
+  if (aRank !== bRank) return aRank - bRank
+  if (aRank === 0) return aDeadlineTime - bDeadlineTime
+  if (aRank === 1) return bDeadlineTime - aDeadlineTime
+
+  const aFallback = a.appliedAt || a.createdAt || ''
+  const bFallback = b.appliedAt || b.createdAt || ''
+
+  return bFallback.localeCompare(aFallback)
+}
+
 const sortedApplications = computed(() =>
-  [...applications.value].sort((a, b) => {
-    const aDate = a.deadline || a.appliedAt || a.createdAt || ''
-    const bDate = b.deadline || b.appliedAt || b.createdAt || ''
-
-    if (!aDate && !bDate) return 0
-    if (!aDate) return 1
-    if (!bDate) return -1
-
-    return aDate.localeCompare(bDate)
-  }),
+  [...applications.value].sort(compareByDeadlineUrgency),
 )
 
 const filteredApplications = computed(() => {
@@ -105,6 +125,18 @@ const filteredApplications = computed(() => {
     return matchesStatus && matchesKeyword
   })
 })
+
+const groupedApplications = computed(() =>
+  applicationStatusOptions
+    .map((statusOption) => ({
+      ...statusOption,
+      applications: filteredApplications.value.filter(
+        (application) =>
+          application.applicationStatus === statusOption.value,
+      ),
+    }))
+    .filter((group) => group.applications.length),
+)
 
 const availableFiles = computed(() => {
   const linkedFileIds = new Set(
@@ -136,6 +168,9 @@ const toDateTimeLocalValue = (dateTime) => {
 }
 
 const toApiDateTime = (dateTime) => (dateTime ? `${dateTime}:00` : null)
+
+const normalizeDateTime = (dateTime) =>
+  dateTime ? String(dateTime).replace(' ', 'T').slice(0, 19) : ''
 
 const getJobById = (jobId) =>
   jobs.value.find((job) => Number(job.jobId) === Number(jobId))
@@ -178,6 +213,52 @@ const buildApplicationPayload = () => ({
   memo: applicationForm.memo || null,
 })
 
+const buildDeadlineScheduleTitle = (application) =>
+  [application.companyName, application.position, '서류 마감']
+    .filter(Boolean)
+    .join(' ')
+
+const createDeadlineScheduleIfNeeded = async (application) => {
+  if (!application?.deadline) return false
+
+  try {
+    const title = buildDeadlineScheduleTitle(application)
+    const startAt = normalizeDateTime(application.deadline)
+    const schedules = await fetchSchedules()
+    const exists = schedules.some(
+      (schedule) =>
+        schedule.scheduleTypeCode === 'DEADLINE' &&
+        normalizeDateTime(schedule.startAt) === startAt &&
+        schedule.title === title,
+    )
+
+    if (exists) return false
+
+    await createSchedule({
+      applicationId: application.applicationId ?? null,
+      scheduleTypeCode: 'DEADLINE',
+      title,
+      startAt,
+      endAt: null,
+      location: null,
+      memo: '지원내역 마감일에서 자동 등록',
+      reminderAt: null,
+    })
+
+    return true
+  } catch {
+    return false
+  }
+}
+
+const syncApplicationDeadlineSchedules = async () => {
+  await Promise.all(
+    applications.value.map((application) =>
+      createDeadlineScheduleIfNeeded(application),
+    ),
+  )
+}
+
 const loadJobs = async () => {
   try {
     jobs.value = await fetchJobs({})
@@ -205,6 +286,7 @@ const loadApplications = async ({ keepSelection = true } = {}) => {
 
   try {
     applications.value = await fetchApplications()
+    await syncApplicationDeadlineSchedules()
 
     const fileEntries = await Promise.all(
       applications.value.map(async (application) => {
@@ -272,9 +354,17 @@ const saveApplication = async () => {
   isSaving.value = true
 
   try {
-    const createdId = await createApplication(buildApplicationPayload())
+    const payload = buildApplicationPayload()
+    const createdId = await createApplication(payload)
+    const isScheduleCreated = await createDeadlineScheduleIfNeeded({
+      ...payload,
+      applicationId: createdId,
+    })
+
     selectedApplicationId.value = createdId
-    successMessage.value = '지원내역이 등록되었습니다.'
+    successMessage.value = isScheduleCreated
+      ? '지원내역과 서류 마감 일정이 등록되었습니다.'
+      : '지원내역이 등록되었습니다.'
     closeModal()
     await loadApplications()
   } catch (error) {
@@ -288,6 +378,8 @@ const saveApplication = async () => {
 }
 
 const changeStatus = async (application, status) => {
+  openStatusMenuApplicationId.value = null
+
   errorMessage.value = ''
   successMessage.value = ''
 
@@ -301,6 +393,20 @@ const changeStatus = async (application, status) => {
       '지원 상태 변경에 실패했습니다.',
     )
   }
+}
+
+const toggleStatusMenu = (applicationId) => {
+  openStatusMenuApplicationId.value =
+    Number(openStatusMenuApplicationId.value) === Number(applicationId)
+      ? null
+      : applicationId
+}
+
+const handleDocumentClick = (event) => {
+  if (!openStatusMenuApplicationId.value) return
+  if (event.target.closest('.status-menu-wrap')) return
+
+  openStatusMenuApplicationId.value = null
 }
 
 const removeApplication = async (application = selectedApplication.value) => {
@@ -482,10 +588,15 @@ const handleApplicationFileDownload = async (file) => {
 }
 
 onMounted(async () => {
+  document.addEventListener('click', handleDocumentClick)
   isLoading.value = true
   await loadFiles()
   await loadApplications({ keepSelection: false })
   isLoading.value = false
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', handleDocumentClick)
 })
 
 watch(successMessage, (message) => {
@@ -527,19 +638,27 @@ watch(successMessage, (message) => {
               placeholder="회사명 또는 직무 검색"
             />
           </label>
-          <label>
-            상태
-            <select v-model="applicationStatusFilter">
-              <option value="">전체 상태</option>
-              <option
+          <div class="status-filter-field">
+            <span>상태</span>
+            <div class="status-segmented" aria-label="지원 상태 필터">
+              <button
+                type="button"
+                :class="{ active: applicationStatusFilter === '' }"
+                @click="applicationStatusFilter = ''"
+              >
+                전체
+              </button>
+              <button
                 v-for="option in applicationStatusOptions"
                 :key="option.value"
-                :value="option.value"
+                type="button"
+                :class="{ active: applicationStatusFilter === option.value }"
+                @click="applicationStatusFilter = option.value"
               >
                 {{ option.label }}
-              </option>
-            </select>
-          </label>
+              </button>
+            </div>
+          </div>
         </div>
 
         <p
@@ -549,80 +668,132 @@ watch(successMessage, (message) => {
           조건에 맞는 지원내역이 없습니다.
         </p>
 
-        <div v-else-if="applications.length" class="application-list">
-          <article
-            v-for="application in filteredApplications"
-            :key="application.applicationId"
-            class="application-card"
+        <div v-else-if="applications.length" class="application-groups">
+          <section
+            v-for="group in groupedApplications"
+            :key="group.value"
+            class="application-group"
           >
-            <div class="application-card-header">
-              <div>
-                <span class="status-badge">
-                  {{ getApplicationStatusLabel(application.applicationStatus) }}
-                </span>
-                <h2>{{ application.companyName || '회사명 없음' }}</h2>
-                <p>{{ application.position || '직무 미입력' }}</p>
-              </div>
-
-              <div class="header-actions">
-                <select
-                  :value="application.applicationStatus"
-                  @change="changeStatus(application, $event.target.value)"
-                >
-                  <option
-                    v-for="option in applicationStatusOptions"
-                    :key="option.value"
-                    :value="option.value"
-                  >
-                    {{ option.label }}
-                  </option>
-                </select>
-                <button
-                  type="button"
-                  class="danger-button"
-                  :disabled="isDeleting"
-                  @click="removeApplication(application)"
-                >
-                  삭제
-                </button>
-              </div>
+            <div class="application-group-header">
+              <h3>{{ group.label }}</h3>
+              <span>{{ group.applications.length }}개</span>
             </div>
 
-            <dl class="summary-grid">
-              <div>
-                <dt>지원 공고</dt>
-                <dd>{{ application.jobId ? `#${application.jobId}` : '직접 등록' }}</dd>
-              </div>
-              <div>
-                <dt>지원일</dt>
-                <dd>{{ formatDateTime(application.appliedAt) }}</dd>
-              </div>
-              <div>
-                <dt>마감일</dt>
-                <dd>{{ formatDateTime(application.deadline) }}</dd>
-              </div>
-              <div>
-                <dt>자기소개서</dt>
-                <dd>{{ application.coverLetterId ? `#${application.coverLetterId}` : '연결 없음' }}</dd>
-              </div>
-            </dl>
+            <div class="application-list">
+              <article
+                v-for="application in group.applications"
+                :key="application.applicationId"
+                class="application-card"
+              >
+                <div class="application-card-header">
+                  <div>
+                    <h2>{{ application.companyName || '회사명 없음' }}</h2>
+                    <p>{{ application.position || '직무 미입력' }}</p>
+                  </div>
 
-            <section class="memo-section">
-              <h3>메모</h3>
-              <p>{{ application.memo || '등록된 메모가 없습니다.' }}</p>
-            </section>
-            <div class="application-evidence-section">
-              <EvidenceManager
-                :files="applicationFileMap[application.applicationId] || []"
-                :available-files="files"
-                default-file-type="APPLICATION"
-                @upload="(payload) => handleApplicationFileUpload(application.applicationId, payload)"
-                @connect="(fileId) => handleApplicationFileConnect(application.applicationId, fileId)"
-                @remove="(fileId) => handleApplicationFileRemove(application.applicationId, fileId)"
-                @download="handleApplicationFileDownload"
-              />
+                  <div class="header-actions">
+                    <div class="status-menu-wrap">
+                      <button
+                        type="button"
+                        class="status-menu-trigger"
+                        @click="toggleStatusMenu(application.applicationId)"
+                      >
+                        {{ getApplicationStatusLabel(application.applicationStatus) }}
+                      </button>
+                      <div
+                        v-if="
+                          Number(openStatusMenuApplicationId) ===
+                          Number(application.applicationId)
+                        "
+                        class="status-menu"
+                      >
+                        <button
+                          v-for="option in applicationStatusOptions"
+                          :key="option.value"
+                          type="button"
+                          :class="{
+                            active: application.applicationStatus === option.value,
+                          }"
+                          @click="changeStatus(application, option.value)"
+                        >
+                          {{ option.label }}
+                        </button>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      class="card-delete-button"
+                      :disabled="isDeleting"
+                      aria-label="지원내역 삭제"
+                      title="지원내역 삭제"
+                      @click="removeApplication(application)"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+
+                <dl class="summary-grid">
+                  <div>
+                    <dt>지원 공고</dt>
+                    <dd>
+                      <RouterLink
+                        v-if="application.jobId"
+                        class="inline-link"
+                        :to="{
+                          name: 'job-detail',
+                          params: { jobId: application.jobId },
+                        }"
+                      >
+                        공고 보기
+                      </RouterLink>
+                      <span v-else>직접 등록</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>지원일</dt>
+                    <dd>{{ formatDateTime(application.appliedAt) }}</dd>
+                  </div>
+                  <div>
+                    <dt>마감일</dt>
+                    <dd>{{ formatDateTime(application.deadline) }}</dd>
+                  </div>
+                  <div>
+                    <dt>자기소개서</dt>
+                    <dd>
+                      <RouterLink
+                        v-if="application.coverLetterId"
+                        class="inline-link"
+                        :to="{
+                          name: 'cover-letter',
+                          query: { coverLetterId: application.coverLetterId },
+                        }"
+                      >
+                        자기소개서 보기
+                      </RouterLink>
+                      <span v-else>연결 없음</span>
+                    </dd>
+                  </div>
+                </dl>
+
+                <section class="memo-section">
+                  <h3>메모</h3>
+                  <p>{{ application.memo || '등록된 메모가 없습니다.' }}</p>
+                </section>
+                <div class="application-evidence-section">
+                  <EvidenceManager
+                    :files="applicationFileMap[application.applicationId] || []"
+                    :available-files="files"
+                    default-file-type="APPLICATION"
+                    @upload="(payload) => handleApplicationFileUpload(application.applicationId, payload)"
+                    @connect="(fileId) => handleApplicationFileConnect(application.applicationId, fileId)"
+                    @remove="(fileId) => handleApplicationFileRemove(application.applicationId, fileId)"
+                    @download="handleApplicationFileDownload"
+                  />
+                </div>
+              </article>
             </div>
-          </article>
+          </section>
         </div>
       </section>
     </div>
@@ -823,12 +994,13 @@ h1 {
 
 .list-controls {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 520px);
   gap: 12px;
   margin-bottom: 16px;
 }
 
-.list-controls label {
+.list-controls label,
+.status-filter-field {
   display: flex;
   min-width: 0;
   flex-direction: column;
@@ -838,8 +1010,7 @@ h1 {
   font-weight: 800;
 }
 
-.list-controls input,
-.list-controls select {
+.list-controls input {
   width: 100%;
   box-sizing: border-box;
   border: 1px solid #d1d5db;
@@ -849,8 +1020,71 @@ h1 {
   padding: 10px 11px;
 }
 
+.status-segmented {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 4px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #eff6ff;
+  padding: 4px;
+}
+
+.status-segmented button {
+  min-height: 34px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 7px 10px;
+  white-space: nowrap;
+}
+
+.status-segmented button.active {
+  background: #2563eb;
+  color: #fff;
+  box-shadow: 0 6px 14px rgb(37 99 235 / 18%);
+}
+
+.application-groups,
 .application-list {
   display: grid;
+}
+
+.application-groups {
+  gap: 22px;
+}
+
+.application-group {
+  display: grid;
+  gap: 10px;
+}
+
+.application-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 8px;
+}
+
+.application-group-header h3 {
+  margin: 0;
+  color: #111827;
+  font-size: 18px;
+}
+
+.application-group-header span {
+  color: #6b7280;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.application-list {
   gap: 14px;
 }
 
@@ -898,17 +1132,6 @@ h1 {
   background: #f8fbff;
 }
 
-.status-badge {
-  display: inline-flex;
-  width: fit-content;
-  border-radius: 999px;
-  background: #dcfce7;
-  color: #166534;
-  font-size: 12px;
-  font-weight: 800;
-  padding: 4px 8px;
-}
-
 .detail-header {
   align-items: flex-start;
   margin-bottom: 18px;
@@ -930,8 +1153,64 @@ h1 {
   min-width: 0;
 }
 
-.header-actions select {
-  max-width: 180px;
+.status-menu-wrap {
+  position: relative;
+  z-index: 2;
+}
+
+.status-menu-trigger {
+  position: relative;
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 6px 28px 6px 11px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 55%);
+}
+
+.status-menu-trigger::after {
+  position: absolute;
+  right: 12px;
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  content: '';
+  transform: rotate(45deg) translateY(-2px);
+}
+
+.status-menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  min-width: 150px;
+  overflow: hidden;
+  border: 1px solid #dbeafe;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 14px 28px rgb(15 23 42 / 14%);
+  padding: 4px;
+}
+
+.status-menu button {
+  border-radius: 6px;
+  background: transparent;
+  color: #374151;
+  padding: 9px 10px;
+  text-align: left;
+}
+
+.status-menu button:hover,
+.status-menu button.active {
+  background: #eff6ff;
+  color: #1d4ed8;
 }
 
 .summary-grid {
@@ -959,6 +1238,16 @@ dd {
   margin: 0;
   overflow-wrap: anywhere;
   font-weight: 700;
+}
+
+.inline-link {
+  color: #2563eb;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.inline-link:hover {
+  text-decoration: underline;
 }
 
 .memo-section,
@@ -1051,6 +1340,24 @@ button:disabled {
 
 .danger-button {
   background: #dc2626;
+}
+
+.card-delete-button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid #fecaca;
+  border-radius: 50%;
+  background: #fef2f2;
+  color: #dc2626;
+  padding: 0;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.card-delete-button:hover {
+  background: #fee2e2;
 }
 
 .status-message,
@@ -1187,14 +1494,15 @@ textarea:focus {
     justify-content: flex-start;
   }
 
-  .header-actions select {
-    max-width: none;
-  }
-
   .form-grid,
   .list-controls,
   .file-form {
     grid-template-columns: 1fr;
+  }
+
+  .status-segmented {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .file-form .wide-field,

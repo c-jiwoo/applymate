@@ -22,3 +22,11 @@ export const updateSchedule = async (scheduleId, scheduleData) => {
 export const deleteSchedule = async (scheduleId) => {
   await api.delete(`/schedules/${scheduleId}`)
 }
+
+export default {
+  fetchSchedules,
+  fetchScheduleDetail,
+  createSchedule,
+  updateSchedule,
+  deleteSchedule,
+}
