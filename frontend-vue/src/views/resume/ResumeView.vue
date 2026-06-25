@@ -115,6 +115,66 @@ const getItemSubtitles = (section, item) =>
     })
     .filter(Boolean)
 
+const getItemDetails = (section, item) => {
+  const hiddenFields = new Set([
+    section.titleField,
+    ...(section.subtitleFields || []),
+    ...(section.dateFields || []),
+    'gpa',
+    'maxGpa',
+  ])
+
+  const details = []
+
+  if (section.key === 'educations' && item.gpa != null) {
+    details.push({
+      label: '학점',
+      value: item.maxGpa ? `${item.gpa}/${item.maxGpa}` : item.gpa,
+    })
+  }
+
+  details.push(
+    ...section.fields
+      .filter((field) => !hiddenFields.has(field.name))
+      .map((field) => {
+        const value = item[field.name]
+
+        if (value === null || value === undefined || value === '') return null
+
+        if (field.type === 'checkbox') {
+          return {
+            label: field.label,
+            value: value ? '예' : '아니오',
+          }
+        }
+
+        if (field.type === 'select' && field.options) {
+          return {
+            label: field.label,
+            value:
+              field.options.find((option) => option.value === value)?.label ||
+              value,
+          }
+        }
+
+        if (field.type === 'skillSelect') {
+          return {
+            label: field.label,
+            value: getSkillName(value),
+          }
+        }
+
+        return {
+          label: field.label,
+          value,
+        }
+      })
+      .filter(Boolean),
+  )
+
+  return details
+}
+
 const resetForm = () => {
   Object.keys(form).forEach((key) => {
     delete form[key]
@@ -197,16 +257,24 @@ const loadFiles = async () => {
   }
 }
 
-const changeSection = (sectionKey) => {
+const scrollToSection = (sectionKey) => {
   activeSectionKey.value = sectionKey
-  editingItem.value = null
-  isFormModalOpen.value = false
-  successMessage.value = ''
-  errorMessage.value = ''
-  formErrorMessage.value = ''
+
+  const target = document.getElementById(`resume-section-${sectionKey}`)
+  if (!target) return
+
+  target.scrollIntoView({
+    behavior: 'smooth',
+    block: 'start',
+  })
 }
 
-const openCreateModal = () => {
+const changeSection = (sectionKey) => {
+  scrollToSection(sectionKey)
+}
+
+const openCreateModal = (section) => {
+  activeSectionKey.value = section.key
   editingItem.value = null
   resetForm()
   successMessage.value = ''
@@ -215,7 +283,8 @@ const openCreateModal = () => {
   isFormModalOpen.value = true
 }
 
-const openEditModal = (item) => {
+const openEditModal = (section, item) => {
+  activeSectionKey.value = section.key
   editingItem.value = item
   fillForm(item)
   successMessage.value = ''
@@ -264,7 +333,8 @@ const saveItem = async () => {
   }
 }
 
-const removeItem = async (item) => {
+const removeItem = async (section, item) => {
+  activeSectionKey.value = section.key
   const confirmed = await confirm({
     title: `${activeTitle.value} 삭제`,
     message: `${activeTitle.value} 항목을 삭제하시겠습니까?`,
@@ -303,7 +373,8 @@ const refreshResumeFiles = async () => {
   await Promise.all([loadResume(), loadFiles()])
 }
 
-const handleEvidenceUpload = async (item, { file }) => {
+const handleEvidenceUpload = async (section, item, { file }) => {
+  activeSectionKey.value = section.key
   await uploadResumeItemFile(
     activeSection.value.endpoint,
     item[activeSection.value.idKey],
@@ -313,7 +384,8 @@ const handleEvidenceUpload = async (item, { file }) => {
   await refreshResumeFiles()
 }
 
-const handleEvidenceConnect = async (item, fileId) => {
+const handleEvidenceConnect = async (section, item, fileId) => {
+  activeSectionKey.value = section.key
   await connectResumeItemFile(
     activeSection.value.endpoint,
     item[activeSection.value.idKey],
@@ -323,7 +395,8 @@ const handleEvidenceConnect = async (item, fileId) => {
   await refreshResumeFiles()
 }
 
-const handleEvidenceRemove = async (item, fileId) => {
+const handleEvidenceRemove = async (section, item, fileId) => {
+  activeSectionKey.value = section.key
   await deleteResumeItemFile(
     activeSection.value.endpoint,
     item[activeSection.value.idKey],
@@ -376,62 +449,82 @@ watch(successMessage, (message) => {
       <div class="content-panel">
         <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
 
-        <div class="section-header">
-          <div>
-            <h2>{{ activeTitle }}</h2>
-            <p>{{ activeItems.length }}개의 항목이 등록되어 있습니다.</p>
-          </div>
-          <button type="button" @click="openCreateModal">
-            추가
-          </button>
-        </div>
-
-        <p v-if="!activeItems.length" class="empty-message">
-          {{ activeSection.emptyText }}
-        </p>
-
-        <div v-else class="item-grid">
-          <article
-            v-for="item in activeItems"
-            :key="item[activeSection.idKey]"
-            class="resume-card"
-          >
+        <section
+          v-for="section in resumeSections"
+          :id="`resume-section-${section.key}`"
+          :key="section.key"
+          class="resume-section-block"
+        >
+          <div class="section-header">
             <div>
-              <strong>{{ getItemTitle(activeSection, item) }}</strong>
-              <p v-if="getItemSubtitles(activeSection, item).length">
-                {{ getItemSubtitles(activeSection, item).join(' · ') }}
-              </p>
-              <p v-if="formatDateRange(item, activeSection.dateFields)">
-                {{ formatDateRange(item, activeSection.dateFields) }}
-              </p>
+              <h2>{{ section.title }}</h2>
+              <p>{{ (resume[section.key] || []).length }}개의 항목이 등록되어 있습니다.</p>
             </div>
+            <button type="button" @click="openCreateModal(section)">
+              추가
+            </button>
+          </div>
 
-            <div class="card-actions">
-              <button type="button" @click="openEditModal(item)">
-                수정
-              </button>
-              <button
-                class="danger-button"
-                type="button"
-                :disabled="isDeleting"
-                @click="removeItem(item)"
-              >
-                삭제
-              </button>
-            </div>
-            <EvidenceManager
-              v-if="canManageFiles(activeSection)"
-              :files="item.files || []"
-              :available-files="availableFiles"
-              :default-file-type="defaultFileTypeByEndpoint[activeSection.endpoint]"
-              :show-file-type="false"
-              @upload="(payload) => handleEvidenceUpload(item, payload)"
-              @connect="(fileId) => handleEvidenceConnect(item, fileId)"
-              @remove="(fileId) => handleEvidenceRemove(item, fileId)"
-              @download="handleEvidenceDownload"
-            />
-          </article>
-        </div>
+          <p v-if="!(resume[section.key] || []).length" class="empty-message">
+            {{ section.emptyText }}
+          </p>
+
+          <div v-else class="item-grid">
+            <article
+              v-for="item in resume[section.key] || []"
+              :key="item[section.idKey]"
+              class="resume-card"
+            >
+              <div>
+                <strong>{{ getItemTitle(section, item) }}</strong>
+                <p v-if="getItemSubtitles(section, item).length">
+                  {{ getItemSubtitles(section, item).join(' · ') }}
+                </p>
+                <p v-if="formatDateRange(item, section.dateFields)">
+                  {{ formatDateRange(item, section.dateFields) }}
+                </p>
+                <dl
+                  v-if="getItemDetails(section, item).length"
+                  class="item-detail-list"
+                >
+                  <div
+                    v-for="detail in getItemDetails(section, item)"
+                    :key="detail.label"
+                  >
+                    <dt>{{ detail.label }}</dt>
+                    <dd>{{ detail.value }}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div class="card-actions">
+                <button type="button" @click="openEditModal(section, item)">
+                  수정
+                </button>
+                <button
+                  class="danger-button"
+                  type="button"
+                  :disabled="isDeleting"
+                  @click="removeItem(section, item)"
+                >
+                  삭제
+                </button>
+              </div>
+
+              <EvidenceManager
+                v-if="canManageFiles(section)"
+                :files="item.files || []"
+                :available-files="availableFiles"
+                :default-file-type="defaultFileTypeByEndpoint[section.endpoint]"
+                :show-file-type="false"
+                @upload="(payload) => handleEvidenceUpload(section, item, payload)"
+                @connect="(fileId) => handleEvidenceConnect(section, item, fileId)"
+                @remove="(fileId) => handleEvidenceRemove(section, item, fileId)"
+                @download="handleEvidenceDownload"
+              />
+            </article>
+          </div>
+        </section>
       </div>
     </div>
 
@@ -616,6 +709,10 @@ h1 {
   flex-direction: column;
   gap: 6px;
   padding: 12px;
+  position: sticky;
+  top: 24px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
 }
 
 .section-nav button {
@@ -633,6 +730,16 @@ h1 {
 
 .content-panel {
   padding: 24px;
+}
+
+.resume-section-block {
+  scroll-margin-top: 24px;
+}
+
+.resume-section-block + .resume-section-block {
+  margin-top: 32px;
+  padding-top: 28px;
+  border-top: 1px solid #e5e7eb;
 }
 
 .section-header {
@@ -655,7 +762,7 @@ h1 {
 
 .item-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: 1fr;
   gap: 14px;
 }
 
@@ -677,6 +784,31 @@ h1 {
 .resume-card p {
   margin-bottom: 6px;
   line-height: 1.5;
+}
+
+.item-detail-list {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+}
+
+.item-detail-list div {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.item-detail-list dt {
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.item-detail-list dd {
+  margin: 0;
+  color: #374151;
+  font-size: 14px;
+  line-height: 1.5;
+  word-break: break-word;
 }
 
 .card-actions {
@@ -832,6 +964,12 @@ textarea:focus {
   .actions {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .section-nav {
+    position: static;
+    max-height: none;
+    overflow: visible;
   }
 }
 </style>
