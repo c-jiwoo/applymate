@@ -73,3 +73,12 @@ export const formatTime = (dateTime) => {
     minute: '2-digit',
   }).format(date)
 }
+
+export default {
+  scheduleTypeOptions,
+  getScheduleTypeLabel,
+  getScheduleTypeVariant,
+  formatDateTime,
+  formatDate,
+  formatTime,
+}
