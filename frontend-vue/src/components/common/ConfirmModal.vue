@@ -74,9 +74,9 @@ defineEmits(['confirm', 'cancel'])
   width: min(440px, 100%);
   grid-template-columns: auto minmax(0, 1fr);
   gap: 16px;
-  border: 1px solid #dbeafe;
-  border-radius: 8px;
-  background: #fff;
+  border: 1px solid var(--color-primary-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   box-shadow: 0 24px 70px rgb(15 23 42 / 24%);
   padding: 22px;
 }
@@ -87,20 +87,20 @@ defineEmits(['confirm', 'cancel'])
   height: 44px;
   place-items: center;
   border-radius: 50%;
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--color-primary-border);
+  color: var(--color-primary-hover);
   font-size: 22px;
   font-weight: 900;
 }
 
 .confirm-icon.danger {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 
 .eyebrow {
   margin: 0 0 6px;
-  color: #2563eb;
+  color: var(--color-primary);
   font-size: 13px;
   font-weight: 700;
 }
@@ -109,6 +109,8 @@ h2 {
   margin: 0;
   font-size: 20px;
   line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 .actions {
@@ -120,23 +122,23 @@ h2 {
 
 button {
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 10px 14px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .secondary-button {
-  background: #e5e7eb;
-  color: #374151;
+  background: var(--color-border);
+  color: var(--color-text-soft);
 }
 
 .confirm-button {
-  background: #2563eb;
+  background: var(--color-primary);
   color: #fff;
 }
 
 .confirm-button.danger {
-  background: #dc2626;
+  background: var(--color-danger);
 }
 </style>

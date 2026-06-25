@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import EvidenceManager from '@/components/common/EvidenceManager.vue'
 import NotificationModal from '@/components/common/NotificationModal.vue'
@@ -13,7 +13,7 @@ import {
   updateResumeItem,
   uploadResumeItemFile,
 } from '@/api/resume'
-import { downloadFileBlob, fetchFiles } from '@/api/file'
+import { downloadFileBlob, fetchFileBlob, fetchFiles } from '@/api/file'
 import { useConfirm } from '@/composables/useConfirm'
 import { useNotification } from '@/composables/useNotification'
 import { formatDateRange, resumeSections } from '@/constants/resume'
@@ -30,6 +30,9 @@ const errorMessage = ref('')
 const formErrorMessage = ref('')
 const successMessage = ref('')
 const availableFiles = ref([])
+const previewUrl = ref('')
+const previewFileName = ref('')
+const previewMimeType = ref('')
 const { confirmation, confirm, confirmAction, cancelConfirm } = useConfirm()
 const { notification, notify, closeNotification } = useNotification()
 
@@ -38,7 +41,6 @@ const form = reactive({})
 const activeSection = computed(() =>
   resumeSections.find((section) => section.key === activeSectionKey.value),
 )
-const activeItems = computed(() => resume.value[activeSectionKey.value] || [])
 const activeTitle = computed(() => activeSection.value?.title || '')
 const isEditing = computed(() => Boolean(editingItem.value))
 const fileEnabledEndpoints = [
@@ -50,6 +52,18 @@ const fileEnabledEndpoints = [
   'certifications',
   'language-scores',
 ]
+const isPreviewOpen = computed(() => Boolean(previewUrl.value))
+const isImagePreview = computed(() => previewMimeType.value.startsWith('image/'))
+const isPdfPreview = computed(() => previewMimeType.value === 'application/pdf')
+const isTextPreview = computed(() => previewMimeType.value.startsWith('text/'))
+const canPreviewInline = computed(
+  () => isImagePreview.value || isPdfPreview.value || isTextPreview.value,
+)
+const previewSourceUrl = computed(() => {
+  if (!previewUrl.value) return ''
+  if (isPdfPreview.value) return `${previewUrl.value}#toolbar=1&navpanes=0&scrollbar=1&view=FitH`
+  return previewUrl.value
+})
 const defaultFileTypeByEndpoint = {
   educations: 'EDUCATION_PROOF',
   trainings: 'TRAINING_PROOF',
@@ -406,6 +420,32 @@ const handleEvidenceRemove = async (section, item, fileId) => {
   await refreshResumeFiles()
 }
 
+const closePreview = () => {
+  if (previewUrl.value) {
+    URL.revokeObjectURL(previewUrl.value)
+  }
+
+  previewUrl.value = ''
+  previewFileName.value = ''
+  previewMimeType.value = ''
+}
+
+const openPreview = (file, blob) => {
+  closePreview()
+  previewUrl.value = URL.createObjectURL(blob)
+  previewFileName.value = file.originalName || `file-${file.fileId}`
+  previewMimeType.value = blob.type || 'application/octet-stream'
+}
+
+const handleEvidencePreview = async (file) => {
+  try {
+    const blob = await fetchFileBlob(file.fileId)
+    openPreview(file, blob)
+  } catch {
+    notify('파일을 열 수 없습니다.', '오류')
+  }
+}
+
 const handleEvidenceDownload = async (file) => {
   const { blob } = await downloadFileBlob(file.fileId)
   const url = URL.createObjectURL(blob)
@@ -415,6 +455,8 @@ const handleEvidenceDownload = async (file) => {
   anchor.click()
   URL.revokeObjectURL(url)
 }
+
+onBeforeUnmount(closePreview)
 
 watch(successMessage, (message) => {
   if (message) notify(message)
@@ -475,53 +517,57 @@ watch(successMessage, (message) => {
               :key="item[section.idKey]"
               class="resume-card"
             >
-              <div>
-                <strong>{{ getItemTitle(section, item) }}</strong>
-                <p v-if="getItemSubtitles(section, item).length">
-                  {{ getItemSubtitles(section, item).join(' · ') }}
-                </p>
-                <p v-if="formatDateRange(item, section.dateFields)">
-                  {{ formatDateRange(item, section.dateFields) }}
-                </p>
-                <dl
-                  v-if="getItemDetails(section, item).length"
-                  class="item-detail-list"
-                >
-                  <div
-                    v-for="detail in getItemDetails(section, item)"
-                    :key="detail.label"
+              <div class="resume-card-main">
+                <div>
+                  <strong>{{ getItemTitle(section, item) }}</strong>
+                  <p v-if="getItemSubtitles(section, item).length">
+                    {{ getItemSubtitles(section, item).join(' · ') }}
+                  </p>
+                  <p v-if="formatDateRange(item, section.dateFields)">
+                    {{ formatDateRange(item, section.dateFields) }}
+                  </p>
+                  <dl
+                    v-if="getItemDetails(section, item).length"
+                    class="item-detail-list"
                   >
-                    <dt>{{ detail.label }}</dt>
-                    <dd>{{ detail.value }}</dd>
-                  </div>
-                </dl>
+                    <div
+                      v-for="detail in getItemDetails(section, item)"
+                      :key="detail.label"
+                    >
+                      <dt>{{ detail.label }}</dt>
+                      <dd>{{ detail.value }}</dd>
+                    </div>
+                  </dl>
+                </div>
+
+                <div class="card-actions">
+                  <button type="button" @click="openEditModal(section, item)">
+                    수정
+                  </button>
+                  <button
+                    class="danger-button"
+                    type="button"
+                    :disabled="isDeleting"
+                    @click="removeItem(section, item)"
+                  >
+                    삭제
+                  </button>
+                </div>
               </div>
 
-              <div class="card-actions">
-                <button type="button" @click="openEditModal(section, item)">
-                  수정
-                </button>
-                <button
-                  class="danger-button"
-                  type="button"
-                  :disabled="isDeleting"
-                  @click="removeItem(section, item)"
-                >
-                  삭제
-                </button>
-              </div>
-
-              <EvidenceManager
-                v-if="canManageFiles(section)"
-                :files="item.files || []"
-                :available-files="availableFiles"
-                :default-file-type="defaultFileTypeByEndpoint[section.endpoint]"
-                :show-file-type="false"
-                @upload="(payload) => handleEvidenceUpload(section, item, payload)"
-                @connect="(fileId) => handleEvidenceConnect(section, item, fileId)"
-                @remove="(fileId) => handleEvidenceRemove(section, item, fileId)"
-                @download="handleEvidenceDownload"
-              />
+              <aside v-if="canManageFiles(section)" class="resume-card-evidence">
+                <EvidenceManager
+                  :files="item.files || []"
+                  :available-files="availableFiles"
+                  :default-file-type="defaultFileTypeByEndpoint[section.endpoint]"
+                  :show-file-type="false"
+                  @upload="(payload) => handleEvidenceUpload(section, item, payload)"
+                  @connect="(fileId) => handleEvidenceConnect(section, item, fileId)"
+                  @remove="(fileId) => handleEvidenceRemove(section, item, fileId)"
+                  @preview="handleEvidencePreview"
+                  @download="handleEvidenceDownload"
+                />
+              </aside>
             </article>
           </div>
         </section>
@@ -631,6 +677,63 @@ watch(successMessage, (message) => {
       </form>
     </div>
 
+    <div
+      v-if="isPreviewOpen"
+      class="preview-backdrop"
+      role="presentation"
+      @click.self="closePreview"
+    >
+      <section class="preview-panel" aria-modal="true" role="dialog">
+        <div class="preview-header">
+          <div>
+            <p class="eyebrow">Preview</p>
+            <h2>{{ previewFileName }}</h2>
+          </div>
+          <button
+            type="button"
+            class="icon-button"
+            aria-label="미리보기 닫기"
+            @click="closePreview"
+          >
+            x
+          </button>
+        </div>
+
+        <div class="preview-body">
+          <img
+            v-if="isImagePreview"
+            class="image-preview"
+            :src="previewSourceUrl"
+            :alt="previewFileName"
+          />
+          <iframe
+            v-else-if="isPdfPreview || isTextPreview"
+            :class="['document-preview', { 'pdf-preview': isPdfPreview }]"
+            :src="previewSourceUrl"
+            title="파일 미리보기"
+          />
+          <div v-else class="unsupported-preview">
+            <strong>이 파일은 브라우저에서 바로 보기 어렵습니다.</strong>
+            <p>다운로드해서 확인해 주세요.</p>
+          </div>
+        </div>
+
+        <div class="preview-actions">
+          <a
+            v-if="canPreviewInline"
+            class="open-link"
+            :href="previewUrl"
+            :download="previewFileName"
+          >
+            ↓ 다운로드
+          </a>
+          <button type="button" class="secondary-button" @click="closePreview">
+            닫기
+          </button>
+        </div>
+      </section>
+    </div>
+
     <NotificationModal
       :open="notification.open"
       :title="notification.title"
@@ -672,7 +775,7 @@ watch(successMessage, (message) => {
 
 .eyebrow {
   margin: 0 0 6px;
-  color: #2563eb;
+  color: var(--color-primary);
   font-size: 13px;
   font-weight: 700;
 }
@@ -724,7 +827,7 @@ h1 {
 }
 
 .section-nav button.active {
-  background: #2563eb;
+  background: var(--color-primary);
   color: #fff;
 }
 
@@ -767,12 +870,32 @@ h1 {
 }
 
 .resume-card {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 34%);
   min-height: 160px;
+  align-items: stretch;
+  gap: 18px;
+  padding: 18px;
+}
+
+.resume-card-main {
+  display: flex;
+  min-width: 0;
   flex-direction: column;
   justify-content: space-between;
   gap: 18px;
-  padding: 18px;
+}
+
+.resume-card-evidence {
+  min-width: 0;
+  border-left: 1px solid var(--color-border);
+  padding-left: 18px;
+}
+
+.resume-card-evidence :deep(.evidence-panel) {
+  height: 100%;
+  margin-top: 0;
+  background: var(--color-surface);
 }
 
 .resume-card strong {
@@ -819,7 +942,7 @@ h1 {
 button {
   border: 0;
   border-radius: 6px;
-  background: #2563eb;
+  background: var(--color-primary);
   color: #fff;
   padding: 10px 14px;
   font-weight: 700;
@@ -875,6 +998,100 @@ button:disabled {
   max-height: min(92vh, 900px);
   overflow: auto;
   padding: 24px;
+}
+
+.preview-backdrop {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(17 24 39 / 55%);
+  padding: 24px;
+}
+
+.preview-panel {
+  display: flex;
+  width: min(1180px, 100%);
+  height: min(92vh, 920px);
+  min-height: 520px;
+  flex-direction: column;
+  border-radius: 8px;
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.preview-header,
+.preview-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+}
+
+.preview-header {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.preview-header h2 {
+  overflow-wrap: anywhere;
+  margin-bottom: 0;
+  font-size: 20px;
+}
+
+.preview-body {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  place-items: center;
+  background: #374151;
+}
+
+.image-preview {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.document-preview {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--color-surface);
+}
+
+.pdf-preview {
+  background: #52525b;
+}
+
+.unsupported-preview {
+  padding: 24px;
+  color: var(--color-surface);
+  text-align: center;
+}
+
+.unsupported-preview p {
+  margin: 8px 0 0;
+  color: #d1d5db;
+}
+
+.preview-actions {
+  justify-content: flex-end;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.open-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: var(--color-primary);
+  color: #fff;
+  padding: 10px 14px;
+  font-weight: 700;
+  text-decoration: none;
 }
 
 .modal-header {
@@ -939,7 +1156,7 @@ input[type='checkbox'] {
   place-content: center;
   flex: 0 0 auto;
   appearance: none;
-  border-color: #bfdbfe;
+  border-color: var(--color-primary-border);
   border-radius: 5px;
   background: #fff;
   padding: 0;
@@ -950,15 +1167,15 @@ input[type='checkbox']::before {
   width: 10px;
   height: 10px;
   border-radius: 3px;
-  background: #2563eb;
+  background: var(--color-primary);
   content: '';
   transform: scale(0);
   transition: transform 120ms ease;
 }
 
 input[type='checkbox']:checked {
-  border-color: #2563eb;
-  background: #eff6ff;
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
 }
 
 input[type='checkbox']:checked::before {
@@ -972,14 +1189,27 @@ textarea {
 input:focus,
 select:focus,
 textarea:focus {
-  outline: 2px solid #bfdbfe;
-  border-color: #2563eb;
+  outline: 2px solid var(--color-primary-border);
+  border-color: var(--color-primary);
 }
 
 .actions {
   justify-content: flex-end;
   gap: 10px;
   margin-top: 20px;
+}
+
+@media (max-width: 980px) {
+  .resume-card {
+    grid-template-columns: 1fr;
+  }
+
+  .resume-card-evidence {
+    border-top: 1px solid var(--color-border);
+    border-left: 0;
+    padding-top: 16px;
+    padding-left: 0;
+  }
 }
 
 @media (max-width: 840px) {
@@ -990,9 +1220,16 @@ textarea:focus {
 
   .page-header,
   .section-header,
-  .actions {
+  .actions,
+  .preview-header,
+  .preview-actions {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .preview-panel {
+    height: 90vh;
+    min-height: 0;
   }
 
   .section-nav {

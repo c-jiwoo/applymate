@@ -51,9 +51,9 @@ defineEmits(['close'])
   width: min(420px, 100%);
   grid-template-columns: auto minmax(0, 1fr);
   gap: 16px;
-  border: 1px solid #dbeafe;
-  border-radius: 8px;
-  background: #fff;
+  border: 1px solid var(--color-primary-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   box-shadow: 0 24px 70px rgb(15 23 42 / 24%);
   padding: 22px;
 }
@@ -64,15 +64,15 @@ defineEmits(['close'])
   height: 44px;
   place-items: center;
   border-radius: 50%;
-  background: #dcfce7;
-  color: #166534;
+  background: var(--color-success-soft);
+  color: var(--color-success);
   font-size: 22px;
   font-weight: 900;
 }
 
 .eyebrow {
   margin: 0 0 6px;
-  color: #2563eb;
+  color: var(--color-primary);
   font-size: 13px;
   font-weight: 700;
 }
@@ -87,8 +87,8 @@ button {
   grid-column: 1 / -1;
   justify-self: end;
   border: 0;
-  border-radius: 6px;
-  background: #2563eb;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
   color: #fff;
   padding: 10px 14px;
   font-weight: 700;

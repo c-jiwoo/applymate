@@ -10,7 +10,7 @@ import {
 } from '@/api/file'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import NotificationModal from '@/components/common/NotificationModal.vue'
-import { fileTypeLabelMap, fileTypes } from '@/constants/file'
+import { fileTypes } from '@/constants/file'
 import { useConfirm } from '@/composables/useConfirm'
 import { useNotification } from '@/composables/useNotification'
 
@@ -106,6 +106,30 @@ const getDownloadName = (contentDisposition, fallbackName) => {
 
   const plainName = contentDisposition?.match(/filename="?([^"]+)"?/)?.[1]
   return plainName || fallbackName || 'download'
+}
+
+const getLinkedItems = (file) => file.linkedItems || []
+
+const getLinkedItemLabel = (item) =>
+  [item.itemType, item.itemTitle].filter(Boolean).join(': ') || '연결 항목'
+
+const getLinkedItemDetail = (item) =>
+  [getLinkedItemLabel(item), item.itemSubtitle].filter(Boolean).join(' · ')
+
+const getDeleteMessage = (file) => {
+  const linkedItems = getLinkedItems(file)
+
+  if (!linkedItems.length) {
+    return `${file.originalName} 파일을 삭제할까요?`
+  }
+
+  const linkedSummary = linkedItems
+    .slice(0, 4)
+    .map(getLinkedItemDetail)
+    .join('\n')
+  const extraCount = linkedItems.length > 4 ? `\n외 ${linkedItems.length - 4}개` : ''
+
+  return `${file.originalName} 파일은 아래 항목과 연결되어 있습니다.\n\n${linkedSummary}${extraCount}\n\n삭제하면 연결된 항목의 증빙자료에서도 함께 사라집니다. 파일을 삭제할까요?`
 }
 
 const closePreview = () => {
@@ -218,7 +242,7 @@ const downloadFile = async (file) => {
 const removeFile = async (file) => {
   const confirmed = await confirm({
     title: '파일 삭제',
-    message: `${file.originalName} 파일을 삭제할까요?`,
+    message: getDeleteMessage(file),
     confirmText: '삭제',
     danger: true,
   })
@@ -316,10 +340,16 @@ watch(successMessage, (message) => {
 
       <label class="file-field">
         파일 선택
-        <input ref="fileInput" type="file" required @change="handleFileChange" />
+        <span class="file-picker">
+          <input ref="fileInput" type="file" @change="handleFileChange" />
+          <span class="file-picker-button">파일 선택</span>
+          <span class="file-picker-name">
+            {{ selectedFile?.name || '선택된 파일 없음' }}
+          </span>
+        </span>
       </label>
 
-      <button type="submit" :disabled="isUploading">
+      <button type="submit" :disabled="isUploading || !selectedFile">
         {{ isUploading ? '업로드 중...' : '업로드' }}
       </button>
     </form>
@@ -339,54 +369,73 @@ watch(successMessage, (message) => {
 
       <div v-else class="file-list">
         <article v-for="file in sortedFiles" :key="file.fileId" class="file-card">
-          <div class="file-main">
-            <strong>{{ file.originalName }}</strong>
-            <div class="file-meta">
-              <select
-                class="file-type-select"
-                :value="file.fileType"
-                :disabled="activeActionId === file.fileId"
-                @change="changeFileType(file, $event.target.value)"
-              >
-                <option
-                  v-for="fileType in fileTypes"
-                  :key="fileType.value"
-                  :value="fileType.value"
+          <div class="file-card-top">
+            <div class="file-main">
+              <strong>{{ file.originalName }}</strong>
+              <div class="file-meta">
+                <select
+                  class="file-type-select"
+                  :value="file.fileType"
+                  :disabled="activeActionId === file.fileId"
+                  @change="changeFileType(file, $event.target.value)"
                 >
-                  {{ fileType.label }}
-                </option>
-              </select>
-              <span>{{ formatFileSize(file.size) }}</span>
-              <span>{{ formatDateTime(file.updatedAt || file.createdAt) }}</span>
+                  <option
+                    v-for="fileType in fileTypes"
+                    :key="fileType.value"
+                    :value="fileType.value"
+                  >
+                    {{ fileType.label }}
+                  </option>
+                </select>
+                <span>{{ formatFileSize(file.size) }}</span>
+                <span>{{ formatDateTime(file.updatedAt || file.createdAt) }}</span>
+              </div>
+            </div>
+
+            <div class="file-actions">
+              <button
+                type="button"
+                class="secondary-button"
+                :disabled="activeActionId === file.fileId"
+                @click="previewFile(file)"
+              >
+                보기
+              </button>
+              <button
+                type="button"
+                class="secondary-button"
+                :disabled="activeActionId === file.fileId"
+                @click="downloadFile(file)"
+              >
+                다운로드
+              </button>
+              <button
+                type="button"
+                class="danger-button"
+                :disabled="isDeleting || activeActionId === file.fileId"
+                @click="removeFile(file)"
+              >
+                삭제
+              </button>
             </div>
           </div>
 
-          <div class="file-actions">
-            <button
-              type="button"
-              class="secondary-button"
-              :disabled="activeActionId === file.fileId"
-              @click="previewFile(file)"
+          <div
+            v-if="getLinkedItems(file).length"
+            class="linked-items"
+            aria-label="파일 연결 항목"
+          >
+            <span class="linked-count">연결됨 {{ getLinkedItems(file).length }}개</span>
+            <span
+              v-for="(item, index) in getLinkedItems(file)"
+              :key="`${item.itemType}-${item.itemTitle}-${item.itemSubtitle}-${index}`"
+              class="linked-chip"
+              :title="getLinkedItemDetail(item)"
             >
-              보기
-            </button>
-            <button
-              type="button"
-              class="secondary-button"
-              :disabled="activeActionId === file.fileId"
-              @click="downloadFile(file)"
-            >
-              다운로드
-            </button>
-            <button
-              type="button"
-              class="danger-button"
-              :disabled="isDeleting || activeActionId === file.fileId"
-              @click="removeFile(file)"
-            >
-              삭제
-            </button>
+              {{ getLinkedItemLabel(item) }}
+            </span>
           </div>
+          <p v-else class="linked-empty">연결된 항목 없음</p>
         </article>
       </div>
     </section>
@@ -475,7 +524,7 @@ watch(successMessage, (message) => {
 .page-header,
 .panel-header,
 .upload-panel,
-.file-card,
+.file-card-top,
 .file-actions {
   display: flex;
   align-items: center;
@@ -570,6 +619,54 @@ input {
   font: inherit;
 }
 
+.file-picker {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  padding: 5px;
+}
+
+.file-picker input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.file-picker-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+  font-size: 13px;
+  font-weight: 800;
+  padding: 7px 10px;
+}
+
+.file-picker-name {
+  min-width: 0;
+  overflow: hidden;
+  color: #6b7280;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-picker:focus-within {
+  outline: 2px solid var(--color-primary-border);
+  border-color: var(--color-primary);
+}
+
 select:focus,
 input:focus {
   outline: 2px solid #bfdbfe;
@@ -635,9 +732,14 @@ button:disabled {
 }
 
 .file-card {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+
+.file-card-top {
   justify-content: space-between;
   gap: 18px;
-  padding: 16px;
 }
 
 .file-main {
@@ -685,6 +787,46 @@ button:disabled {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.linked-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  border-top: 1px solid #e5e7eb;
+  padding-top: 12px;
+}
+
+.linked-count,
+.linked-chip {
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
+  padding: 6px 9px;
+}
+
+.linked-count {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+}
+
+.linked-chip {
+  max-width: 240px;
+  overflow: hidden;
+  background: #f3f4f6;
+  color: #374151;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.linked-empty {
+  margin: 0;
+  border-top: 1px solid #e5e7eb;
+  color: #9ca3af;
+  font-size: 13px;
+  padding-top: 12px;
 }
 
 .preview-backdrop {
@@ -786,7 +928,7 @@ button:disabled {
 @media (max-width: 820px) {
   .page-header,
   .upload-panel,
-  .file-card {
+  .file-card-top {
     align-items: stretch;
     flex-direction: column;
   }
